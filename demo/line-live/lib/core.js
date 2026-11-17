@@ -134,8 +134,13 @@ async function onPostback(state, ev) {
 export async function handleWebhook(request, env = process.env) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
   const line = makeLine(env), raw = await request.text();
-  if (!line.verify(raw, request.headers.get('x-line-signature'))) return json({ error: 'signature' }, 401);
+  // One line per call, with no ids or message text, so a failed setup can be diagnosed from the host's logs.
+  if (!line.verify(raw, request.headers.get('x-line-signature'))) {
+    console.warn('webhook: signature mismatch', { hasSignature: request.headers.has('x-line-signature'), secretSet: Boolean(env.LINE_CHANNEL_SECRET), bytes: raw.length });
+    return json({ error: 'signature' }, 401);
+  }
   let events; try { events = JSON.parse(raw).events || []; } catch { return json({ error: 'body' }, 400); }
+  console.log('webhook: accepted', { events: events.map((e) => e.type), store: makeStore(env).kind });
   if (!events.length) return json({ ok: true }); // the console's "Verify" button sends none
   const store = makeStore(env), state = await store.get();
   for (const ev of events) {
@@ -154,5 +159,6 @@ export async function handleWebhook(request, env = process.env) {
     }
   }
   await store.set(state);
+  console.log('webhook: saved', { contacts: state.contacts.length });
   return json({ ok: true });
 }
