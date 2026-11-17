@@ -3,7 +3,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export function makeLine(env = process.env) {
   const base = env.LINE_API_BASE || 'https://api.line.me';
-  const token = env.LINE_CHANNEL_ACCESS_TOKEN, secret = env.LINE_CHANNEL_SECRET;
+  // Trimmed, and unquoted, because a pasted value often carries a stray space, newline or pair of quotes.
+  const tidy = (v) => (v || '').trim().replace(/^["']|["']$/g, '');
+  const token = tidy(env.LINE_CHANNEL_ACCESS_TOKEN), secret = tidy(env.LINE_CHANNEL_SECRET);
   const call = async (path, body) => {
     const r = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
@@ -16,6 +18,8 @@ export function makeLine(env = process.env) {
   };
   return {
     configured: Boolean(token && secret),
+    // Shape only, never the value: a channel secret is 32 hex characters.
+    secretShape: { length: secret.length, hex: /^[0-9a-f]+$/.test(secret), rawLength: (env.LINE_CHANNEL_SECRET || '').length },
     push: (to, messages) => call('/v2/bot/message/push', { to, messages }),
     reply: (replyToken, messages) => call('/v2/bot/message/reply', { replyToken, messages }),
     profile: (userId) => call(`/v2/bot/profile/${encodeURIComponent(userId)}`),

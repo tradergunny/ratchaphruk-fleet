@@ -136,7 +136,7 @@ export async function handleWebhook(request, env = process.env) {
   const line = makeLine(env), raw = await request.text();
   // One line per call, with no ids or message text, so a failed setup can be diagnosed from the host's logs.
   if (!line.verify(raw, request.headers.get('x-line-signature'))) {
-    console.warn('webhook: signature mismatch', { hasSignature: request.headers.has('x-line-signature'), secretSet: Boolean(env.LINE_CHANNEL_SECRET), bytes: raw.length });
+    console.warn('webhook: signature mismatch', { hasSignature: request.headers.has('x-line-signature'), secret: line.secretShape, bytes: raw.length });
     return json({ error: 'signature' }, 401);
   }
   let events; try { events = JSON.parse(raw).events || []; } catch { return json({ error: 'body' }, 400); }
