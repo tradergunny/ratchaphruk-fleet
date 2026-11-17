@@ -1,7 +1,9 @@
 <!doctype html>
-<!-- The rich menu picture, 2500 × 1686. Rendered to richmenu.png by `npm run richmenu:image`.
+<!-- The rich menu picture, 2500 × 1686. Rendered by `npm run richmenu:image`.
      Tap areas are set in lib/richmenu.js and must match the tiles here: top tile full width,
-     three bottom tiles of 833 / 834 / 833 px. -->
+     three bottom tiles of 833 / 834 / 833 px.
+     Optional photo: put richmenu/hero.jpg (or .png / .webp) next to this file; it fills the top tile's right side.
+     Without one, the top tile shows a soft glow instead. -->
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -9,45 +11,64 @@
 @font-face{font-family:Plex;font-weight:400;src:url(../../../docs/design/fleet-mockup/fonts/ibm-plex-sans-thai-thai-400-normal.woff2)}
 @font-face{font-family:Plex;font-weight:500;src:url(../../../docs/design/fleet-mockup/fonts/ibm-plex-sans-thai-thai-500-normal.woff2)}
 @font-face{font-family:Plex;font-weight:600;src:url(../../../docs/design/fleet-mockup/fonts/ibm-plex-sans-thai-thai-600-normal.woff2)}
-@font-face{font-family:Geist;src:url(../../../docs/design/fleet-mockup/fonts/geist-latin.woff2)}
+:root{--night:#0f0c24;--tile:#1a1640;--tile-hi:#221d52;--gold:#f5c400;--ink:#ffffff;--mute:#a9a3cf;--rule:rgba(255,255,255,.08)}
 *{box-sizing:border-box;margin:0}
 html,body{width:2500px;height:1686px;overflow:hidden}
-body{font-family:Geist,Plex,sans-serif;background:#eef1f5;color:#111113;display:grid;grid-template-rows:843px 843px;grid-template-columns:833px 834px 833px}
-.tile{position:relative;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:0 90px;border:6px solid #eef1f5;border-radius:44px;background:#fff}
-.top{grid-column:1/-1;flex-direction:row;align-items:center;gap:90px;padding:0 150px;background:linear-gradient(135deg,#0559c6,#0a6fe6 60%,#1a86f4);color:#fff}
-.top .ic{width:360px;height:360px;border-radius:72px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
-.top .ic svg{width:220px;height:220px}
-.top h1{font-weight:600;font-size:196px;line-height:1.1}
-.top p{font-weight:400;font-size:84px;opacity:.88;margin-top:18px}
-.top .go{margin-left:auto;width:170px;height:170px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
-.top .go svg{width:90px;height:90px}
-.bot{align-items:center;text-align:center}
-.bot .ic{width:250px;height:250px;border-radius:64px;display:grid;place-items:center}
-.bot .ic svg{width:150px;height:150px}
-.bot h2{font-weight:600;font-size:118px;line-height:1.15}
-.bot p{font-weight:400;font-size:62px;color:#5c5d63;margin-top:-14px}
-.map .ic{background:#e9f2fe;color:#0559c6}
-.call .ic{background:#e8f6ee;color:#04793a}
-.info .ic{background:#fdf2e8;color:#ad4a08}
+body{font-family:Plex,sans-serif;background:var(--night);color:var(--ink);display:grid;grid-template-rows:843px 843px;grid-template-columns:833px 834px 833px}
+.tile{position:relative;overflow:hidden;border:7px solid var(--night);border-radius:46px;background:var(--tile)}
+
+/* top: crest + title on the left, photo on the right */
+.top{grid-column:1/-1;background:radial-gradient(120% 140% at 85% 30%,#2b2470 0%,#1a1640 45%,#140f33 100%)}
+.top .glow{position:absolute;right:-180px;top:-220px;width:1300px;height:1300px;border-radius:50%;background:radial-gradient(circle,rgba(245,196,0,.22),rgba(245,196,0,0) 62%)}
+.top .photo{position:absolute;inset:0 0 0 auto;width:62%;height:100%;object-fit:cover;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%);mask-image:linear-gradient(90deg,transparent 0%,#000 38%)}
+.top .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,15,51,.92) 0%,rgba(20,15,51,.55) 45%,rgba(20,15,51,0) 70%)}
+.top .copy{position:absolute;left:130px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.crest{width:190px;height:190px;border-radius:50%;background:#fff;padding:8px;box-shadow:0 0 0 6px rgba(255,255,255,.1)}
+.crest img{width:100%;height:100%;border-radius:50%}
+.eyebrow{margin-top:54px;font-weight:500;font-size:54px;letter-spacing:.06em;color:var(--gold)}
+.top h1{font-weight:600;font-size:200px;line-height:1.05;margin-top:6px}
+.top p{font-weight:400;font-size:68px;color:var(--mute);margin-top:22px}
+.top .cta{position:absolute;right:130px;bottom:110px;height:150px;padding:0 70px 0 80px;border-radius:75px;background:var(--gold);color:#16123a;
+  display:flex;align-items:center;gap:30px;font-weight:600;font-size:66px}
+.top .cta svg{width:64px;height:64px}
+
+/* bottom: three calm tiles */
+.bot{display:flex;flex-direction:column;justify-content:center;padding:0 100px;background:linear-gradient(180deg,var(--tile-hi),var(--tile))}
+.bot .ic{width:190px;height:190px;border-radius:50%;border:4px solid rgba(245,196,0,.55);display:grid;place-items:center;color:var(--gold)}
+.bot .ic svg{width:100px;height:100px}
+.bot h2{font-weight:600;font-size:116px;line-height:1.1;margin-top:64px}
+.bot p{font-weight:400;font-size:58px;color:var(--mute);margin-top:12px}
+.bot .arrow{position:absolute;right:90px;top:120px;width:70px;height:70px;color:rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
   <div class="tile top">
-    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m8.5 15 2.3 2.3 4.7-4.6"/></svg></div>
-    <div><h1>นัดของฉัน</h1><p>ดูวันนัด ยืนยัน หรือขอเปลี่ยนวัน</p></div>
-    <div class="go"><svg viewBox="0 0 24 24" fill="none" stroke="#0559c6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+    <div class="glow"></div>
+    <img class="photo" alt="" src="hero.jpg" onerror="if(!this.dataset.n){this.dataset.n=1;this.src='hero.png'}else if(this.dataset.n==1){this.dataset.n=2;this.src='hero.webp'}else this.remove()">
+    <div class="shade"></div>
+    <div class="copy">
+      <div class="crest"><img alt="" src="../../../docs/design/fleet-mockup/logo.webp"></div>
+      <div class="eyebrow">สหกรณ์ราชพฤกษ์แท็กซี่</div>
+      <h1>นัดของฉัน</h1>
+      <p>ดูวันนัด ยืนยัน หรือขอเปลี่ยนวัน</p>
+    </div>
+    <div class="cta">ดูนัด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
   </div>
-  <div class="tile bot map">
-    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></div>
+  <div class="tile bot">
+    <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg></div>
     <h2>แผนที่อู่</h2><p>นำทางไปอู่</p>
   </div>
-  <div class="tile bot call">
-    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h3.2l1.6 4.2-2.2 1.5a11 11 0 0 0 7.2 7.2l1.5-2.2 4.2 1.6V19a2 2 0 0 1-2 2A17.5 17.5 0 0 1 3 5.5a2 2 0 0 1 2-2z"/></svg></div>
+  <div class="tile bot">
+    <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h3.2l1.6 4.2-2.2 1.5a11 11 0 0 0 7.2 7.2l1.5-2.2 4.2 1.6V19a2 2 0 0 1-2 2A17.5 17.5 0 0 1 3 5.5a2 2 0 0 1 2-2z"/></svg></div>
     <h2>โทรหาอู่</h2><p>คุยกับเจ้าหน้าที่</p>
   </div>
-  <div class="tile bot info">
-    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></div>
-    <h2>เวลาทำการ</h2><p>ที่อยู่ และเบอร์โทร</p>
+  <div class="tile bot">
+    <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></div>
+    <h2>ติดต่ออู่</h2><p>ที่อยู่ และเบอร์โทร</p>
   </div>
 </body>
 </html>

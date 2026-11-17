@@ -1,4 +1,4 @@
-// PROTOTYPE. The rich menu: the four big buttons under the chat. Picture: richmenu/richmenu.png (2500 × 1686).
+// PROTOTYPE. The rich menu: the four big buttons under the chat. Picture: richmenu/richmenu.jpg (2500 × 1686).
 // Tap areas match richmenu/template.html: one full-width tile on top, three tiles below.
 import { workshopFrom } from './messages.js';
 
@@ -17,13 +17,13 @@ export function richMenu(env = process.env) {
       { bounds: { x: 0, y: 843, width: 833, height: 843 }, action: pb('a=map', 'ขอแผนที่อู่') },
       // A phone number dials straight away. Without one, the button shows the contact card instead.
       { bounds: { x: 833, y: 843, width: 834, height: 843 }, action: ws.phone ? { type: 'uri', uri: `tel:${ws.phone}` } : pb('a=contact', 'ติดต่ออู่') },
-      { bounds: { x: 1667, y: 843, width: 833, height: 843 }, action: pb('a=contact', 'เวลาทำการ') },
+      { bounds: { x: 1667, y: 843, width: 833, height: 843 }, action: pb('a=contact', 'ติดต่ออู่') },
     ],
   };
 }
 
 /** Replace this demo's rich menu with a fresh one and make it everyone's default. Other menus are left alone. */
-export async function installRichMenu(env, image) {
+export async function installRichMenu(env, image, type = 'image/png') {
   const tidy = (v) => (v || '').trim().replace(/^["']|["']$/g, '');
   const token = tidy(env.LINE_CHANNEL_ACCESS_TOKEN);
   if (!token) throw new Error('LINE_CHANNEL_ACCESS_TOKEN is not set');
@@ -38,7 +38,7 @@ export async function installRichMenu(env, image) {
   await call(`${api}/v2/bot/richmenu/validate`, 'POST', JSON.stringify(menu));
   const old = (await call(`${api}/v2/bot/richmenu/list`, 'GET')).richmenus?.filter((m) => m.name === MENU_NAME) || [];
   const { richMenuId } = await call(`${api}/v2/bot/richmenu`, 'POST', JSON.stringify(menu));
-  await call(`${data}/v2/bot/richmenu/${richMenuId}/content`, 'POST', image, 'image/png');
+  await call(`${data}/v2/bot/richmenu/${richMenuId}/content`, 'POST', image, type);
   await call(`${api}/v2/bot/user/all/richmenu/${richMenuId}`, 'POST');
   for (const m of old) await call(`${api}/v2/bot/richmenu/${m.richMenuId}`, 'DELETE');
   return { richMenuId, replaced: old.length };
