@@ -26,7 +26,7 @@ const names = {
   counter: 'ClipboardList', car: 'Car', bill: 'FileText', search: 'Search', x: 'X', alert: 'TriangleAlert',
   check: 'Check', pencil: 'Pencil', printer: 'Printer', gauge: 'Gauge', calendar: 'Calendar', user: 'UserRound',
   wrench: 'Wrench', plus: 'Plus', eye: 'Eye', eyeoff: 'EyeOff', back: 'ArrowLeft', trash: 'Trash2', logout: 'LogOut',
-  building: 'Building2', clock: 'Clock', droplet: 'Droplet', right: 'ChevronRight', phone: 'Phone',
+  building: 'Building2', clock: 'Clock', droplet: 'Droplet', right: 'ChevronRight', phone: 'Phone', send: 'Send',
 };
 const icons = Object.fromEntries(
   Object.entries(names).map(([k, n]) => {
@@ -42,4 +42,6 @@ const html = readFileSync(join(here, 'mockup.src.html'), 'utf8')
   .replace('/*__FONTS__*/', () => fonts)
   .replace('/*__ICONS__*/{}', () => JSON.stringify(icons));
 writeFileSync(join(here, 'index.html'), html);
+// The live LINE demo serves the same page next to its API routes.
+writeFileSync(join(root, 'demo/line-live/public/index.html'), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);

@@ -1,0 +1,9 @@
+{
+  "name": "fleet-line-live-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local dev-server.mjs",
+    "test": "node --test"
+  }
+}

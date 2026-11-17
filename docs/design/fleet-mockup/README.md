@@ -15,7 +15,7 @@ npm run mockup
 **Other paths worth showing**
 - **A zero-total bill:** pick `ทม 1178` from "นัดวันนี้", open and close it. Only the oil change is on it, so nothing is charged and printing is optional.
 - **Switching the Payer:** on any open Visit, flip a line between "ผู้ถือสัญญาจ่าย" and "สหกรณ์จ่าย" and watch the total.
-- **The calendar (นัดซ่อม):** answer as the driver in the phone on the right ("สะดวก" or "เลือกวันอื่น"), confirm one by phone, rebook the missed one, and make an Appointment from the oil-due list.
+- **The calendar (นัดซ่อม):** confirm one by phone, rebook the missed one, and make an Appointment from the oil-due list.
 
 **Decided on 2026-11-18** (see [ADR-001](../../adr/ADR-001-payer-per-piece-of-work.md) and CONTEXT.md): every taxi is pink over white, each piece of work has a Payer, and Appointments exist in the mockup only.
 
@@ -26,9 +26,9 @@ npm run mockup
 - The drawn taxi: swap for real photos of their cars taken at the visit. Its pink-over-white scheme follows a reference photo of the fleet's livery.
 - Every plate, person, price and count. The Repair Type list is drafted, not theirs, and so is which Repair Types the Cooperative pays for.
 - Bill layout and A4 size: compare with their real bill.
-- The wording of the LINE invitation, and the 30-day gap used after an oil change.
+- The 30-day gap used after an oil change. The LINE invitation's wording lives in `demo/line-live/lib/core.js`.
 
 **Shown but not promised**
 - Repeat warnings, cost per car and oil-change due need past repairs to be importable (brief Step 8). Oil-change due is shown as an estimated date.
-- Appointments: "นัดวันนี้" on the counter, the calendar tab, the driver's LINE screen and confirming by phone. They are outside the M9 trial until the site visit confirms the workshop wants them.
+- Appointments: "นัดวันนี้" on the counter, the calendar tab, and confirming by phone. Opened as a file, the page cannot send LINE messages; served by [demo/line-live](../../../demo/line-live/README.md) it sends real invitations and shows the driver's answer. They are outside the M9 trial until the site visit confirms the workshop wants them.
 - Pins on the car are mockup-only: Repair Groups don't record a location on the car.
