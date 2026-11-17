@@ -4,8 +4,25 @@
     {
       "name": "fleet-mockup",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8780", "--directory", "docs/design/fleet-mockup"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8780",
+        "--directory",
+        "docs/design/fleet-mockup"
+      ],
       "port": 8780
+    },
+    {
+      "name": "line-live-local",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DEMO_FAKE_LINE=1",
+        "DEMO_KEY=local",
+        "node",
+        "demo/line-live/dev-server.mjs"
+      ],
+      "port": 8790
     }
   ]
 }

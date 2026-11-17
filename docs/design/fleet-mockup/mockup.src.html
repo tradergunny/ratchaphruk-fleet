@@ -237,24 +237,9 @@ a.minirow:hover b{color:var(--blue-lo)}
 .box .inp{background:#fff}
 .stack{display:grid;gap:8px;margin-top:12px}
 .rows>div span:last-child{text-align:right}
-.pcard{padding:14px}
-.pcard .h3{padding:2px 6px 10px}
-.phone{border:7px solid #1b1c1f;border-radius:28px;background:#dfe6ee;overflow:hidden}
-.phone .ph{display:flex;align-items:center;gap:8px;background:#fff;padding:9px 12px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--line)}
-.phone .ph .logo{width:28px;height:28px;box-shadow:none}
-.chat{padding:12px 10px 14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.5;min-height:300px}
-.bub{max-width:92%;background:#fff;border-radius:4px 16px 16px 16px;padding:9px 12px;align-self:flex-start}
-.bub b{font-weight:600}
-.bub.me{background:#a8e6a1;border-radius:16px 4px 16px 16px;align-self:flex-end}
-.bub .fine{display:block;margin-top:6px;color:var(--ink-2);font-size:12.5px}
-.bub .acts{display:grid;gap:6px;margin-top:10px}
-.bub .acts button,.bub .opts button{height:36px;border-radius:10px;background:var(--soft);font-weight:500;transition:background .15s}
-.bub .acts button:hover,.bub .opts button:hover{background:var(--soft-2)}
-.bub .acts button.go{background:#04793a;color:#fff}
-.bub .acts button.go:hover{background:#036a33}
-.bub .opts{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin-top:8px;font-size:13px}
-.bub .opts button{height:32px;padding:0 10px}
-.sysnote{align-self:center;background:rgba(17,17,19,.55);color:#fff;border-radius:999px;padding:2px 12px;font-size:12px}
+.livehead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.livelog{margin-top:10px;border-top:1px solid var(--line)}
+.btn[disabled]{opacity:.55;cursor:default}
 
 /* empty */
 .empty{text-align:center;padding:10px 0 4px}
@@ -483,7 +468,9 @@ const S = {
   plateQ:'', sugI:0, draft:null,
   lineQ:'', lineI:0, lineErr:false,
   coop:'ทั้งหมด', carQ:'', pinGroup:null,
-  apptSel:'A-312', cell:{date:TODAY_ISO, half:'pm'}, newAppt:null, resched:false, rs:null, linePick:false,
+  apptSel:'A-312', cell:{date:TODAY_ISO, half:'pm'}, newAppt:null, resched:false, rs:null,
+  /* live: set when this page is served by demo/line-live and can reach a real LINE Official Account */
+  live:{avail:false, key:'', line:false, contacts:[], to:'', seq:0, busy:false, err:'', dirty:false},
   /* Appointment: waiting → confirmed → arrived, or missed. Only the workshop starts one. */
   appts:[
     {id:'A-305',plate:'ทว 3390',date:dayISO(-1),half:'pm',work:[OIL],status:'missed',via:'line'},
@@ -791,26 +778,25 @@ function apptForm() {
       <label class="f">ช่วง${halfSelect('na.half',na.half)}</label>
     </div>
     <datalist id="plates">${CARS.map(c=>`<option value="${esc(c.plate)}"></option>`).join('')}</datalist>
-    <div class="rowend"><button type="button" class="btn sec" data-act="cancelappt">ยกเลิก</button><button class="btn pri" type="submit">สร้างนัดและส่งคำเชิญ</button></div></form>`;
+    <div class="rowend"><button type="button" class="btn sec" data-act="cancelappt">ยกเลิก</button><button class="btn pri" type="submit">${liveReady()?'สร้างนัดและส่งคำเชิญ':'สร้างนัด'}</button></div></form>`;
 }
-function phone(sel) {
-  const c = car(sel.plate);
-  if (sel.noLine) return `<div class="card"><div class="h3">ฝั่งคนขับ</div><p class="muted tiny" style="margin-top:6px">${esc(c.holder)} ไม่ได้ใช้ LINE เจ้าหน้าที่โทรนัดและบันทึกคำตอบเอง</p></div>`;
-  const o = sel.orig || sel, when = (x) => `<b>${fullDay(x.date)} ${HALF[x.half]}</b>`, asking = sel.status==='waiting';
-  let chat = `<div class="bub">เรียนคุณ${esc((c.holder||'').split(' ')[0])} อู่ขอนัดรถ <b>${esc(sel.plate)}</b> เข้า${esc(sel.work.join(' และ '))} ${when(o)} สะดวกไหมคะ
-    ${apptPayer(sel)==='coop'?`<span class="fine">รายการนี้${esc(coopName(c))}รับผิดชอบค่าใช้จ่าย</span>`:''}
-    ${asking&&!S.linePick?`<div class="acts"><button class="go" data-act="lineok">สะดวก</button><button data-act="linepick">เลือกวันอื่น</button></div>`:''}</div>`;
-  if (asking && S.linePick) chat += `<div class="bub me">ขอเลือกวันอื่น</div><div class="bub">เลือกช่วงที่สะดวกได้เลยค่ะ<div class="opts">${weekDays().slice(1,6).map(d=>`<span>${dayDiff(d)<2?dayLabel(d):shortDay(d)}</span>${['am','pm'].map(h=>`<button data-act="linemove" data-v="${d}|${h}" aria-label="${shortDay(d)} ${HALF[h]}">${h==='am'?'เช้า':'บ่าย'}</button>`).join('')}`).join('')}</div></div>`;
-  if (sel.via==='line' && sel.status!=='waiting') chat += sel.orig
-    ? `<div class="bub me">ขอเป็น${fullDay(sel.date)} ${HALF[sel.half]}</div><div class="bub">เลื่อนนัดเป็น ${when(sel)} แล้วค่ะ พบกันที่อู่นะคะ</div>`
-    : `<div class="bub me">สะดวก</div><div class="bub">ยืนยันนัดแล้วค่ะ พบกันที่อู่นะคะ</div>`;
-  if (sel.via==='phone') chat += `<div class="sysnote">เจ้าหน้าที่ยืนยันทางโทรศัพท์</div>${sel.orig?`<div class="bub">เลื่อนนัดเป็น ${when(sel)} ตามที่คุยทางโทรศัพท์ค่ะ</div>`:''}`;
-  if (sel.status==='arrived') chat += `<div class="sysnote">มาถึงอู่แล้ว</div>`;
-  if (sel.status==='missed') chat += `<div class="sysnote">ไม่มาตามนัด</div>`;
-  return `<div class="card pcard"><div class="h3">หน้าจอคนขับ <span class="muted tiny">ทาง LINE</span></div><div class="phone"><div class="ph">${LOGO}${WORKSHOP}</div><div class="chat">${chat}</div></div></div>`;
+const liveReady = () => { const L = S.live; return L.avail && L.key && L.line && L.contacts.length > 0; };
+function lineCard(sel) {
+  const c = car(sel.plate), L = S.live, err = L.err ? `<p class="msg err">${esc(L.err)}</p>` : '';
+  const log = (sel.log||[]).map(x=>`<div class="minirow"><b>${esc(x.text)}</b><span class="m">${esc(x.time)}</span></div>`).join('');
+  let body;
+  if (sel.noLine) body = `<p class="muted tiny">${esc(c.holder)} ไม่ได้ใช้ LINE เจ้าหน้าที่โทรนัดและบันทึกคำตอบเอง</p>`;
+  else if (!L.avail) body = `<p class="muted tiny">หน้านี้ยังไม่ได้เชื่อมต่อกับ LINE Official Account จึงส่งคำเชิญจริงไม่ได้ ระหว่างนี้ใช้การยืนยันทางโทรศัพท์</p>`;
+  else if (!L.key) body = `<form data-form="livekey"><label class="f">รหัสสำหรับการสาธิต<input class="inp" id="lk" type="password" autocomplete="off"></label>${err}<button class="btn sec w" style="margin-top:8px" type="submit">เชื่อมต่อ</button></form>`;
+  else if (!L.line) body = `<p class="muted tiny">เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า LINE</p>`;
+  else if (!L.contacts.length) body = `<p class="muted tiny">ยังไม่มีโทรศัพท์ที่เชื่อมต่อ ให้คนขับเพิ่มบัญชี LINE ของอู่เป็นเพื่อนก่อน แล้วรายชื่อจะขึ้นที่นี่เอง</p>`;
+  else body = `<label class="f">ส่งถึง<select class="inp" data-in="live.to">${L.contacts.map(k=>`<option value="${esc(k.id)}" ${k.id===L.to?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
+    ${isPending(sel)?`<button class="btn ${sel.sent?'sec':'pri'} w" style="margin-top:10px" data-act="sendline" ${L.busy?'disabled':''}>${ic('send')}${L.busy?'กำลังส่ง':sel.sent?'ส่งคำเชิญอีกครั้ง':'ส่งคำเชิญทาง LINE'}</button>`:''}${err}
+    <button class="link" style="margin-top:10px" data-act="livereset">ล้างคำตอบที่บันทึกไว้</button>`;
+  return `<div class="card"><div class="livehead"><div class="h3">LINE</div><span class="tag ${liveReady()?'ok':''}">${liveReady()?'เชื่อมต่อแล้ว':'ยังไม่เชื่อมต่อ'}</span></div>${body}${log?`<div class="livelog">${log}</div>`:''}</div>`;
 }
 function apptRail(sel) {
-  if (!sel) return `<aside class="col noprint" aria-label="รายละเอียดนัด"><div class="card"><p class="muted tiny">เลือกนัดเพื่อดูรายละเอียดและหน้าจอของคนขับ</p></div></aside>`;
+  if (!sel) return `<aside class="col noprint" aria-label="รายละเอียดนัด"><div class="card"><p class="muted tiny">เลือกนัดเพื่อดูรายละเอียดและส่งคำเชิญ</p></div></aside>`;
   const c = car(sel.plate), p = apptPayer(sel), v = sel.visit && visit(sel.visit);
   const answer = {waiting:'ยังไม่ตอบ', confirmed:sel.via==='phone'?'ทางโทรศัพท์':'ทาง LINE', arrived:'มาแล้ว', missed:'ไม่มา'}[sel.status];
   const acts = S.resched
@@ -827,7 +813,7 @@ function apptRail(sel) {
       <p class="muted tiny">${esc(c.model)} · ${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</p>
       <div class="rows" style="margin-top:8px"><div><span class="muted">งาน</span><span>${esc(apptWork(sel))}</span></div><div><span class="muted">วัน</span><span>${whenText(sel)}</span></div>
         <div><span class="muted">ผู้จ่าย</span><span>${p==='coop'?esc(coopName(c)):p==='both'?'ผู้ถือสัญญาและสหกรณ์':'ผู้ถือสัญญา'}</span></div><div><span class="muted">คำตอบ</span><span>${answer}</span></div></div>
-      ${acts}</div>${phone(sel)}</aside>`;
+      ${acts}</div>${lineCard(sel)}</aside>`;
 }
 function apptsPage() {
   const days = weekDays(), sel = selAppt(), cell = S.cell, as = apptsAt(cell.date, cell.half);
@@ -883,7 +869,7 @@ function pickPlate(p) { S.plateQ = p; S.sugI = 0; S.draft = newDraft(car(p)); ke
 function startAt(p) { const a = location.hash.split('/')[1]; if (!a || a==='counter') { pickPlate(p); return; }
   S.plateQ = p; S.draft = newDraft(car(p)); location.hash = '#/counter'; setTimeout(()=>render(openVisits().find(v=>v.plate===p) ? null : '#km')); }
 
-addEventListener('hashchange', () => { S.lineQ=''; S.lineErr=false; S.pinGroup=null; S.carQ=''; S.newAppt=null; S.resched=false; S.linePick=false; const[,a]=location.hash.split('/'); if(a!=='counter'&&a){S.draft=null;S.plateQ='';} render(location.hash.startsWith('#/counter')?'#plate':null); root.querySelector('.main')?.scrollTo(0,0); });
+addEventListener('hashchange', () => { S.lineQ=''; S.lineErr=false; S.pinGroup=null; S.carQ=''; S.newAppt=null; S.resched=false; const[,a]=location.hash.split('/'); if(a!=='counter'&&a){S.draft=null;S.plateQ='';} render(location.hash.startsWith('#/counter')?'#plate':null); root.querySelector('.main')?.scrollTo(0,0); });
 
 root.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]'); if (!t) return;
@@ -894,21 +880,20 @@ root.addEventListener('click', (e) => {
   else if (act==='payer') { cur.lines[i].payer=v; keep(); }
   else if (act==='quickadd') addLine(cur, T(OIL));
   else if (act==='quickq') { S.lineQ=v; S.lineI=0; keep('#lineq'); }
-  else if (act==='selappt') { const a=S.appts.find(x=>x.id===v); S.apptSel=v; S.resched=false; S.linePick=false; if (weekDays().includes(a.date)) S.cell={date:a.date,half:a.half}; keep(); }
-  else if (act==='cell') { const [d,h]=v.split('|'); S.cell={date:d,half:h}; S.resched=false; S.linePick=false; const first=apptsAt(d,h)[0]; if (first) S.apptSel=first.id; keep(); }
+  else if (act==='selappt') { const a=S.appts.find(x=>x.id===v); S.apptSel=v; S.resched=false; if (weekDays().includes(a.date)) S.cell={date:a.date,half:a.half}; keep(); }
+  else if (act==='cell') { const [d,h]=v.split('|'); S.cell={date:d,half:h}; S.resched=false; const first=apptsAt(d,h)[0]; if (first) S.apptSel=first.id; keep(); }
   else if (act==='newappt') { S.newAppt={plate:'',work:OIL,date:S.cell.date,half:S.cell.half,err:null}; keep('#na-plate'); }
   else if (act==='apptfor') { S.newAppt={plate:v,work:OIL,date:dayISO(Math.max(1,Math.min(6,dayDiff(car(v).oilDue)))),half:'am',err:null}; keep('#na-date'); root.querySelector('.main')?.scrollTo(0,0); }
   else if (act==='cancelappt') { S.newAppt=null; keep(); }
-  else if (act==='phoneok') { const a=selAppt(); a.status='confirmed'; a.via='phone'; S.linePick=false; keep(); }
-  else if (act==='lineok') { const a=selAppt(); a.status='confirmed'; a.via='line'; keep(); }
-  else if (act==='linepick') { S.linePick=true; keep(); }
-  else if (act==='linemove') { const a=selAppt(), [d,h]=v.split('|'); a.orig=a.orig||{date:a.date,half:a.half}; a.date=d; a.half=h; a.status='confirmed'; a.via='line'; S.linePick=false; S.cell={date:d,half:h}; keep(); }
-  else if (act==='resched') { const a=selAppt(); S.resched=true; S.linePick=false; S.rs={date:weekDays().includes(a.date)?a.date:dayISO(1),half:a.half}; keep('#rs-date'); }
+  else if (act==='phoneok') { const a=selAppt(); a.status='confirmed'; a.via='phone'; keep(); }
+  else if (act==='sendline') sendInvite(selAppt());
+  else if (act==='livereset') { api('/api/reset',{method:'POST'}).then(()=>location.reload()); }
+  else if (act==='resched') { const a=selAppt(); S.resched=true; S.rs={date:weekDays().includes(a.date)?a.date:dayISO(1),half:a.half}; keep('#rs-date'); }
   else if (act==='cancelresched') { S.resched=false; keep(); }
   else if (act==='saveresched') { const a=selAppt(), again=a.status==='missed';
     a.orig = again ? null : (a.orig||{date:a.date,half:a.half}); a.date=S.rs.date; a.half=S.rs.half;
     a.status = again ? 'waiting' : 'confirmed'; a.via = again ? null : 'phone';
-    S.resched=false; S.cell={date:a.date,half:a.half}; keep(); }
+    S.resched=false; S.cell={date:a.date,half:a.half}; keep(); if (again && liveReady()) sendInvite(a); }
   else if (act==='clearplate') { S.plateQ='';S.draft=null;S.sugI=0; keep('#plate'); }
   else if (act==='newcar') { const p=S.plateQ.trim(); const c={plate:p,model:'รถใหม่',year:2015,fuel:'ยังไม่ระบุ',coop:'ยังไม่ระบุ',holder:null,since:null,contract:'ยังไม่ระบุ',km:0,history:[]}; CARS.push(c); S.draft=newDraft(c,true); keep('#hname'); }
   else if (act==='editholder') { S.draft.editing=true; keep('#hname'); }
@@ -942,6 +927,7 @@ root.addEventListener('input', (e) => {
   }
   if (k==='d.useAppt') { S.draft.useAppt=t.checked; return; }
   if (k.startsWith('na.')) { S.newAppt[k.slice(3)]=t.value; return; }
+  if (k==='live.to') { S.live.to=t.value; return; }
   if (k.startsWith('rs.')) { S.rs[k.slice(3)]=t.value; return; }
   if (k.startsWith('d.')) { const f=k.slice(2); S.draft[f]=t.value; if (S.draft.err[f==='holderName'?'holder':f==='reason'?'km':f]) { S.draft.err={...S.draft.err,[f==='holderName'?'holder':f==='reason'?'km':f]:false}; }
     if (f==='km') { const c=S.draft.car, b=t.value&&c.km&&+digits(t.value)<c.km; document.getElementById('kmmsg').innerHTML=b?`<p class="msg warn">ต่ำกว่าครั้งก่อน กรุณาตรวจอีกครั้ง</p>`:''; t.classList.remove('err'); }
@@ -964,11 +950,12 @@ root.addEventListener('keydown', (e) => {
 root.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.dataset.form==='signin') { S.signedIn=true; location.hash='#/counter'; render('#plate'); return; }
+  if (e.target.dataset.form==='livekey') { S.live.key=document.getElementById('lk').value.trim(); S.live.err=''; liveProbe(true); return; }
   if (e.target.dataset.form==='appt') { const na=S.newAppt, m=plateMatches(na.plate), c=CARS.find(x=>normPlate(x.plate)===normPlate(na.plate)) || (m.length===1?m[0]:null);
     na.err = !c ? 'none' : S.appts.find(a=>a.plate===c.plate&&a.status!=='arrived') ? 'dup' : null;
     if (na.err) { keep('#na-plate'); return; }
     const a={id:'A-'+(++apptSeq),plate:c.plate,date:na.date,half:na.half,work:[na.work],status:'waiting',via:null};
-    S.appts.push(a); S.apptSel=a.id; S.cell={date:a.date,half:a.half}; S.newAppt=null; keep(); return; }
+    S.appts.push(a); S.apptSel=a.id; S.cell={date:a.date,half:a.half}; S.newAppt=null; keep(); if (liveReady()) sendInvite(a); return; }
   const d=S.draft, c=d.car, needName=d.editing||!c.holder, err={};
   if (needName && !d.holderName.trim()) err.holder=true;
   if (d.noKm ? !d.reason : !digits(d.km)) err.km=true;
@@ -981,7 +968,50 @@ root.addEventListener('submit', (e) => {
   if (km) c.km=Math.max(c.km,km);
   S.draft=null;S.plateQ=''; location.hash=`#/visit/${ref}`;
 });
+/* ---------- live LINE (only when served by demo/line-live) ---------- */
+const api = (path, opt={}) => fetch(path, {...opt, headers:{'x-demo-key':S.live.key, ...(opt.body?{'content-type':'application/json'}:{})}});
+function applyEvent(e) {
+  const a = S.appts.find(x=>x.id===e.id); if (!a) return;
+  const time = new Date(e.at).toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
+  a.log = a.log || [];
+  if (e.type==='sent') { a.sent = true; a.log.push({text:`ส่งคำเชิญถึง ${e.to}`, time}); return; }
+  if (a.status==='arrived') return;
+  if (e.type==='ok') { a.status='confirmed'; a.via='line'; a.log.push({text:'คนขับตอบว่าสะดวก', time}); }
+  if (e.type==='move') { a.orig = a.orig || {date:a.date, half:a.half}; a.date=e.date; a.half=e.half; a.status='confirmed'; a.via='line';
+    a.log.push({text:`คนขับขอเลื่อนเป็น ${shortDay(e.date)} ${HALF[e.half]}`, time});
+    if (S.apptSel===a.id && weekDays().includes(a.date)) S.cell = {date:a.date, half:a.half}; }
+}
+function applyLive(d) {
+  const L = S.live, before = JSON.stringify([L.line, L.contacts]);
+  L.line = d.line; L.contacts = d.contacts; if (!L.contacts.find(k=>k.id===L.to)) L.to = L.contacts.at(-1)?.id || '';
+  d.events.forEach(applyEvent); L.seq = d.seq;
+  return d.events.length > 0 || before !== JSON.stringify([L.line, L.contacts]);
+}
+function softRender() { const el = document.activeElement; if (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)) { S.live.dirty = true; return; } S.live.dirty = false; if (S.signedIn) keep(); }
+async function livePoll() {
+  const L = S.live; if (!L.avail || !L.key) return;
+  try { const r = await api('/api/state?since='+L.seq); if (r.status===401) { L.key=''; softRender(); return; } if (r.ok && (applyLive(await r.json()) || L.dirty)) softRender(); } catch { /* offline for a moment: try again next tick */ }
+}
+async function liveProbe(fromForm) {
+  const L = S.live; if (!location.protocol.startsWith('http')) return;
+  try { const r = await fetch('/api/state?since=0', {headers:{'x-demo-key':L.key}});
+    L.avail = r.status===200 || r.status===401;
+    if (r.status===200) { try { sessionStorage.setItem('demoKey', L.key); } catch {} L.seq = 0; applyLive(await r.json()); }
+    else if (L.avail) { if (fromForm) L.err = 'รหัสไม่ถูกต้อง'; L.key = ''; }
+  } catch { L.avail = false; }
+  if (S.signedIn) keep(fromForm && !L.key ? '#lk' : null);
+}
+async function sendInvite(a) {
+  const c = car(a.plate), L = S.live; L.busy = true; L.err = ''; keep();
+  try { const r = await api('/api/invite', {method:'POST', body:JSON.stringify({id:a.id, plate:a.plate, name:(c.holder||'').split(' ')[0], work:a.work.join(' และ '), date:a.date, half:a.half, coopPays:apptPayer(a)==='coop', coopName:coopName(c), days:weekDays().slice(1,6), to:L.to})});
+    if (!r.ok) { const d = await r.json().catch(()=>({})); L.err = {'no-contact':'ยังไม่มีโทรศัพท์ที่เชื่อมต่อ', 'line-not-configured':'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า LINE', 'key':'รหัสไม่ถูกต้อง'}[d.error] || 'ส่งไม่สำเร็จ ลองอีกครั้ง'; }
+  } catch { L.err = 'ส่งไม่สำเร็จ ลองอีกครั้ง'; }
+  L.busy = false; await livePoll(); keep();
+}
+try { S.live.key = sessionStorage.getItem('demoKey') || ''; } catch {}
 render();
+liveProbe();
+setInterval(() => { if (!document.hidden) livePoll(); }, 2000);
 </script>
 </body>
 </html>
