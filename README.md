@@ -5,11 +5,12 @@ A repair record for each car in an in-house taxi fleet workshop, built first wit
 ## Where things are
 
 ```
-CONTEXT.md                          # glossary: Visit, Repair Bill, Contract Holder, …
+CONTEXT.md                          # glossary: Visit, Repair Bill, Contract Holder, Payer, …
 PRODUCT.md                          # users, purpose, principles
 docs/
 ├── MILESTONES.md                   # where the work stands
 ├── LATER.md                        # ideas deliberately parked
+├── adr/                            # decisions that are costly to reverse
 ├── milestones/M9-fleet-repair-trial.md   # the current brief
 └── design/fleet-mockup/            # clickable mockup for the site visit
 ```

@@ -4,6 +4,8 @@ The first milestone of the new direction. Goal: one Clerk at one workshop counte
 
 > **2026-11-18: moved to its own repo.** The founder split the fleet product out of AutomotiveOA into this repo and said it is not meant to replace the garage product. Decision 1, Step 7 (hide the garage product), and the proposal to build new tables beside the garage ones assumed one shared codebase; revisit them, and decide which AutomotiveOA code to bring over, before Step 1. Code links below point at AutomotiveOA as of the split. The rest of this brief is unchanged.
 
+> **2026-11-18: Payer added, Appointments shown in the mockup only.** After a survey visit to the workshop (not the Step 0 site visit), a grill session ruled that each piece of work has a **Payer**: see decisions 16–20 and [ADR-001](../adr/ADR-001-payer-per-piece-of-work.md). Steps 1, 4, 6 and 8 are amended below. **Appointments** are in CONTEXT.md and the mockup, and stay out of this milestone's build.
+
 **Branch:** `m9-fleet-repair-trial` · **Gate:** a two-week trial at one counter meets the pass marks below, and a named decision-maker answers on price.
 
 **How to work this brief.** Step 0 happens first and involves no product code, because most of this brief rests on one machine-transcribed interview. It can change or stop everything after it. Steps 1–9 follow M7.10's rules: one commit or a few per step, tests written before the wiring they test, and `npm test`, `npm run lint` and `npx tsc --noEmit` green before the next step. If a step needs a decision this brief does not make, stop and ask.
@@ -30,7 +32,8 @@ New models, all tenant-classified: `Driver`, `ContractAssignment`, `Cooperative`
 - `ContractAssignment` links a `Vehicle` and a `Driver` with a contract reference, contract type (`RENT_TO_OWN`, `RENTAL`, `MEMBER_OWNED`, `UNKNOWN`) and start and end dates.
 - `Visit` has a per-Workshop reference, opened and closed timestamps, staff attribution, the symptom, `mileageKm`, `mileageMissingReason`, and a snapshot of the charged name. Exactly one of `mileageKm` and `mileageMissingReason` is set.
 - `VisitLine` has an optional `RepairType`, a title snapshot, a note (parts go here), the price, the suggested price at the time, and who changed it when they differ.
-**Tests:** migration applies on a fresh database; tenant guard passes; a Visit with neither mileage nor a reason is rejected.
+- `RepairType` has a default Payer and `VisitLine` has a Payer (`CONTRACT_HOLDER` or `COOPERATIVE`). A line with no `RepairType` starts as `CONTRACT_HOLDER`.
+**Tests:** migration applies on a fresh database; tenant guard passes; a Visit with neither mileage nor a reason is rejected; a line takes its Repair Type's default Payer.
 
 ### Step 2 — Import, then correct
 A command-line script (`npm run fleet:import -- <file>`) reads their list of cars and Contract Holders, in whatever columns Step 0 discovers. It is idempotent, reports what it created, changed and rejected, and never touches a closed Visit. A changed holder ends the old `ContractAssignment` and starts a new one. Run by us for the trial, regularly, likely weekly; no upload screen. The same script path loads the Repair Types the workshop gave us.
@@ -41,23 +44,23 @@ The Clerk's home screen is the open Visits list plus one plate box. Typing a pla
 **Tests:** one per rule; a correction produces one `ContractMismatch` and leaves the car's holder unchanged; the fallback creates a car with no holder.
 
 ### Step 4 — Close a Visit and print the Repair Bill
-Add lines by typing a few letters and picking a Repair Type, or by typing freely. A suggested price fills in and can be edited with no approval. Close the Visit and print the Repair Bill in Thai: car, Contract Holder, work, part notes, cost, date and reference. It must not read as a receipt.
-**Tests:** closing with no lines is rejected; an edited price records who and from what; a closed Visit cannot be edited by the Clerk; the bill never shows payment status.
+Add lines by typing a few letters and picking a Repair Type, or by typing freely. A suggested price fills in and can be edited with no approval. Close the Visit and print the Repair Bill in Thai: car, Contract Holder, work, part notes, cost, date and reference. It must not read as a receipt. Each line shows its Payer, which the Clerk can change. The bill lists every line, marks the ones the Cooperative pays, and totals only what the Contract Holder owes. When that total is zero the Visit still closes, and printing is optional.
+**Tests:** closing with no lines is rejected; an edited price records who and from what; a closed Visit cannot be edited by the Clerk; the bill never shows payment status; Cooperative-paid lines are left out of the total; a Visit with only Cooperative-paid lines closes with a zero total.
 
 ### Step 5 — The car's page
 One page per car: Cooperative, current Contract Holder and since when, last mileage, and every Visit newest first with who was charged. History stays when the holder changes. No warnings here unless Step 8 is on.
 **Tests:** two holders on one car show one history with the right name on each Visit.
 
 ### Step 6 — Manager's lists and the office file
-For the Manager login: Contract Mismatches to settle, changed prices, and the trial's counts (free-text share, mileage exceptions, Visits entered the same day). A button exports closed Visits for a date range as a file the office can use to enter charges into their instalment program.
-**Tests:** a Clerk cannot see these; the export holds each Visit's charged name and total; settled mismatches leave the list.
+For the Manager login: Contract Mismatches to settle, changed prices, and the trial's counts (free-text share, mileage exceptions, Visits entered the same day). A button exports closed Visits for a date range as a file the office can use to enter charges into their instalment program. The file carries only what Contract Holders owe: Cooperative-paid lines are left out, and so is a Visit whose total is zero.
+**Tests:** a Clerk cannot see these; the export holds each Visit's charged name and the Contract Holder's total; a Visit with only Cooperative-paid lines is not exported; settled mismatches leave the list.
 
 ### Step 7 — Hide the garage product
 Navigation shows only the fleet screens. Garage routes, customer LINE sending, Arrivals and public document links are turned off for a fleet Workshop but stay in the code. No deletions during the trial. Fleet Workshop setup needs a real login for the Clerk and Manager, seeded by script.
 **Tests:** a fleet login cannot reach a garage route; no LINE message can be sent; the tenant guard still passes.
 
 ### Step 8 — Past repairs, only if Step 0 found usable records
-Load past repairs as closed Visits, marked as imported, and match their descriptions to Repair Types where possible. Then turn on repeat warnings on the car's page, the "keeps coming back" and cost-per-car lists, and the oil-change due list. **Skip this whole step if the data is not usable**: the trial then tests speed and adoption only, the mockup shows the rest, and these features wait.
+Load past repairs as closed Visits, marked as imported, and match their descriptions to Repair Types where possible. Then turn on repeat warnings on the car's page, the "keeps coming back" and cost-per-car lists, and the oil-change due list. Cost per car is split by Payer. Oil-change due is an estimated date, never a countdown from a mileage we have not read. **Skip this whole step if the data is not usable**: the trial then tests speed and adoption only, the mockup shows the rest, and these features wait.
 **Tests:** a car with three matching repairs in the window warns; freely typed work never triggers a warning; imported Visits are labelled.
 
 ### Step 9 — Trial readiness
@@ -70,7 +73,8 @@ Taken from M8, only what a trial with real people's data needs: a production dat
 - **Payments, instalments and receipts.** Those stay in their program. A Repair Bill is not a receipt.
 - **Mechanic logins or mechanic screens.**
 - **Separate parts rows, stock, suppliers or parts cost.** Parts are a note on the line.
-- **Driver-facing LINE reminders.** Some older drivers' phones have no screens, and no one has confirmed they want this.
+- **Appointments and driver-facing LINE messages.** The mockup shows them so the site visit can test demand. Some older drivers' phones have no screens, and drivers change often.
+- **An insurer as a Payer.** Body work paid through an insurance claim is not modelled.
 - **A live connection to their rent-to-own program.** Files only.
 - **Rent, GPS, fines and ride-hailing.** The fine and tax-sticker rule is a question to raise with them, not a feature.
 - **Upload screens for imports, and a second Workshop.**
@@ -78,7 +82,7 @@ Taken from M8, only what a trial with real people's data needs: a production dat
 ## Decisions — ruled by the founder 2026-11-08
 1. The fleet product replaces the garage product, rather than running beside it.
 2. The brand and whole look change; the visual reference comes later.
-3. Repairs charge the Contract Holder, not whoever brought the car in.
+3. Repairs charge the Contract Holder, not whoever brought the car in. *Amended 2026-11-18 by decision 16: this now covers only the work the Contract Holder pays for.*
 4. The trial records Visits (open, closed) and does not track them live.
 5. Cars and Contract Holders are imported and corrected by the Clerk; typing at first visit is the fallback.
 6. Their contract program is the official record. A Clerk's correction changes that one Visit and raises a Contract Mismatch. Closed Visits never change who they charged.
@@ -91,6 +95,13 @@ Taken from M8, only what a trial with real people's data needs: a production dat
 13. Mileage is required, with a recorded exception.
 14. Their program keeps issuing receipts; receipt time is measured separately.
 15. Parts are a simple note on the work.
+
+## Decisions — ruled by the founder 2026-11-18
+16. Each piece of work has a Payer, the Contract Holder or the Cooperative. Routine maintenance defaults to the Cooperative; wear repairs and accident damage default to the Contract Holder. The default comes from the Repair Type and the Clerk can change it.
+17. The Payer rule ignores the contract type until the site visit says otherwise.
+18. An insurance claim is not a Payer.
+19. One Repair Bill lists all the work, marks what the Cooperative pays, and totals only what the Contract Holder owes. The office file carries only what Contract Holders owe.
+20. Appointments are started only by the workshop, and are shown in the mockup without being built in this milestone.
 
 ## Proposals for the founder to veto (not yet ruled)
 - **Build new tables beside the garage ones.** `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.
@@ -120,6 +131,15 @@ Taken from M8, only what a trial with real people's data needs: a production dat
 - Do repair days extend a contract? (Part 6 is unclear.)
 - Can drivers repair elsewhere, and do those repairs ever get recorded?
 - Would they want parts spending per car? Who would enter it?
+
+**Whether the 2026-11-18 rulings hold**
+- Which work does the Cooperative pay for, exactly? Is it only oil changes and periodic service, and where do shock absorbers and brakes fall?
+- Does who pays depend on the contract type? The interview said rent-to-own drivers bear their own repair costs.
+- Who pays for maintenance on a car that is not Ratchaphruk's?
+- Is body work ever paid through an insurance claim, and what happens at the counter when it is?
+- How often is the oil changed: by kilometres or by weeks?
+- Would they call cars in ahead of time? How do they reach a driver today, and would drivers answer on LINE?
+- Are paint, shock absorbers and oil changes really the three most common jobs?
 
 **What we need to collect**
 - Their 30–50 most common repairs, in their own words, with groups and typical prices.
