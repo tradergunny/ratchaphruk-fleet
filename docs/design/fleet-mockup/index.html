@@ -62,7 +62,14 @@ svg{display:block}
 .chip{padding:4px 12px;border-radius:999px;background:var(--soft);font-size:13.5px;color:var(--ink-2);transition:background .15s,color .15s}
 .chip:hover{background:var(--soft-2);color:var(--ink)}
 .chip.on{background:var(--ink);color:#fff}
-.plate{display:inline-block;padding:1px 8px;border:1px solid #d9d9dc;border-radius:7px;font-weight:600;font-size:13.5px;background:#fff;white-space:nowrap}
+/* A Thai taxi plate: black on yellow. The digits are what the Clerk types, so they lead. */
+.plate{display:inline-flex;align-items:baseline;gap:5px;flex:none;padding:1px 8px;border:1.5px solid #1b1700;border-radius:7px;background:#fcd535;color:#1b1700;white-space:nowrap;line-height:1.3}
+.plate small{font-size:12px;font-weight:500;color:inherit;margin:0}
+.plate .pd{font-size:17px;font-weight:600;letter-spacing:.03em;color:inherit}
+.plate.xl{gap:9px;padding:3px 16px 2px;border-width:2px;border-radius:11px}
+.plate.xl small{font-size:20px}
+.plate.xl .pd{font-size:34px;letter-spacing:.02em}
+h1 .plate{vertical-align:top}
 .dot{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 10px;background:var(--soft);border-radius:999px;font-size:13.5px;font-weight:500;white-space:nowrap}
 .dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .dot.grey::before{background:#9b9ca1}
@@ -74,6 +81,11 @@ svg{display:block}
 .carcard b{font-weight:600;font-size:15px}
 .carcard p{font-size:13px;color:var(--ink-2);line-height:1.5}
 .carhead{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.carcard.row{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.carcard.row>div{flex:1;min-width:0}
+.carcard.row p{color:var(--ink);font-size:14px}
+.carcard.row p+p{color:var(--ink-2);font-size:13px}
+.carhead+p{margin-top:5px}
 .flag{display:inline-flex;align-items:center;gap:4px;color:var(--warn);font-size:12.5px;font-weight:500}
 .flag svg{width:14px;height:14px}
 .list{display:flex;flex-direction:column;gap:10px}
@@ -167,7 +179,6 @@ label.f .opt{color:var(--ink-3)}
 .vis .c small{display:block;font-weight:400;color:var(--ink-2);font-size:12.5px}
 .swap{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
 .swap::before,.swap::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,#c9c9cc 0 4px,transparent 4px 8px)}
-.imp{display:inline-block;background:var(--soft);border-radius:6px;padding:0 6px;font-size:12px;color:var(--ink-2);margin-left:6px}
 
 /* rail */
 .bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:9px;height:96px;align-items:end;margin-top:12px}
@@ -228,8 +239,7 @@ a.minirow:hover b{color:var(--blue-lo)}
 .cell:hover{background:var(--soft-2)}
 .cell.on{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 .cell .n{font-size:20px;font-weight:600;line-height:1.15}
-.cell .n small{font-size:12px;font-weight:400;color:var(--ink-2)}
-.cell.z .n{color:var(--ink-3);font-weight:400}
+.cell .n{min-height:23px}
 .cell .p{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:500;white-space:nowrap}
 .arow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:2px solid transparent;transition:background .15s}
 .arow:hover{background:var(--soft)}
@@ -248,7 +258,6 @@ a.minirow:hover b{color:var(--blue-lo)}
 .empty{text-align:center;padding:10px 0 4px}
 .empty .hero{opacity:.96;max-width:560px}
 .empty h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
-.try{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
 
 /* sign in */
 .signin{height:100dvh;display:grid;grid-template-columns:1fr 1fr;padding:14px;background:#f6f6f7}
@@ -531,7 +540,9 @@ function repeats(c) {
 function touched(c) { const s = new Set(); allHistory(c).forEach(h=>{ if (daysAgo(h.date)<=365) h.lines.forEach(l=>{ if (l.group && GROUP_PIN[l.group]) s.add(l.group); }); }); return [...s]; }
 
 /* ---------- small pieces ---------- */
-const plateChip = (p) => `<span class="plate">${esc(p)}</span>`;
+const plateChip = (p, cls='') => { const parts = String(p).trim().split(/\s+/), num = parts.pop(), pre = parts.join(' ');
+  return `<span class="plate ${cls}">${pre?`<small>${esc(pre)}</small> `:''}<span class="pd">${esc(num)}</span></span>`; };
+const repFlag = (c) => repeats(c).length ? `<span class="flag" role="img" aria-label="ซ่อมซ้ำ" title="ซ่อมซ้ำ">${ic('alert')}</span>` : '';
 const since = (o) => o.dayOffset===0 ? `วันนี้ ${o.time}` : `เมื่อวาน ${o.time}`;
 function shell(tab, body) {
   const tabs = [['counter','เคาน์เตอร์','#/counter'],['calendar','นัดซ่อม','#/appts'],['car','รถ','#/cars'],['bill','บิลซ่อม','#/bills']];
@@ -548,12 +559,11 @@ function openList(activeRef) {
     ${coopChips()}
     <div class="ttl">นัดวันนี้<small>ยังไม่มา ${todayAppts().length} คัน</small></div>
     <div class="list">${coming.map(a=>`<button class="carcard" data-act="pick" data-v="${esc(a.plate)}">
-      <div class="carhead"><b>${esc(a.plate)}</b>${stTag(a)}</div>
-      <p>${esc(apptWork(a))}</p><p>${HALF[a.half]} · ${esc(car(a.plate).holder||'ไม่มีชื่อ')}</p></button>`).join('') || `<p class="muted tiny">${todayAppts().length?'ไม่มีนัดของสหกรณ์นี้':'รถที่นัดไว้มาครบแล้ว'}</p>`}</div>
+      <div class="carhead">${plateChip(a.plate)}${stTag(a)}</div>
+      <p>${HALF[a.half]} · ${esc(apptWork(a))}</p></button>`).join('') || `<p class="muted tiny">${todayAppts().length?'ไม่มีนัดของสหกรณ์นี้':'รถที่นัดไว้มาครบแล้ว'}</p>`}</div>
     <div class="ttl">รถในอู่<small>${openVisits().length} คัน</small></div>
-    <div class="list">${list.map(v=>{ const c=car(v.plate), rep=repeats(c).length; return `<a class="carcard ${v.ref===activeRef?'on':''}" href="#/visit/${v.ref}">
-      <div class="carhead"><b>${esc(v.plate)}</b>${rep?`<span class="flag">${ic('alert')}ซ่อมซ้ำ</span>`:''}</div>
-      <p>${esc(v.symptom)}</p><p>${since(v.opened)} · ${esc(v.charged||'ไม่มีชื่อ')}</p></a>`; }).join('') || `<p class="muted tiny">ไม่มีรถของสหกรณ์นี้ในอู่</p>`}</div>
+    <div class="list">${list.map(v=>`<a class="carcard row ${v.ref===activeRef?'on':''}" href="#/visit/${v.ref}">
+      ${plateChip(v.plate)}<div><p>${esc(v.symptom)}</p>${v.opened.dayOffset<0?'<p>ค้างจากเมื่อวาน</p>':''}</div>${repFlag(car(v.plate))}</a>`).join('') || `<p class="muted tiny">ไม่มีรถของสหกรณ์นี้ในอู่</p>`}</div>
   </aside>`;
 }
 const coopChips = () => `<div class="chips">${['ทั้งหมด','ราชพฤกษ์','บวร'].map(x=>`<button class="chip ${S.coop===x?'on':''}" data-act="coop" data-v="${x}">${x}</button>`).join('')}</div>`;
@@ -577,8 +587,7 @@ function plateBox() {
 }
 function counterEmpty() {
   return `<div class="empty"><div class="hero">${carImg()}</div>
-    <h2>รถคันไหนเข้ามา</h2><p class="muted" style="margin-top:4px">พิมพ์เลขทะเบียน แล้วระบบจะแสดงรถ ผู้ถือสัญญา และงานซ่อมล่าสุด</p>
-    <div class="try"><button class="chip" data-act="pick" data-v="ทน 5201">รถที่ซ่อมซ้ำ · 5201</button><button class="chip" data-act="pick" data-v="ทม 1178">รถมีนัดวันนี้ · 1178</button><button class="chip" data-act="pick" data-v="ทพ 2288">รถปกติ · 2288</button></div></div>`;
+    <h2>รถคันไหนเข้ามา</h2></div>`;
 }
 function draftForm() {
   const d = S.draft, c = d.car, below = !d.noKm && d.km && c.km && +digits(d.km) < c.km;
@@ -590,7 +599,7 @@ function draftForm() {
       ${noHolder?'':`<button type="button" class="link" style="margin-top:6px" data-act="undoholder">ใช้ชื่อ ${esc(c.holder)}</button>`}`
     : `<div class="holder"><span class="ava">${esc(initial(c.holder))}</span><div><b>${esc(c.holder)}</b><span class="muted tiny">ผู้ถือสัญญา · ${esc(c.contract)} · ตั้งแต่ ${thDate(c.since)}</span></div>
        <button type="button" class="act link" data-act="editholder">ชื่อไม่ถูกต้อง</button></div>`;
-  return `<div style="margin-top:16px" class="head"><div><h1 class="h1">${esc(c.model)}</h1><p class="sub">${esc(c.plate)} · สหกรณ์${esc(c.coop)} · ${esc(c.fuel)}</p></div>${d.isNew?`<span class="dot grey">รถใหม่</span>`:''}</div>
+  return `<div style="margin-top:16px" class="head"><div><h1 class="h1">${plateChip(c.plate,'xl')}</h1><p class="sub">${esc(c.model)} · ${esc(c.coop)} · ${esc(c.fuel)}</p></div>${d.isNew?`<span class="dot grey">รถใหม่</span>`:''}</div>
   <div class="hero sm" style="max-width:430px;margin-top:4px">${carImg()}</div>
   <form data-form="open" novalidate>
     ${d.appt?`<label class="apptbox"><input type="checkbox" data-in="d.useAppt" ${d.useAppt?'checked':''}><div><b>${d.appt.date===TODAY_ISO?'มาตามนัดวันนี้ · ทำงานที่นัดไว้':'มีนัดล่วงหน้า · ทำงานที่นัดไว้ในครั้งนี้เลย'}</b><span class="muted tiny">นัด ${whenText(d.appt)} · ${esc(apptWork(d.appt))}</span></div></label>`:''}
@@ -622,16 +631,15 @@ function rail() {
       ${closed.slice().reverse().slice(0,3).map(v=>`<a class="minirow" href="#/bill/${v.ref}"><b>${esc(v.lines[0].title)}${v.lines.length>1?` และอีก ${v.lines.length-1} งาน`:''}</b><span class="m">${plateChip(v.plate)} ${v.closedAt} · ${baht(owed(v.lines))}</span></a>`).join('')}</div>
   </aside>`;
 }
-function repeatCard(c, note=true) {
+function repeatCard(c) {
   const r = repeats(c); if (!r.length) return '';
   return `<div class="card"><div class="warnhead">${ic('alert')}ซ่อมซ้ำ</div>
     ${r.map(g=>`<div class="rep"><b>${esc(g.group)} ซ่อม ${g.recent.length} ครั้งใน 6 เดือน</b>
-      ${g.recent.map(i=>`<div class="warnrow"><span>${esc(i.title)}</span><span>${thDate(i.date).replace(/ \d{4}$/,'')}</span></div>`).join('')}</div>`).join('')}
-    ${note?`<p class="muted tiny" style="margin-top:8px">นับจากงานที่เลือกจากรายการเท่านั้น งานที่พิมพ์เองไม่นับ</p>`:''}</div>`;
+      ${g.recent.map(i=>`<div class="warnrow"><span>${esc(i.title)}</span><span>${thDate(i.date).replace(/ \d{4}$/,'')}</span></div>`).join('')}</div>`).join('')}</div>`;
 }
 function carRail(c) {
   const h = allHistory(c).slice(0,4);
-  return `<aside class="col noprint" aria-label="ประวัติย่อ">${repeatCard(c,false)}
+  return `<aside class="col noprint" aria-label="ประวัติย่อ">${repeatCard(c)}
     <div class="card"><div class="sect" style="margin:0 0 4px">ซ่อมล่าสุด<a class="link" href="#/car/${encodeURIComponent(c.plate)}">ดูทั้งหมด</a></div>
     ${h.length?h.map(v=>`<div class="minirow"><b>${esc(v.lines[0].title)}${v.lines.length>1?` และอีก ${v.lines.length-1} งาน`:''}</b><span class="m">${thDate(v.date)} · ${baht(sum(v.lines))}</span></div>`).join(''):`<p class="muted tiny">ยังไม่มีประวัติในระบบ</p>`}</div></aside>`;
 }
@@ -650,7 +658,7 @@ function lineSug() {
   rows.push(`<button type="button" class="${m.length===S.lineI?'hi':''}" data-act="addfree">${ic('pencil')}<span>พิมพ์เอง: <b style="font-weight:600">${esc(q)}</b></span><span class="r">ไม่นับในคำเตือนซ่อมซ้ำ</span></button>`);
   return `<div class="sug">${rows.join('')}</div>`;
 }
-function lineChanged(l) { return l.suggested!=null && +l.price!==l.suggested ? `แก้จาก ${baht(l.suggested)} · ผู้จัดการเห็นรายการนี้` : ''; }
+function lineChanged(l) { return l.suggested!=null && +l.price!==l.suggested ? `แก้จาก ${baht(l.suggested)}` : ''; }
 function visitPage(v) {
   const c = car(v.plate), reps = repeats(c);
   const rows = v.lines.map((l,i)=>{ const rep = l.group && reps.find(r=>r.group===l.group);
@@ -662,7 +670,7 @@ function visitPage(v) {
       <p class="msg warn" id="chg${i}">${lineChanged(l)}</p>
       ${rep?`<div class="note">${ic('alert')}<span>${esc(rep.group)}ของรถคันนี้ซ่อมไปแล้ว ${rep.recent.length} ครั้งใน 6 เดือน</span></div>`:''}</div>`; }).join('');
   return shell('counter', `${openList(v.ref)}<main class="main">
-    <div class="head"><div><h1 class="h1">${esc(c.model)}</h1><p class="sub">${esc(v.plate)} · สหกรณ์${esc(c.coop)} · งาน ${esc(v.ref)}</p></div><span class="dot">อยู่ในอู่</span></div>
+    <div class="head"><div><h1 class="h1">${plateChip(v.plate,'xl')}</h1><p class="sub">${esc(c.model)} · ${esc(c.coop)} · ${esc(v.ref)}</p></div><span class="dot">อยู่ในอู่</span></div>
     <div class="hero sm" style="max-width:400px">${carImg()}</div>
     <div class="strip"><div>${ic('gauge')}<b style="font-weight:500">${v.km?n0(v.km)+' กม.':esc(v.mileageReason)}</b></div><div>${ic('clock')}${since(v.opened)}</div><div>${ic('wrench')}${esc(v.symptom)}</div></div>
     <div class="holder" style="margin-top:10px"><span class="ava">${esc(initial(v.charged))}</span><div><b>${esc(v.charged)}</b><span class="muted tiny">เรียกเก็บ${v.mismatch?' · ชื่อไม่ตรงสัญญา แจ้งสำนักงานแล้ว':' · ผู้ถือสัญญา'}${v.brought?` · ผู้นำรถมา ${esc(v.brought)}`:''}</span></div></div>
@@ -681,8 +689,7 @@ function carsSide(active) {
   const list = CARS.filter(c=>(S.coop==='ทั้งหมด'||c.coop===S.coop)&&(!q||normPlate(c.plate).includes(q)||normPlate(c.holder||'').includes(q)));
   return `<aside class="side noprint" aria-label="รถทั้งหมด"><div class="ttl">รถทั้งหมด<small>${CARS.length} คัน</small></div>
     <div class="bigin" style="height:42px;border-radius:12px;padding:0 12px">${ic('search')}<input id="carq" style="font-size:15px;font-weight:400" data-in="carq" value="${esc(S.carQ)}" placeholder="ค้นหาทะเบียนหรือชื่อ" aria-label="ค้นหารถ"></div>
-    ${coopChips()}<div class="list">${list.map(c=>`<a class="carcard ${c.plate===active?'on':''}" href="#/car/${encodeURIComponent(c.plate)}"><div class="carhead"><b>${esc(c.plate)} · ${esc(c.model.replace('Toyota ','').replace('Corolla ',''))}</b>${repeats(c).length?`<span class="flag">${ic('alert')}ซ่อมซ้ำ</span>`:''}</div>
-      <p>${esc(c.fuel)} · ${n0(c.km)} กม.</p><p>${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</p></a>`).join('')||`<p class="muted tiny">ไม่พบรถ</p>`}</div></aside>`;
+    ${coopChips()}<div class="list">${list.map(c=>`<a class="carcard row ${c.plate===active?'on':''}" href="#/car/${encodeURIComponent(c.plate)}">${plateChip(c.plate)}<div><p>${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</p></div>${repFlag(c)}</a>`).join('')||`<p class="muted tiny">ไม่พบรถ</p>`}</div></aside>`;
 }
 function carPage(c) {
   const hist = allHistory(c), reps = repeats(c), tg = touched(c);
@@ -706,16 +713,16 @@ function carPage(c) {
   hist.forEach(h=>{ if(prev && prev!==h.charged && c.prevHolder===h.charged){ hrows+=`<div class="swap">เปลี่ยนผู้ถือสัญญาเป็น ${esc(c.holder)} · ${thDate(c.since)}</div>`; }
     prev=h.charged;
     hrows+=`<div class="vis"><div class="d">${thDate(h.date)}<small>${h.km?n0(h.km)+' กม.':esc(h.mileageReason||'')}</small></div>
-      <div class="w">${h.lines.map(l=>`<div>${esc(l.title)}${l.payer==='coop'?'<span class="paid">สหกรณ์จ่าย</span>':''}${l.note?`<span class="n"> · ${esc(l.note)}</span>`:''}</div>`).join('')}<div class="n">${owed(h.lines)?'เรียกเก็บ '+esc(h.charged):'ไม่มียอดเรียกเก็บ'}${h.imported?'<span class="imp">นำเข้า</span>':''}</div></div>
+      <div class="w">${h.lines.map(l=>`<div>${esc(l.title)}${l.payer==='coop'?'<span class="paid">สหกรณ์จ่าย</span>':''}${l.note?`<span class="n"> · ${esc(l.note)}</span>`:''}</div>`).join('')}</div>
       <div class="c">${baht(sum(h.lines))}<small>${esc(h.ref)}</small></div></div>`; });
   return shell('car', `${carsSide(c.plate)}<main class="main">
-    <div class="head"><div><h1 class="h1">${esc(c.model)}</h1><p class="sub">${esc(c.plate)} · ปี ${c.year+543} · ${esc(c.fuel)}</p></div>${open?`<a class="dot" href="#/visit/${open.ref}">อยู่ในอู่</a>`:`<span class="dot grey">ไม่อยู่ในอู่</span>`}</div>
+    <div class="head"><div><h1 class="h1">${plateChip(c.plate,'xl')}</h1><p class="sub">${esc(c.model)} · ปี ${c.year+543} · ${esc(c.fuel)}</p></div>${open?`<a class="dot" href="#/visit/${open.ref}">อยู่ในอู่</a>`:`<span class="dot grey">ไม่อยู่ในอู่</span>`}</div>
     <div class="hero">${carImg()}${pins}${tip}</div>
     <div class="stats"><div class="stat"><b>${n0(c.km)} กม.</b><span>เลขไมล์ล่าสุด</span></div><div class="vr"></div><div class="stat"><b>${hist.length}</b><span>ครั้งที่เข้าซ่อม</span></div>${!open?`<div style="margin-left:auto"><a class="btn sec" href="#/counter" data-act="startvisit" data-v="${esc(c.plate)}">${ic('plus')}เปิดงาน</a></div>`:''}</div>
     <div class="strip"><div>${ic('user')}<b style="font-weight:500">${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</b>${c.since?`<span>ตั้งแต่ ${thDate(c.since)}</span>`:''}</div><div>${ic('building')}<b style="font-weight:500">${esc(c.coop)}</b><span>${esc(c.contract)}</span></div>
       ${c.oilDue?`<div>${ic('droplet')}<b style="font-weight:500">ถ่ายน้ำมันเครื่อง</b><span>${oilDueText(c)}</span></div>`:''}
       ${pa?`<div>${ic('calendar')}<b style="font-weight:500">นัด ${whenText(pa)}</b><span>${esc(apptWork(pa))}</span></div>`:''}</div>
-    <div class="sect">ประวัติซ่อม<span class="muted tiny" style="font-weight:400">ประวัติอยู่กับรถ แม้เปลี่ยนผู้ถือสัญญา</span></div>
+    <div class="sect">ประวัติซ่อม</div>
     ${hrows||`<p class="muted tiny">ยังไม่มีประวัติในระบบ</p>`}
   </main><aside class="col noprint" aria-label="สรุปรถ">${repeatCard(c)}
     <div class="card"><div class="h3">ค่าซ่อม 12 เดือนล่าสุด</div><div class="big" style="margin:6px 0 8px">${baht(total)}</div>
@@ -742,16 +749,15 @@ function billDoc(v) {
 }
 function billSide(active) {
   return `<aside class="side noprint" aria-label="บิลวันนี้"><div class="ttl">บิลวันนี้<small>${closedVisits().length} ใบ</small></div>
-    <div class="list">${closedVisits().slice().reverse().map(v=>{const c=car(v.plate);return `<a class="carcard ${v.ref===active?'on':''}" href="#/bill/${v.ref}"><div class="carhead"><b>${esc(v.plate)}</b><span style="font-weight:500">${baht(owed(v.lines))}</span></div><p>${esc(v.charged)}</p><p>${esc(v.ref)} · ${v.closedAt}</p></a>`}).join('')}</div></aside>`;
+    <div class="list">${closedVisits().slice().reverse().map(v=>{const c=car(v.plate);return `<a class="carcard ${v.ref===active?'on':''}" href="#/bill/${v.ref}"><div class="carhead">${plateChip(v.plate)}<span style="font-weight:500">${baht(owed(v.lines))}</span></div><p>${esc(v.charged)}</p><p>${esc(v.ref)} · ${v.closedAt}</p></a>`}).join('')}</div></aside>`;
 }
 function billPage(v) {
-  const c = car(v.plate), due = owed(v.lines), cp = coopPaid(v.lines);
+  const c = car(v.plate), due = owed(v.lines);
   return shell('bill', `${billSide(v.ref)}<main class="main">${billDoc(v)}</main>
     <aside class="col noprint" aria-label="การทำงานกับบิล"><div class="card"><button class="btn ${due?'pri':'sec'} w" data-act="print">${ic('printer')}พิมพ์บิล</button>
       ${due?'':`<p class="muted tiny" style="margin-top:8px">งานนี้${esc(coopName(c))}รับผิดชอบทั้งหมด ไม่จำเป็นต้องพิมพ์</p>`}
-      <a class="btn ${due?'sec':'pri'} w" style="margin-top:8px" href="#/counter">${ic('back')}กลับเคาน์เตอร์</a></div>
-      <div class="card"><div class="h3">หลังออกบิล</div><p class="muted tiny" style="margin-top:6px">งานนี้ปิดแล้ว และอยู่ในประวัติของรถ ${esc(v.plate)} ${due?`สำนักงานรับยอด ${baht(due)} จากไฟล์ส่งออกเพื่อตั้งงวดในระบบเช่าซื้อ${cp?' ส่วนที่สหกรณ์จ่ายไม่อยู่ในไฟล์':''}`:'ไม่มียอดส่งให้สำนักงาน'}</p>
-      <a class="link" style="display:inline-block;margin-top:8px" href="#/car/${encodeURIComponent(v.plate)}">ดูประวัติรถ</a></div></aside>`);
+      <a class="btn ${due?'sec':'pri'} w" style="margin-top:8px" href="#/counter">${ic('back')}กลับเคาน์เตอร์</a>
+      <a class="link" style="display:inline-block;margin-top:12px" href="#/car/${encodeURIComponent(v.plate)}">ดูประวัติรถ</a></div></aside>`);
 }
 
 /* ---------- appointments: shown, not promised. Outside the M9 trial. ---------- */
@@ -760,13 +766,12 @@ function apptSide(sel) {
   return `<aside class="side noprint" aria-label="นัดที่ต้องติดตาม">
     <div class="ttl">ต้องติดตาม<small>${f.length} นัด</small></div>
     <div class="list">${f.map(a=>`<button class="carcard ${sel&&a.id===sel.id?'on':''}" data-act="selappt" data-v="${a.id}">
-      <div class="carhead"><b>${esc(a.plate)}</b>${stTag(a)}</div>
+      <div class="carhead">${plateChip(a.plate)}${stTag(a)}</div>
       <p>${esc(apptWork(a))}</p><p>${whenText(a)} · ${esc(car(a.plate).holder||'ไม่มีชื่อ')}</p></button>`).join('') || `<p class="muted tiny">ไม่มีนัดที่ต้องติดตาม</p>`}</div>
     <div class="ttl">ถึงกำหนดถ่ายน้ำมันเครื่อง<small>${due.length} คัน</small></div>
-    <div class="list">${due.map(c=>`<div class="carcard"><div class="carhead"><b>${esc(c.plate)}</b><button class="link" data-act="apptfor" data-v="${esc(c.plate)}">นัดรถคันนี้</button></div>
+    <div class="list">${due.map(c=>`<div class="carcard"><div class="carhead">${plateChip(c.plate)}<button class="link" data-act="apptfor" data-v="${esc(c.plate)}">นัดรถคันนี้</button></div>
       <p>${oilDueText(c)}</p><p>${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</p></div>`).join('') || `<p class="muted tiny">ไม่มีรถที่ใกล้ครบกำหนด</p>`}</div>
-    <p class="muted tiny">วันครบกำหนดประมาณจากระยะทางต่อวันของรถแต่ละคัน ไม่ใช่เลขไมล์วันนี้</p>
-  </aside>`;
+      </aside>`;
 }
 function daySelect(id, key, val) { return `<select class="inp" id="${id}" data-in="${key}">${weekDays().map(d=>`<option value="${d}" ${val===d?'selected':''}>${dayDiff(d)<2?dayLabel(d)+' · ':''}${shortDay(d)}</option>`).join('')}</select>`; }
 function halfSelect(key, val) { return `<select class="inp" data-in="${key}">${['am','pm'].map(h=>`<option value="${h}" ${val===h?'selected':''}>${HALF[h]}</option>`).join('')}</select>`; }
@@ -812,8 +817,8 @@ function apptRail(sel) {
         arrived:v?`<a class="btn sec w" href="#/${v.status==='open'?'visit':'bill'}/${v.ref}">ดูงาน ${esc(v.ref)}</a>`:'',
       }[sel.status]}</div>`;
   return `<aside class="col noprint" aria-label="รายละเอียดนัด"><div class="card">
-      <div class="carhead"><div class="ttl">${esc(sel.plate)}</div>${stTag(sel)}</div>
-      <p class="muted tiny">${esc(c.model)} · ${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</p>
+      <div class="carhead">${plateChip(sel.plate)}${stTag(sel)}</div>
+      <p class="muted tiny" style="margin-top:8px">${esc(c.model)} · ${esc(c.holder||'ไม่มีผู้ถือสัญญา')}</p>
       <div class="rows" style="margin-top:8px"><div><span class="muted">งาน</span><span>${esc(apptWork(sel))}</span></div><div><span class="muted">วัน</span><span>${whenText(sel)}</span></div>
         <div><span class="muted">ผู้จ่าย</span><span>${p==='coop'?esc(coopName(c)):p==='both'?'ผู้ถือสัญญาและสหกรณ์':'ผู้ถือสัญญา'}</span></div><div><span class="muted">คำตอบ</span><span>${answer}</span></div></div>
       ${acts}</div>${lineCard(sel)}</aside>`;
@@ -822,9 +827,9 @@ function apptsPage() {
   const days = weekDays(), sel = selAppt(), cell = S.cell, as = apptsAt(cell.date, cell.half);
   const grid = `<div class="weekwrap"><div class="week"><span></span>${days.map(d=>`<div class="dh ${d===TODAY_ISO?'today':''}">${d===TODAY_ISO?'วันนี้':DOW[local(d).getDay()]}<b>${local(d).getDate()}</b></div>`).join('')}
     ${['am','pm'].map(h=>`<span class="rl">${h==='am'?'เช้า':'บ่าย'}</span>${days.map(d=>{ const xs = apptsAt(d,h); return `<button class="cell ${xs.length?'':'z'} ${cell.date===d&&cell.half===h?'on':''}" data-act="cell" data-v="${d}|${h}" aria-label="${shortDay(d)} ${HALF[h]} ${xs.length} คัน">
-      <span class="n">${xs.length}<small> คัน</small></span>${xs.slice(0,3).map(a=>`<span class="p"><i class="sdot ${ST[a.status][0]}"></i>${esc(a.plate)}</span>`).join('')}${xs.length>3?`<span class="p muted">และอีก ${xs.length-3}</span>`:''}</button>`; }).join('')}`).join('')}</div></div>`;
+      <span class="n">${xs.length||''}</span>${xs.slice(0,3).map(a=>`<span class="p"><i class="sdot ${ST[a.status][0]}"></i>${esc(a.plate)}</span>`).join('')}${xs.length>3?`<span class="p muted">และอีก ${xs.length-3}</span>`:''}</button>`; }).join('')}`).join('')}</div></div>`;
   return shell('calendar', `${apptSide(sel)}<main class="main">
-    <div class="head"><div><h1 class="h1">ปฏิทินนัดซ่อม</h1><p class="sub">${shortDay(days[0])} ถึง ${shortDay(days[6])} · อู่เป็นผู้นัด คนขับตอบรับหรือขอเลื่อนได้</p></div>${S.newAppt?'':`<button class="btn sec" data-act="newappt">${ic('plus')}นัดรถ</button>`}</div>
+    <div class="head"><div><h1 class="h1">ปฏิทินนัดซ่อม</h1><p class="sub">${shortDay(days[0])} ถึง ${shortDay(days[6])}</p></div>${S.newAppt?'':`<button class="btn sec" data-act="newappt">${ic('plus')}นัดรถ</button>`}</div>
     ${apptForm()}${grid}
     <div class="sect">${cell.date===TODAY_ISO?'วันนี้ · ':''}${shortDay(cell.date)} ${HALF[cell.half]}<span class="muted tiny" style="font-weight:400">${as.length} คัน</span></div>
     ${as.map(a=>{ const c = car(a.plate); return `<button class="arow ${sel&&sel.id===a.id?'on':''}" data-act="selappt" data-v="${a.id}">${plateChip(a.plate)}<span><b>${esc(apptWork(a))}</b><span class="muted tiny">${esc(c.holder||'ไม่มีผู้ถือสัญญา')} · ${esc(c.model)}</span></span>${stTag(a)}</button>`; }).join('') || `<p class="muted tiny">ยังไม่มีนัดในช่วงนี้</p>`}
@@ -835,11 +840,10 @@ function apptsPage() {
 function signinPage() {
   return `<div class="signin"><section class="l"><form data-form="signin">
     <div class="brand">${LOGO}${BRAND}</div>
-    <div><h1>ยินดีต้อนรับ</h1><p class="muted" style="margin-top:6px">เข้าสู่ระบบเพื่อเปิดงานที่เคาน์เตอร์</p></div>
+    <h1>ยินดีต้อนรับ</h1>
     <label class="f">ชื่อผู้ใช้<input class="inp" value="nipa" autocomplete="off"></label>
     <label class="f">รหัสผ่าน<div class="pw"><input class="inp" type="${S.showPw?'text':'password'}" value="demo1234" autocomplete="off"><button type="button" class="iconbtn" data-act="showpw" aria-label="แสดงรหัสผ่าน">${ic(S.showPw?'eyeoff':'eye')}</button></div></label>
     <button class="btn pri" type="submit">เข้าสู่ระบบ</button>
-    <p class="muted tiny" style="text-align:center">ข้อมูลตัวอย่างทั้งหมด กดเข้าสู่ระบบได้เลย</p>
   </form></section><section class="r" aria-hidden="true"><div class="hero">${carImg()}</div><p class="cap">ทุกคันมีประวัติซ่อมของตัวเอง<br>แม้เปลี่ยนคนขับ</p></section></div>`;
 }
 
