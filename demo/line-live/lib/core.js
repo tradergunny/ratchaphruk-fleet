@@ -3,20 +3,13 @@
 import { createHash } from 'node:crypto';
 import { makeLine } from './line.js';
 import { makeStore, emptyState } from './store.js';
+import * as M from './messages.js';
 
-const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-const DOWF = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-const HALF = { am: 'ช่วงเช้า', pm: 'ช่วงบ่าย' };
+const { clean, text, when, fullDay, shortDay, HALF } = M;
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const day = (iso) => new Date(iso + 'T00:00:00Z');
-const fullDay = (iso) => { const d = day(iso); return `วัน${DOWF[d.getUTCDay()]}ที่ ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
-const shortDay = (iso) => { const d = day(iso); return `${DOW[d.getUTCDay()]} ${d.getUTCDate()}`; };
-const when = (x) => `${fullDay(x.date)} ${HALF[x.half]}`;
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
-const text = (t) => ({ type: 'text', text: t });
-const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 // The browser never sees a LINE userId, only this short stand-in.
 const contactId = (userId) => createHash('sha256').update(userId).digest('hex').slice(0, 10);
 const allowed = (request, env) => Boolean(env.DEMO_KEY) && request.headers.get('x-demo-key') === env.DEMO_KEY;
@@ -25,27 +18,6 @@ function addEvent(state, e) {
   state.seq += 1;
   state.events.push({ seq: state.seq, at: Date.now(), ...e });
   state.events = state.events.slice(-200);
-}
-
-function inviteMessage(inv) {
-  return {
-    type: 'flex',
-    altText: `อู่ขอนัดรถ ${inv.plate} ${when(inv)} สะดวกไหมคะ`,
-    contents: {
-      type: 'bubble',
-      body: { type: 'box', layout: 'vertical', spacing: 'md', contents: [
-        { type: 'text', text: 'นัดเข้าซ่อม', weight: 'bold', size: 'sm', color: '#0559c6' },
-        { type: 'text', text: `เรียนคุณ${inv.name} อู่ขอนัดรถ ${inv.plate} เข้า${inv.work}`, wrap: true },
-        { type: 'text', text: when(inv), weight: 'bold', size: 'lg', wrap: true },
-        ...(inv.coopPays ? [{ type: 'text', text: `รายการนี้${inv.coopName}รับผิดชอบค่าใช้จ่าย`, size: 'sm', color: '#5c5d63', wrap: true }] : []),
-        { type: 'text', text: 'สะดวกไหมคะ', wrap: true },
-      ] },
-      footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-        { type: 'button', style: 'primary', color: '#04793a', action: { type: 'postback', label: 'สะดวก', data: `a=ok&id=${inv.id}`, displayText: 'สะดวก' } },
-        { type: 'button', style: 'secondary', action: { type: 'postback', label: 'เลือกวันอื่น', data: `a=pick&id=${inv.id}`, displayText: 'ขอเลือกวันอื่น' } },
-      ] },
-    },
-  };
 }
 
 /** POST /api/invite — the Clerk sends an Appointment's invitation to a linked LINE contact. */
@@ -62,11 +34,12 @@ export async function handleInvite(request, env = process.env) {
   };
   if (!/^[A-Za-z0-9-]{1,20}$/.test(inv.id) || !inv.plate || !inv.work || !ISO.test(inv.date)) return json({ error: 'fields' }, 400);
   const state = await store.get();
-  const contact = state.contacts.find((c) => contactId(c.userId) === b.to) || state.contacts.at(-1);
+  // A named contact must still be linked: never fall back to someone else's phone.
+  const contact = b.to ? state.contacts.find((c) => contactId(c.userId) === b.to) : state.contacts.at(-1);
   if (!contact) return json({ error: 'no-contact' }, 409);
-  try { await line.push(contact.userId, [inviteMessage(inv)]); }
+  try { await line.push(contact.userId, [M.invitation(inv)]); }
   catch (e) { return json({ error: 'line', detail: e.message }, 502); }
-  state.invites[inv.id] = { ...inv, to: contact.userId, sentAt: Date.now() };
+  state.invites[inv.id] = { ...inv, to: contact.userId, sentAt: Date.now(), status: 'waiting' };
   addEvent(state, { id: inv.id, type: 'sent', to: contact.name });
   await store.set(state);
   return json({ ok: true, to: contact.name, seq: state.seq });
@@ -97,38 +70,68 @@ export async function handleReset(request, env = process.env) {
 }
 
 async function remember(state, line, userId) {
-  if (!userId) return false;
+  if (!userId) return { contact: null, isNew: false };
   let name = 'ผู้ใช้ LINE';
   try { name = clean((await line.profile(userId)).displayName, 40) || name; } catch { /* a blocked or unknown profile still links */ }
   const had = state.contacts.find((c) => c.userId === userId);
-  state.contacts = state.contacts.filter((c) => c.userId !== userId).concat({ userId, name, at: Date.now() }).slice(-10);
-  return !had;
+  const contact = { ...had, userId, name, at: Date.now() };
+  state.contacts = state.contacts.filter((c) => c.userId !== userId).concat(contact).slice(-10);
+  return { contact, isNew: !had };
 }
 
-async function onPostback(state, ev) {
-  const p = new URLSearchParams(ev.postback?.data || ''), inv = state.invites[p.get('id')];
-  if (!inv) return [text('นัดนี้ไม่อยู่ในระบบแล้วค่ะ กรุณาติดต่อเคาน์เตอร์อู่')];
-  if (p.get('a') === 'ok') {
-    addEvent(state, { id: inv.id, type: 'ok', date: inv.date, half: inv.half });
-    return [text(`ยืนยันนัดแล้วค่ะ พบกัน${when(inv)}ที่อู่นะคะ`)];
+/** The driver's appointment card, followed by a map pin when the Workshop has set one. */
+const confirmed = (head, inv, ws) => [text(head), M.ticket(inv, ws), M.location(ws)].filter(Boolean);
+
+/** Answers to buttons: those on an invitation or appointment card, and those on the rich menu. */
+function onPostback(state, ev, userId, ws) {
+  const p = new URLSearchParams(ev.postback?.data || ''), a = p.get('a');
+
+  // Rich menu and quick replies: these do not need an invitation.
+  if (a === 'mine') {
+    const mine = Object.values(state.invites).filter((i) => i.to === userId)
+      .sort((x, y) => (x.date + x.half).localeCompare(y.date + y.half)).slice(-5);
+    if (!mine.length) return [text('ตอนนี้ยังไม่มีนัดค่ะ เมื่ออู่นัดรถเข้าซ่อม จะมีข้อความแจ้งทางนี้', M.menuQuickReply())];
+    const cards = mine.map((i) => (i.status === 'confirmed' ? M.ticket(i, ws) : M.invitation(i)));
+    return [M.carousel(`นัดของคุณ ${mine.length} รายการ`, cards)];
   }
-  if (p.get('a') === 'pick') {
+  if (a === 'map') {
+    const pin = M.location(ws);
+    if (pin) return [pin, M.contact(ws)];
+    return [ws.mapsUrl ? M.contact(ws) : text('อู่ยังไม่ได้ใส่แผนที่ค่ะ กรุณาสอบถามที่เคาน์เตอร์อู่')];
+  }
+  if (a === 'contact') return [M.contact(ws)];
+
+  const inv = state.invites[p.get('id')];
+  if (!inv) return [text('นัดนี้ไม่อยู่ในระบบแล้วค่ะ กรุณาติดต่อเคาน์เตอร์อู่', M.menuQuickReply())];
+  if (inv.to !== userId) return [text('นัดนี้ส่งถึงบัญชีอื่นค่ะ กรุณาติดต่อเคาน์เตอร์อู่')];
+
+  if (a === 'ok') {
+    // A second tap, or LINE delivering the same tap again, must not record a second answer.
+    if (inv.status === 'confirmed') return confirmed('นัดนี้ยืนยันไว้แล้วค่ะ ใบนัดอยู่ด้านล่าง', inv, ws);
+    inv.status = 'confirmed';
+    addEvent(state, { id: inv.id, type: 'ok', date: inv.date, half: inv.half });
+    return confirmed(`ขอบคุณค่ะ ยืนยันนัดแล้ว พบกัน${when(inv)}`, inv, ws);
+  }
+  if (a === 'pick') {
     const items = inv.days.flatMap((d) => ['am', 'pm'].filter((h) => !(d === inv.date && h === inv.half)).map((h) => ({
       type: 'action',
       action: { type: 'postback', label: `${shortDay(d)} ${h === 'am' ? 'เช้า' : 'บ่าย'}`, data: `a=move&id=${inv.id}&d=${d}&h=${h}`, displayText: `ขอเป็น${fullDay(d)} ${HALF[h]}` },
     }))).slice(0, 13);
-    if (!items.length) return [text('ขณะนี้ไม่มีช่วงอื่นให้เลือกค่ะ กรุณาติดต่อเคาน์เตอร์อู่')];
-    return [{ ...text('เลือกช่วงที่สะดวกได้เลยค่ะ'), quickReply: { items } }];
+    if (!items.length) return [text('ขณะนี้ไม่มีช่วงอื่นให้เลือกค่ะ กรุณาโทรหาอู่', M.menuQuickReply())];
+    return [text('เลือกวันที่สะดวกจากปุ่มด้านล่างได้เลยค่ะ 👇', { items })];
   }
-  if (p.get('a') === 'move') {
+  if (a === 'move') {
     const d = p.get('d'), h = p.get('h') === 'pm' ? 'pm' : 'am';
     if (!inv.days.includes(d)) return [text('เลือกช่วงนี้ไม่ได้ค่ะ กรุณากด "เลือกวันอื่น" อีกครั้ง')];
-    inv.date = d; inv.half = h;
+    if (inv.status === 'confirmed' && inv.date === d && inv.half === h) return confirmed('นัดนี้ยืนยันไว้แล้วค่ะ ใบนัดอยู่ด้านล่าง', inv, ws);
+    inv.date = d; inv.half = h; inv.status = 'confirmed';
     addEvent(state, { id: inv.id, type: 'move', date: d, half: h });
-    return [text(`เลื่อนนัดเป็น${when(inv)} แล้วค่ะ พบกันที่อู่นะคะ`)];
+    return confirmed(`เลื่อนนัดเป็น${when(inv)} แล้วค่ะ`, inv, ws);
   }
   return [];
 }
+
+const HELP_EVERY = 10 * 60 * 1000;
 
 /** POST /api/webhook — LINE calls this when someone adds the account, sends a message or taps a button. */
 export async function handleWebhook(request, env = process.env) {
@@ -142,20 +145,29 @@ export async function handleWebhook(request, env = process.env) {
   let events; try { events = JSON.parse(raw).events || []; } catch { return json({ error: 'body' }, 400); }
   console.log('webhook: accepted', { events: events.map((e) => e.type), store: makeStore(env).kind });
   if (!events.length) return json({ ok: true }); // the console's "Verify" button sends none
-  const store = makeStore(env), state = await store.get();
+  const store = makeStore(env), state = await store.get(), ws = M.workshopFrom(env);
   for (const ev of events) {
     const userId = ev.source?.type === 'user' ? ev.source.userId : null;
     let messages = [];
     if (ev.type === 'unfollow') { state.contacts = state.contacts.filter((c) => c.userId !== userId); continue; }
-    if (ev.type === 'follow' || ev.type === 'message') {
-      const isNew = await remember(state, line, userId);
-      if (isNew || ev.type === 'follow') messages = [text('เชื่อมต่อกับอู่ซ่อมแล้วค่ะ เมื่ออู่นัดรถเข้าซ่อม จะมีข้อความแจ้งทางนี้')];
+    if (ev.type === 'follow') {
+      const { contact } = await remember(state, line, userId);
+      if (contact) messages = [M.welcome(contact.name, ws, Boolean(ev.follow?.isUnblocked))];
+    } else if (ev.type === 'message') {
+      const { contact, isNew } = await remember(state, line, userId);
+      if (isNew && contact) messages = [M.welcome(contact.name, ws, false)];
+      // Nobody reads this chat, so say so, at most once every ten minutes per person.
+      else if (contact && Date.now() - (contact.helpAt || 0) > HELP_EVERY) {
+        contact.helpAt = Date.now();
+        const call = ws.phone ? ` หากต้องการคุยกับเจ้าหน้าที่ โทร ${ws.phone}` : ' หากต้องการคุยกับเจ้าหน้าที่ กรุณาโทรหาอู่';
+        messages = [text(`ช่องนี้ใช้แจ้งนัดอัตโนมัติ ยังไม่มีเจ้าหน้าที่อ่านข้อความค่ะ${call}`, M.menuQuickReply())];
+      }
     } else if (ev.type === 'postback') {
       await remember(state, line, userId);
-      messages = await onPostback(state, ev);
+      messages = onPostback(state, ev, userId, ws);
     }
     if (messages.length && ev.replyToken) {
-      try { await line.reply(ev.replyToken, messages); } catch (e) { console.error('reply failed', e.message); }
+      try { await line.reply(ev.replyToken, messages.slice(0, 5)); } catch (e) { console.error('reply failed', e.message); }
     }
   }
   await store.set(state);

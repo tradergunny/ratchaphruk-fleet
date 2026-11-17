@@ -200,7 +200,7 @@ finish() {
 
 run_wizard() {
 
-TOTAL_STAGES=7
+TOTAL_STAGES=8
 SITE="https://fleet-line-demo.vercel.app"
 VERCEL="https://vercel.com/gbteamworking-6903s-projects/fleet-line-demo"
 
@@ -239,6 +239,14 @@ step "Add LINE_CHANNEL_ACCESS_TOKEN: same channel, 'Messaging API' tab, bottom o
 step "Add DEMO_KEY: the key from the previous stage."
 step "Leave each one applied to Production (all environments is fine). Mark them Sensitive if offered."
 pause "Press Enter when all three are saved"
+say "Now the workshop's own details. They appear on the appointment card, the map pin and the menu."
+step "Add WORKSHOP_NAME, e.g. อู่สหกรณ์ราชพฤกษ์"
+step "Add WORKSHOP_ADDRESS (one line, up to 100 characters) and WORKSHOP_PHONE (digits only, e.g. 021234567)."
+step "Add WORKSHOP_HOURS, e.g. จ.–ส. 08:00–17:00"
+step "For the map pin: in Google Maps right-click the workshop gate, click the numbers at the top to copy them."
+step "The first number is WORKSHOP_LAT, the second is WORKSHOP_LNG."
+note "Any you skip are simply left out of the messages."
+pause "Press Enter when the workshop details are saved"
 
 stage "Vercel: the shared store"
 say "The server's functions do not share memory, so answers are kept in a small Redis store."
@@ -266,13 +274,27 @@ step "Open your channel, 'Messaging API' tab, Webhook settings."
 step "Set the Webhook URL to: $SITE/api/webhook"
 step "Press Update, then Verify. It should say Success."
 step "Turn on 'Use webhook'."
-step "Optional: in the same tab, turn off 'Auto-reply messages' so LINE's canned reply stays quiet."
+step "Click the 'Edit' link next to Auto-reply messages. In LINE Official Account Manager, Response settings:"
+step "  turn OFF 'Greeting message' (the demo sends its own welcome card; leaving it on sends two)."
+step "  turn OFF 'Auto-response'. Keep 'Webhooks' ON."
 step "Scan the QR code on that tab with the phone you will demo with, and add the account as a friend."
-step "The phone should receive: เชื่อมต่อกับอู่ซ่อมแล้วค่ะ ..."
+step "The phone should receive a welcome card: สวัสดีค่ะ คุณ<your LINE name> ..."
 pause "Press Enter when the phone has that message"
 open_url "$SITE/#/appts"
 step "Sign in to the mockup, open the นัดซ่อม tab, and enter your demo key in the LINE card."
 step "Your LINE name should appear under 'ส่งถึง'. Press 'ส่งคำเชิญทาง LINE' and answer on the phone."
+pause "Press Enter when the answer shows on the calendar"
+
+stage "LINE: the rich menu (the big buttons under the chat)"
+say "LINE's own Rich menu page cannot make these buttons talk to the demo, so a small script installs it."
+say "It runs on this computer and reads the token from demo/line-live/.env.local, which git ignores."
+step "Open demo/line-live/.env.local in an editor (create it if missing)."
+step "Add LINE_CHANNEL_ACCESS_TOKEN=<the same long-lived token you gave Vercel>."
+step "Add WORKSHOP_PHONE=<the same number>, so the 'โทรหาอู่' button dials it."
+step "In a terminal, in demo/line-live, run:  npm run line:check   then   npm run richmenu"
+step "line:check should print 'ok' for every message. richmenu should say 'Rich menu installed'."
+step "On the phone, close the chat and open it again: four buttons appear under it."
+note "To use your own picture, replace richmenu/richmenu.png (2500 × 1686, under 1 MB) and run npm run richmenu again."
 
 finish
 }
