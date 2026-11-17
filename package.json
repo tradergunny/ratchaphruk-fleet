@@ -1,0 +1,12 @@
+{
+  "name": "ratchaphruk-fleet",
+  "private": true,
+  "scripts": {
+    "mockup": "node docs/design/fleet-mockup/build.mjs"
+  },
+  "devDependencies": {
+    "lucide-react": "1.33.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  }
+}
