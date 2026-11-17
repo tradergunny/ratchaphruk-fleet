@@ -26,7 +26,7 @@ const names = {
   counter: 'ClipboardList', car: 'Car', bill: 'FileText', search: 'Search', x: 'X', alert: 'TriangleAlert',
   check: 'Check', pencil: 'Pencil', printer: 'Printer', gauge: 'Gauge', calendar: 'Calendar', user: 'UserRound',
   wrench: 'Wrench', plus: 'Plus', eye: 'Eye', eyeoff: 'EyeOff', back: 'ArrowLeft', trash: 'Trash2', logout: 'LogOut',
-  building: 'Building2', clock: 'Clock', droplet: 'Droplet', right: 'ChevronRight',
+  building: 'Building2', clock: 'Clock', droplet: 'Droplet', right: 'ChevronRight', phone: 'Phone',
 };
 const icons = Object.fromEntries(
   Object.entries(names).map(([k, n]) => {
