@@ -3,7 +3,8 @@
 //   npm run richmenu:image   redraw richmenu/richmenu.png from richmenu/template.html (needs Google Chrome)
 //   npm run line:check       ask LINE to validate every message this demo sends, without sending any
 //   npm run line:samples     write every message as JSON to samples/, to paste into LINE's Flex Message Simulator
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,16 +31,22 @@ function samples() {
 
 const jobs = {
   async richmenu() {
-    const file = join(here, 'richmenu', 'richmenu.png');
-    if ((await stat(file)).size > 1024 * 1024) throw new Error('richmenu.png is over LINE\'s 1 MB limit');
-    const r = await installRichMenu(env, await readFile(file));
+    const file = join(here, 'richmenu', 'richmenu.jpg');
+    if ((await stat(file)).size > 1024 * 1024) throw new Error('richmenu.jpg is over LINE\'s 1 MB limit');
+    const r = await installRichMenu(env, await readFile(file), 'image/jpeg');
     console.log(`Rich menu installed (${r.richMenuId}), replaced ${r.replaced} older one(s). Close and reopen the chat to see it.`);
   },
   async 'richmenu:image'() {
     const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-    const out = join(here, 'richmenu', 'richmenu.png');
+    // Chrome draws a PNG; a JPEG keeps a photo under LINE's 1 MB limit.
+    const png = join(tmpdir(), `richmenu-${process.pid}.png`), out = join(here, 'richmenu', 'richmenu.jpg');
     execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--window-size=2500,1686',
-      '--virtual-time-budget=3000', `--screenshot=${out}`, `file://${join(here, 'richmenu', 'template.html')}`], { stdio: 'ignore' });
+      '--allow-file-access-from-files', '--virtual-time-budget=5000', `--screenshot=${png}`, `file://${join(here, 'richmenu', 'template.html')}`], { stdio: 'ignore' });
+    for (const q of [88, 80, 70]) {
+      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', String(q), png, '--out', out], { stdio: 'ignore' });
+      if ((await stat(out)).size <= 1000 * 1024) break;
+    }
+    await rm(png, { force: true });
     console.log(`Wrote ${out} (${Math.round((await stat(out)).size / 1024)} KB)`);
   },
   async check() {
