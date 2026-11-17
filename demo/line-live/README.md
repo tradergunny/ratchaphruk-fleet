@@ -28,6 +28,12 @@ npm test
 
 ## Going live
 
-Needs a LINE Official Account with the Messaging API enabled, a public HTTPS host for this folder, and a shared store (Upstash Redis REST) because serverless functions do not share memory. The variables are listed in `.env.example`.
+The demo is hosted at https://fleet-line-demo.vercel.app (Vercel project `fleet-line-demo`, root directory `demo/line-live`). Connecting it to a LINE Official Account takes steps only the account owner can do. Run the guided script, which opens each console page and says what to click:
+
+```bash
+./setup.sh
+```
+
+It needs a LINE Official Account with the Messaging API enabled and a shared store (Upstash Redis REST), because serverless functions do not share memory. The variables are listed in `.env.example`.
 
 Use your own phone. Messaging real drivers means holding their LINE identity, which the M9 brief puts behind written permission and a PDPA check.
