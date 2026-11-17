@@ -12,7 +12,11 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const port = Number(process.env.PORT) || 8790;
 // DEMO_FAKE_LINE=1 stands in for LINE itself, so the page can be tried with no account: calls land in `sent`.
 const fake = process.env.DEMO_FAKE_LINE === '1', sent = [];
-if (fake) Object.assign(process.env, { LINE_API_BASE: `http://localhost:${port}/__line`, LINE_CHANNEL_SECRET: 'local', LINE_CHANNEL_ACCESS_TOKEN: 'local' });
+if (fake) {
+  Object.assign(process.env, { LINE_API_BASE: `http://localhost:${port}/__line`, LINE_CHANNEL_SECRET: 'local', LINE_CHANNEL_ACCESS_TOKEN: 'local' });
+  // Made-up workshop details so the map and call buttons appear. Never used when talking to the real LINE.
+  for (const [k, v] of Object.entries({ WORKSHOP_NAME: 'อู่ตัวอย่าง', WORKSHOP_ADDRESS: 'ที่อยู่ตัวอย่าง กรุงเทพฯ', WORKSHOP_LAT: '13.7563', WORKSHOP_LNG: '100.5018', WORKSHOP_PHONE: '020000000', WORKSHOP_HOURS: 'จ.–ส. 08:00–17:00' })) process.env[k] ||= v;
+}
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);

@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local dev-server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "richmenu": "node --env-file-if-exists=.env.local line-tools.mjs richmenu",
+    "richmenu:image": "node line-tools.mjs richmenu:image",
+    "line:check": "node --env-file-if-exists=.env.local line-tools.mjs check",
+    "line:samples": "node --env-file-if-exists=.env.local line-tools.mjs samples"
   }
 }
