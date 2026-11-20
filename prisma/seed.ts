@@ -57,7 +57,16 @@ async function main() {
   for (const spec of USERS) {
     const existing = await prismaUnscoped.user.findUnique({ where: { email: spec.email } });
     if (existing) {
-      console.log(`user exists: ${spec.email}`);
+      // A stated SEED_PASSWORD is also how a demo login's password is reset.
+      if (process.env.SEED_PASSWORD) {
+        await prismaUnscoped.user.update({
+          where: { id: existing.id },
+          data: { passwordHash: await bcrypt.hash(password, 10) },
+        });
+        console.log(`user exists, password reset: ${spec.email}`);
+      } else {
+        console.log(`user exists: ${spec.email}`);
+      }
       continue;
     }
     const staff = await prismaUnscoped.staff.create({

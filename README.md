@@ -6,7 +6,7 @@ A repair record for each car in an in-house taxi fleet workshop, built first wit
 
 The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11)): a Manager or a Clerk signs in and lands on an empty home screen, in Thai, with the date in the Buddhist era. One Workshop is the tenant. Branches and the other roles, cars, Visits and Parts Requisitions come with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
 
-It runs on made-up data only. No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
+It runs on made-up data only, locally and at the [demo address](#the-demo-address). No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
 
 ## Run it
 
@@ -94,11 +94,24 @@ npm run db:migrate:new
 
 ## The demo address
 
-Not deployed yet. The setup is in place for Vercel with a hosted Postgres such as Neon, the same way AutomotiveOA is hosted:
+https://ratchaphruk-fleet.vercel.app, on made-up data only. It has the same two logins as a local setup, `manager@demo.test` and `clerk@demo.test`, with a password that is not in this repo.
 
-- `vercel.json` applies the migrations and then builds.
-- Environment variables to set: `DATABASE_URL` (pooled), `DIRECT_DATABASE_URL` (unpooled, for migrations), `AUTH_SECRET`, and `DEMO_DATA=1`, which marks every signed-in page as made-up data.
-- Seed it once, from a machine with the hosted `DATABASE_URL` and a `SEED_PASSWORD` of your choosing: `npm run db:seed`.
+How it is set up:
+
+- Vercel project `ratchaphruk-fleet`, built from this repo's root in Singapore. `vercel.json` applies the migrations and then builds.
+- A Neon Postgres database, `ratchaphruk-fleet-demo`, also in Singapore, connected to the production environment only. It supplies `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+- `AUTH_SECRET`, and `DEMO_DATA=1`, which marks every signed-in page as made-up data.
+- A push to `main` deploys. Preview deployments are switched off, because a preview would run an unmerged branch's migrations against the one demo database.
+
+To reset the demo logins' password, run the seed against the hosted database with a new one:
+
+```bash
+npx vercel env pull .env.demo.local --environment production
+```
+
+```bash
+(set -a; . ./.env.demo.local; set +a; SEED_PASSWORD='a new password, 10 characters or more' npm run db:seed)
+```
 
 ## Other things in this repo
 
