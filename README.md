@@ -11,6 +11,7 @@ docs/
 ├── MILESTONES.md                   # where the work stands
 ├── LATER.md                        # ideas deliberately parked
 ├── adr/                            # decisions that are costly to reverse
+├── interviews/                     # what the workshop told us, as received
 ├── milestones/M9-fleet-repair-trial.md   # the current brief
 └── design/fleet-mockup/            # clickable mockup for the site visit
 ```

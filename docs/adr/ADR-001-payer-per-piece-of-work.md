@@ -20,3 +20,4 @@ This contradicts the earlier interview, where rent-to-own drivers were said to b
 - One Repair Bill lists all the work on a Visit, marks what the Cooperative pays, and totals only what the Contract Holder owes. A Visit can close with a zero total, and printing is then optional.
 - The office file carries only what Contract Holders owe. Cost per car is split by Payer.
 - A Contract Mismatch still concerns only the name charged for the Contract Holder's share.
+- Since 2026-11-20 parts are their own rows on a Parts Requisition. Each part takes the Payer of the piece of work it was requested for, and the Clerk can change it.
