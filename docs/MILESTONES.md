@@ -12,4 +12,8 @@ Numbering continues from AutomotiveOA, where M0–M8 belong to the garage produc
 
 For the day itself: [milestones/M9-site-visit-checklist.md](milestones/M9-site-visit-checklist.md).
 
-**M9 is next and starts with a site visit, not code.** Step 0's clickable mockup is built ([docs/design/fleet-mockup](design/fleet-mockup/README.md)) and carries the Ratchaphruk logo. The product was split into this repo on 2026-11-18; before Step 1, revisit the brief's decisions that assumed one shared codebase with the garage product.
+**M9 is no longer a trial: the real product starts now (ruled 2026-11-20).** The workshop saw the mockup and the LINE demo on 2026-11-18, asked for it to be deployed and offered its database ([feedback](interviews/2026-11-18-demo-feedback.md)). Decisions 21–38 in the brief set the new scope and release order; release 1 is the parts flow, from a Mechanic's Parts Requisition to the Manager's Daily Overview. The brief's Steps 0–9 describe the dropped trial and are kept for the record only.
+
+The work is in GitHub issues, one parent per release: [release 1, the parts flow](https://github.com/tradergunny/ratchaphruk-fleet/issues/7), [release 2, the Repair Bill](https://github.com/tradergunny/ratchaphruk-fleet/issues/8), [release 3, Appointments on LINE](https://github.com/tradergunny/ratchaphruk-fleet/issues/9) and [release 4, rental status and revenue reports](https://github.com/tradergunny/ratchaphruk-fleet/issues/10). Start with [issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11), which everything else waits on.
+
+Still owed before real data: a signed permission for personal data, and a named person agreeing a price. The product was split into this repo on 2026-11-18. What comes over from AutomotiveOA is ruled in decision 39: its foundations are copied, and this product gets its own new tables.

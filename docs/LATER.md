@@ -18,3 +18,14 @@ Deliberate deferrals, so the trial's scope stays honest. Each entry was consciou
 - **An insurer as a Payer:** body work paid through an insurance claim. One unclear line in the interview mentions it; ask at the site visit first.
 - **A Payer rule that follows the contract type:** the Cooperative paying only on ordinary rentals. Unconfirmed.
 - **Limits on Appointments per half-day, and automatic chasing of drivers who do not answer.** The Clerk judges both.
+
+## Parked after the demo feedback (2026-11-20)
+
+- **Driving-hour alerts:** a warning when a car is driven longer than 10 to 12 hours, as a sign the Contract Holder has passed it to someone else (ปล่อยผี). It needs GPS data we do not have, and long hours alone would not prove it.
+- **Stock counting:** how many of each part are on the shelf, receiving deliveries and reordering. A Parts Requisition records only what was handed out. The workshop said the expensive inventory system it had looked at is not wanted.
+
+## No longer parked (2026-11-20)
+
+- **Mechanic entry:** Mechanics now record their own work.
+- **Parts tracking:** separate rows arrive with the Parts Requisition. Stock and suppliers stay parked, above.
+- **Driver reminders on LINE:** the workshop asked for Appointments on LINE.

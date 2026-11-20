@@ -6,7 +6,9 @@ The first milestone of the new direction. Goal: one Clerk at one workshop counte
 
 > **2026-11-18: Payer added, Appointments shown in the mockup only.** After a survey visit to the workshop (not the Step 0 site visit), a grill session ruled that each piece of work has a **Payer**: see decisions 16–20 and [ADR-001](../adr/ADR-001-payer-per-piece-of-work.md). Steps 1, 4, 6 and 8 are amended below. **Appointments** are in CONTEXT.md and the mockup, and stay out of this milestone's build.
 
-**Branch:** `m9-fleet-repair-trial` · **Gate:** a two-week trial at one counter meets the pass marks below, and a named decision-maker answers on price.
+> **2026-11-20: the trial is dropped and the real product starts.** The workshop saw the demo on 2026-11-18 ([their feedback](../interviews/2026-11-18-demo-feedback.md)) and asked for it to be deployed. A grill session then ruled decisions 21–38 below. They replace decisions 8, 15 and 20, the "files only" rule and the two-week trial. **Steps 0–9, "What the site visit must settle" and "Done when" still describe the dropped trial.** They stay for the record only. The work is now in GitHub issues, one parent per release: [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7), [release 2](https://github.com/tradergunny/ratchaphruk-fleet/issues/8), [release 3](https://github.com/tradergunny/ratchaphruk-fleet/issues/9) and [release 4](https://github.com/tradergunny/ratchaphruk-fleet/issues/10). Where the steps below disagree with decisions 21–38 or with an issue, the decisions and the issue win.
+
+**Branch:** `m9-fleet-repair-trial` · **Gate:** a two-week trial at one counter meets the pass marks below, and a named decision-maker answers on price. *Replaced 2026-11-20 by decision 21.*
 
 **How to work this brief.** Step 0 happens first and involves no product code, because most of this brief rests on one machine-transcribed interview. It can change or stop everything after it. Steps 1–9 follow M7.10's rules: one commit or a few per step, tests written before the wiring they test, and `npm test`, `npm run lint` and `npx tsc --noEmit` green before the next step. If a step needs a decision this brief does not make, stop and ask.
 
@@ -71,13 +73,13 @@ Taken from M8, only what a trial with real people's data needs: a production dat
 - **Live tracking through the workshop:** stages, quality check and the board.
 - **Quotations, approvals, Damage Map and Inspection** in the fleet flow.
 - **Payments, instalments and receipts.** Those stay in their program. A Repair Bill is not a receipt.
-- **Mechanic logins or mechanic screens.**
-- **Separate parts rows, stock, suppliers or parts cost.** Parts are a note on the line.
-- **Appointments and driver-facing LINE messages.** The mockup shows them so the site visit can test demand. Some older drivers' phones have no screens, and drivers change often.
+- ~~**Mechanic logins or mechanic screens.**~~ *In scope since 2026-11-20, decision 23.*
+- **Stock, suppliers and counting parts on the shelf.** *Separate parts rows and part prices are in scope since 2026-11-20, decisions 24–28.*
+- ~~**Appointments and driver-facing LINE messages.**~~ *In scope since 2026-11-20, decision 33.* Some older drivers' phones have no screens, and drivers change often.
 - **An insurer as a Payer.** Body work paid through an insurance claim is not modelled.
-- **A live connection to their rent-to-own program.** Files only.
-- **Rent, GPS, fines and ride-hailing.** The fine and tax-sticker rule is a question to raise with them, not a feature.
-- **Upload screens for imports, and a second Workshop.**
+- **Writing to their program's database.** *Since 2026-11-20 we take a read-only copy each day, decision 36.*
+- **Rent, GPS, fines and ride-hailing.** The fine and tax-sticker rule is a question to raise with them, not a feature. Driving-hour alerts need GPS and are parked in [LATER.md](../LATER.md).
+- **Upload screens for imports, and a second Workshop.** *Branches of one Workshop are in scope since 2026-11-20, decision 30.*
 
 ## Decisions — ruled by the founder 2026-11-08
 1. The fleet product replaces the garage product, rather than running beside it.
@@ -87,24 +89,61 @@ Taken from M8, only what a trial with real people's data needs: a production dat
 5. Cars and Contract Holders are imported and corrected by the Clerk; typing at first visit is the fallback.
 6. Their contract program is the official record. A Clerk's correction changes that one Visit and raises a Contract Mismatch. Closed Visits never change who they charged.
 7. The trial stops at the Repair Bill. Instalments stay in their program, with a file of closed Visits for the office.
-8. The Clerk enters everything; mechanics do not use the system.
+8. The Clerk enters everything; mechanics do not use the system. *Replaced 2026-11-20 by decision 23.*
 9. Work is picked from a Repair Type list with free text as the fallback.
 10. Prices are suggested and editable with no approval, and changes are visible to the manager.
 11. Warnings and manager reports join the trial only if past repairs can be imported.
 12. The trial covers every car at this counter, labelled by Cooperative.
 13. Mileage is required, with a recorded exception.
 14. Their program keeps issuing receipts; receipt time is measured separately.
-15. Parts are a simple note on the work.
+15. Parts are a simple note on the work. *Replaced 2026-11-20 by decision 24.*
 
 ## Decisions — ruled by the founder 2026-11-18
 16. Each piece of work has a Payer, the Contract Holder or the Cooperative. Routine maintenance defaults to the Cooperative; wear repairs and accident damage default to the Contract Holder. The default comes from the Repair Type and the Clerk can change it.
 17. The Payer rule ignores the contract type until the site visit says otherwise.
 18. An insurance claim is not a Payer.
 19. One Repair Bill lists all the work, marks what the Cooperative pays, and totals only what the Contract Holder owes. The office file carries only what Contract Holders owe.
-20. Appointments are started only by the workshop, and are shown in the mockup without being built in this milestone.
+20. Appointments are started only by the workshop, and are shown in the mockup without being built in this milestone. *Replaced 2026-11-20 by decision 33.*
+
+## Decisions — ruled by the founder 2026-11-20
+After the workshop's [feedback on the demo](../interviews/2026-11-18-demo-feedback.md). Terms are defined in [CONTEXT.md](../../CONTEXT.md).
+
+**How we proceed**
+
+21. The real product is built now. The mockup-first gate and the two-week trial with pass marks are dropped. Two conditions stay: no real person's name, phone or LINE goes in before the workshop signs a permission for the personal data we hold, and daily use on real data starts only after a named person agrees a price.
+22. Release order: (1) logins and roles, cars copied in, the Clerk opens a Visit, the Mechanic adds work, Parts Requisition, handover, signature, the frozen copy, the Daily Overview and its Excel file; (2) closing a Visit and the Repair Bill with parts and Payers; (3) Appointments on LINE; (4) rental status, then revenue reports.
+
+**Mechanics and parts**
+
+23. Mechanics use the system. They share tablets in the repair area and sign in with their name and a PIN. A Mechanic adds work by picking a Repair Type or typing, with an optional note, sees no prices, and does not mark work as finished.
+24. Parts are recorded on a Parts Requisition, each part on its own row. A requisition for a car needs an open Visit and names the piece of work the parts are for. A requisition "for the workshop" has no car, for things not used on one car.
+25. The Mechanic picks parts from the Parts List or types a name. The Storekeeper can match a typed name to the list at handover.
+26. The Storekeeper may change a quantity, swap an item or mark one as unavailable. The Mechanic signs for what was received, and only that is reported as used. The original request stays visible.
+27. The Mechanic signs with a finger on the parts-room tablet, after name and PIN. Signing freezes a PDF with no prices. Nothing is printed. The Storekeeper, Clerk and Manager can open it later.
+28. Parts have prices on the Parts List. Only the Clerk and the Manager see them. Each part takes the Payer of its piece of work, the Clerk can change it, and parts are listed on the Repair Bill.
+
+**People and places**
+
+29. Five roles: Clerk (the office counter, sees everything), Mechanic, Storekeeper, Sales (makes Appointments and writes the driver's problem, nothing else) and Manager (the garage's owner and management). Mechanic, Storekeeper and Sales never see prices.
+30. A Workshop has several Branches, each with its own parts room. Each Clerk, Mechanic, Storekeeper and Sales person belongs to one Branch. The Manager sees all of them. A car can come to any Branch.
+31. Cars come from more Cooperatives than Ratchaphruk and Boworn. Each is an organisation, never a single person, so the term Cooperative stays.
+32. "Renter" is the Contract Holder. A car can also name the Drivers who regularly drive it. A LINE contact belongs to the person.
+
+**Appointments, photos, reports and data**
+
+33. Appointments are in scope. Sales or the Clerk starts one. A driver can also ask for a day on LINE, which is a request until staff confirm it. A person is linked to a car by a one-time link from staff, and only the Contract Holder and the car's named Drivers can be linked.
+34. The Mechanic or the Clerk can add photos to a Visit. They show in the car's history, not on the Repair Bill.
+35. The Manager's Daily Overview is per Branch and per day: cars in and finished, parts handed out with their cost, by car and by Mechanic, and requisitions still waiting. Its Excel file uses the columns of the Excel the staff type today. The founder has a copy of that file.
+36. We take a read-only copy of their database each day: cars, Contract Holders and the Parts List. We never write to it. Their program stays the official record.
+37. Rental status upkeep and revenue, cost and profit reports are in scope after release 3. Both need answers from the workshop first.
+38. Driving-hour alerts and stock counting are parked in [LATER.md](../LATER.md).
+
+**What comes over from AutomotiveOA**
+
+39. Bring over login, tenancy, roles, Thai/English, plate handling, money in satang, reference numbering, printing and deployment. This product gets its own new tables; the garage's `RepairCase`, `Job` and `Customer` are not brought over. Copy what is needed and do not edit AutomotiveOA. This settles the first proposal below and the question left open by the 2026-11-18 split.
 
 ## Proposals for the founder to veto (not yet ruled)
-- **Build new tables beside the garage ones.** `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.
+- **Build new tables beside the garage ones.** *Ruled 2026-11-20, decision 39: new tables, in this repo.* `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.
 - **Code names.** New code uses the new glossary. Renaming or removing garage code waits until the trial has passed.
 - **Fixing a closed Visit.** Clerks cannot edit one. A Manager can reopen it with a reason, which is recorded, and the bill reprints with a revision mark. Otherwise a typo on a bill has no remedy.
 - **A car with no Contract Holder** (members' own cars, cars between contracts). The Clerk types the name to charge, and it is flagged as a Contract Mismatch for the office.
