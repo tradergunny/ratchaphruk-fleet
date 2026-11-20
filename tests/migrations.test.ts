@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The committed migrations must apply, in order, on an EMPTY database and
  * produce exactly prisma/schema.prisma. The demo address builds its database
- * this way (vercel.json runs `prisma migrate deploy`), so a migration that
+ * this way (the vercel-build script runs `prisma migrate deploy`), so a migration that
  * drifts from the schema would only show up there. Copied from AutomotiveOA
  * (decision 39, deployment).
  *

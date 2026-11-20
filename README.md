@@ -98,7 +98,7 @@ https://ratchaphruk-fleet.vercel.app, on made-up data only. It has the same two 
 
 How it is set up:
 
-- Vercel project `ratchaphruk-fleet`, built from this repo's root in Singapore. `vercel.json` applies the migrations and then builds.
+- Vercel project `ratchaphruk-fleet`, built from this repo's root in Singapore. Vercel runs the `vercel-build` script in `package.json`, which applies the migrations and then builds. There is deliberately no `vercel.json` at the repo root: the LINE demo's project, rooted at `demo/line-live`, would pick it up and fail to build.
 - A Neon Postgres database, `ratchaphruk-fleet-demo`, also in Singapore, connected to the production environment only. It supplies `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 - `AUTH_SECRET`, and `DEMO_DATA=1`, which marks every signed-in page as made-up data.
 - A push to `main` deploys. Preview deployments are switched off, because a preview would run an unmerged branch's migrations against the one demo database.
