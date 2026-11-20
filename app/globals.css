@@ -1,0 +1,155 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist), var(--font-plex-thai), "Leelawadee UI",
+    "Noto Sans Thai", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  /* status hues: conventional, never the accent */
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  /* extras from the fleet mockup */
+  --color-ground: var(--ground);
+  --color-faint: var(--faint);
+  --color-primary-hi: var(--primary-hi);
+  --color-primary-lo: var(--primary-lo);
+  --color-primary-soft: var(--primary-soft);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-card: 22px;
+  --shadow-card: 0 1px 2px rgba(17, 17, 19, 0.04), 0 10px 30px -18px rgba(17, 17, 19, 0.18);
+}
+
+/*
+ * The founder's pinned look (PRODUCT.md, Brand Commitments): a light grey
+ * ground, white rounded cards, a pill-shaped nav and one blue accent. Values
+ * are the fleet mockup's (docs/design/fleet-mockup/mockup.src.html). Light
+ * only: there is no dark theme.
+ */
+:root {
+  --ground: #e9e9ea;
+  --ground-2: #c9c9cb;
+  --background: #f6f6f7;
+  --foreground: #111113;
+  --card: #ffffff;
+  --card-foreground: #111113;
+  --popover: #ffffff;
+  --popover-foreground: #111113;
+  --primary: #0a6fe6;
+  --primary-hi: #1a86f4;
+  --primary-lo: #0559c6;
+  --primary-soft: #e9f2fe;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #111113;
+  --muted: #f4f4f5;
+  --muted-foreground: #5c5d63;
+  --faint: #77787e;
+  --accent: #f4f4f5;
+  --accent-foreground: #111113;
+  --destructive: #b42318;
+  --border: #e6e6e8;
+  --input: #e6e6e8;
+  --ring: #0a6fe6;
+  --radius: 0.875rem;
+  --ok: #16a34a;
+  --warn: #ad4a08;
+  --bad: #b42318;
+}
+
+/* The app shell's ground: flat grey that deepens toward the bottom edge. */
+@utility bg-shell {
+  background: linear-gradient(
+      180deg,
+      var(--ground) 0%,
+      var(--ground) 62%,
+      var(--ground-2) 100%
+    )
+    fixed;
+}
+
+/* The one filled blue: primary buttons and the active nav pill. */
+@utility fill-primary {
+  color: #fff;
+  background: linear-gradient(180deg, var(--primary-hi), var(--primary-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 4px 12px -4px rgba(10, 111, 230, 0.6);
+}
+
+/* ---------- Printed documents ----------
+ * The printing pattern from AutomotiveOA (decision 39): a document is an
+ * ordinary page wrapped in .print-doc, and "PDF" is the browser's own
+ * print-to-PDF. On paper the app's chrome vanishes and only the document
+ * remains. Mark anything else that must not print with .no-print. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body *:not(.print-doc):not(.print-doc *) {
+    visibility: hidden;
+  }
+  .print-doc,
+  .print-doc * {
+    visibility: visible;
+  }
+  .print-doc {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  html {
+    @apply font-sans;
+  }
+  ::selection {
+    background: #cfe3fd;
+    color: var(--foreground);
+  }
+}

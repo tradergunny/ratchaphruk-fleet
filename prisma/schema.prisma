@@ -1,0 +1,94 @@
+// Fleet repair record: data foundation (CONTEXT.md language).
+//
+// Issue 11 sets up only what login and tenancy need: Workshop, Staff, User.
+// The fleet tables (Branch, cars, Visit, Parts Requisition, ...) arrive with
+// their own issues and are new to this product (decision 39 in
+// docs/milestones/M9-fleet-repair-trial.md); none of AutomotiveOA's garage
+// tables come over.
+//
+// Every tenant-owned row carries workshop_id. Scoping is enforced by the
+// tenant guard in lib/tenant.ts, never by hand-written WHERE clauses.
+// Relations between tenant-owned rows join on same-workshop composite FKs so
+// the database itself rejects a link across Workshops.
+//
+// Money is integer satang (THB minor units) in Int columns: see lib/money.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// The tenant: the garage business (CONTEXT.md: Workshop).
+model Workshop {
+  id        String   @id @default(cuid())
+  name      String
+  /// Last issued Visit number, atomically incremented (lib/visit-number.ts).
+  /// Starts at 1000 so the first Visit is number 1001.
+  visitSeq  Int      @default(1000) @map("visit_seq")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  staff Staff[]
+  users User[]
+
+  @@map("workshops")
+}
+
+/// Everyone who works at the Workshop. A Staff record does not imply an
+/// email login: Mechanics and Storekeepers will sign in with a name and a
+/// PIN (issue 12).
+model Staff {
+  id         String   @id @default(cuid())
+  workshopId String   @map("workshop_id")
+  name       String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  user     User?
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId])
+  @@map("staff")
+}
+
+/// A Staff member with an email-and-password login.
+model User {
+  id           String   @id @default(cuid())
+  workshopId   String   @map("workshop_id")
+  staffId      String   @unique @map("staff_id")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  locale       Locale   @default(th)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  // Composite FK on (workshop_id, staff_id): the database itself rejects a
+  // User pointing at another Workshop's Staff.
+  staff    Staff    @relation(fields: [workshopId, staffId], references: [workshopId, id])
+
+  @@unique([workshopId, staffId])
+  @@index([workshopId])
+  @@map("users")
+}
+
+/// The two roles that sign in with email and password today. Issue 12 adds
+/// Mechanic, Storekeeper and Sales, and decides who sees prices.
+enum UserRole {
+  MANAGER
+  CLERK
+}
+
+/// Per-User UI language. Thai is the default.
+enum Locale {
+  th
+  en
+}
