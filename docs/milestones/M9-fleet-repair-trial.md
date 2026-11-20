@@ -138,8 +138,12 @@ After the workshop's [feedback on the demo](../interviews/2026-11-18-demo-feedba
 37. Rental status upkeep and revenue, cost and profit reports are in scope after release 3. Both need answers from the workshop first.
 38. Driving-hour alerts and stock counting are parked in [LATER.md](../LATER.md).
 
+**What comes over from AutomotiveOA**
+
+39. Bring over login, tenancy, roles, Thai/English, plate handling, money in satang, reference numbering, printing and deployment. This product gets its own new tables; the garage's `RepairCase`, `Job` and `Customer` are not brought over. Copy what is needed and do not edit AutomotiveOA. This settles the first proposal below and the question left open by the 2026-11-18 split.
+
 ## Proposals for the founder to veto (not yet ruled)
-- **Build new tables beside the garage ones.** `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.
+- **Build new tables beside the garage ones.** *Ruled 2026-11-20, decision 39: new tables, in this repo.* `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.
 - **Code names.** New code uses the new glossary. Renaming or removing garage code waits until the trial has passed.
 - **Fixing a closed Visit.** Clerks cannot edit one. A Manager can reopen it with a reason, which is recorded, and the bill reprints with a revision mark. Otherwise a typo on a bill has no remedy.
 - **A car with no Contract Holder** (members' own cars, cars between contracts). The Clerk types the name to charge, and it is flagged as a Contract Mismatch for the office.

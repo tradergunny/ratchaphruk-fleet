@@ -29,4 +29,4 @@ npm run mockup
 
 ## History
 
-This repo was split out of [tradergunny/AutomotiveOA](https://github.com/tradergunny/AutomotiveOA) on 2026-11-18, so the fleet product and the garage product each have their own folder. The fleet work there up to the split is commits `c513736` (M9 brief), `11d18c6` (mockup) and `7c90c3e` (logo). There is no product code here yet: the brief still points at the AutomotiveOA code it plans to reuse, and what to bring over is decided before M9 Step 1.
+This repo was split out of [tradergunny/AutomotiveOA](https://github.com/tradergunny/AutomotiveOA) on 2026-11-18, so the fleet product and the garage product each have their own folder. The fleet work there up to the split is commits `c513736` (M9 brief), `11d18c6` (mockup) and `7c90c3e` (logo). There is no product code here yet. What to bring over from AutomotiveOA was ruled on 2026-11-20 (decision 39 in the brief), and [issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11) sets the product up.

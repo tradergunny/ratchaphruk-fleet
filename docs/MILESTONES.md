@@ -16,4 +16,4 @@ For the day itself: [milestones/M9-site-visit-checklist.md](milestones/M9-site-v
 
 The work is in GitHub issues, one parent per release: [release 1, the parts flow](https://github.com/tradergunny/ratchaphruk-fleet/issues/7), [release 2, the Repair Bill](https://github.com/tradergunny/ratchaphruk-fleet/issues/8), [release 3, Appointments on LINE](https://github.com/tradergunny/ratchaphruk-fleet/issues/9) and [release 4, rental status and revenue reports](https://github.com/tradergunny/ratchaphruk-fleet/issues/10). Start with [issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11), which everything else waits on.
 
-Still owed before real data: a signed permission for personal data, and a named person agreeing a price. The product was split into this repo on 2026-11-18; which AutomotiveOA code to bring over is still undecided.
+Still owed before real data: a signed permission for personal data, and a named person agreeing a price. The product was split into this repo on 2026-11-18. What comes over from AutomotiveOA is ruled in decision 39: its foundations are copied, and this product gets its own new tables.
