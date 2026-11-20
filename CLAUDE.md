@@ -1,6 +1,16 @@
+@AGENTS.md
+
 # Fleet repair record
 
-Docs and a clickable mockup so far; no product code yet. Start with [README.md](README.md), then the current brief in `docs/milestones/`.
+A Next.js app, set up by issue 11: login, one Workshop as the tenant, a Thai UI and an empty home screen. The fleet tables come with their own issues. Start with [README.md](README.md), then the current brief in `docs/milestones/`.
+
+## Working in the code
+
+- All tenant data goes through `forWorkshop()` in `lib/tenant.ts`. A new model in `prisma/schema.prisma` must be classified there and covered in `tests/tenant-guard.test.ts`; the build fails until it is.
+- Money is integer satang (`lib/money.ts`), plates are normalized on every write and lookup (`lib/normalize.ts`), and every date shown goes through `lib/dates.ts` (Buddhist era, Bangkok time).
+- UI text lives in `messages/th.json` and `messages/en.json`, never in components. Thai is the default.
+- Made-up data only, in the seed and in tests, until the workshop signs the data permission (issue 35).
+- Before handing work over: `npm test`, `npm run lint` and `npm run typecheck`.
 
 ## Agent skills
 

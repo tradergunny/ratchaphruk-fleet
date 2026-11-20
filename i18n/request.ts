@@ -1,0 +1,19 @@
+import { cookies } from "next/headers";
+import { getRequestConfig } from "next-intl/server";
+import { WORKSHOP_TIME_ZONE } from "@/lib/dates";
+import { defaultLocale, isLocale, LOCALE_COOKIE } from "./config";
+
+// Cookie-based locale, no URL prefix: the app lives behind a login, so the
+// per-User locale travels as a cookie that login syncs with User.locale.
+// Thai is the default; English is there for whoever supports the workshop.
+export default getRequestConfig(async () => {
+  const store = await cookies();
+  const cookieValue = store.get(LOCALE_COOKIE)?.value;
+  const locale = isLocale(cookieValue) ? cookieValue : defaultLocale;
+
+  return {
+    locale,
+    timeZone: WORKSHOP_TIME_ZONE,
+    messages: (await import(`../messages/${locale}.json`)).default,
+  };
+});

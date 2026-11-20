@@ -1,6 +1,43 @@
+# Dependencies
 node_modules/
-.DS_Store
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment and secrets: never commit
 .env
 .env*.local
+.env.production
+*.pem
+
+# Prisma generated client (rebuilt by `prisma generate` on postinstall)
+/lib/generated/
+
+# Local data
+/.data/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Testing
+/coverage
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel
+
+# Claude Code
 .claude/worktrees/
 .claude/settings.local.json

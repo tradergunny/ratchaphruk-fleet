@@ -1,0 +1,36 @@
+{
+  "common": {
+    "appName": "สมุดซ่อม",
+    "tagline": "Every car keeps its own repair history,\neven when its driver changes",
+    "print": "Print",
+    "demoData": "All data here is made up"
+  },
+  "roles": {
+    "MANAGER": "Manager",
+    "CLERK": "Clerk"
+  },
+  "auth": {
+    "welcome": "Welcome",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "invalidCredentials": "Incorrect email or password",
+    "signOut": "Sign out"
+  },
+  "shell": {
+    "language": "Language",
+    "account": "Account",
+    "mainNav": "Main menu"
+  },
+  "nav": {
+    "home": "Home"
+  },
+  "home": {
+    "greeting": "Hello, {name}",
+    "emptyTitle": "No cars yet",
+    "emptyBody": "Once cars are added, type a plate here to open a Visit."
+  }
+}

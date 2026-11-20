@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { formatDate, formatTime, formatWeekday } from "@/lib/dates";
+
+// 20 November 2026 (a Friday), 09:30 in Bangkok.
+const morning = new Date("2026-11-20T02:30:00Z");
+
+describe("formatDate", () => {
+  it("writes the year in the Buddhist era, in Thai", () => {
+    expect(formatDate(morning, "th")).toBe("20 พฤศจิกายน 2569");
+    expect(formatDate(morning, "th", "short")).toBe("20 พ.ย. 2569");
+  });
+
+  it("keeps the Buddhist-era year in English and says so", () => {
+    expect(formatDate(morning, "en")).toBe("20 November 2569 BE");
+    expect(formatDate(morning, "en", "short")).toBe("20 Nov 2569 BE");
+  });
+
+  it("uses Bangkok's day, not the server's", () => {
+    // 18:30 UTC on the 19th is already 01:30 on the 20th in Bangkok.
+    expect(formatDate(new Date("2026-11-19T18:30:00Z"), "th")).toBe("20 พฤศจิกายน 2569");
+    // 16:59 UTC on New Year's Eve is 23:59 in Bangkok: still the old year.
+    expect(formatDate(new Date("2026-12-31T16:59:00Z"), "th")).toBe("31 ธันวาคม 2569");
+    expect(formatDate(new Date("2026-12-31T17:00:00Z"), "th")).toBe("1 มกราคม 2570");
+  });
+
+  it("uses Western digits, as the workshop's own paperwork does", () => {
+    expect(formatDate(morning, "th")).not.toMatch(/[๐-๙]/);
+  });
+});
+
+describe("formatTime", () => {
+  it("is a 24-hour Bangkok clock", () => {
+    expect(formatTime(morning)).toBe("09:30");
+    expect(formatTime(new Date("2026-11-20T17:05:00Z"))).toBe("00:05");
+    expect(formatTime(new Date("2026-11-20T07:05:00Z"))).toBe("14:05");
+  });
+});
+
+describe("formatWeekday", () => {
+  it("names the Bangkok weekday in either language", () => {
+    expect(formatWeekday(morning, "th")).toBe("วันศุกร์");
+    expect(formatWeekday(morning, "en")).toBe("Friday");
+  });
+});
