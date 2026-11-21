@@ -123,6 +123,7 @@ How it is set up:
 - Vercel project `ratchaphruk-fleet`, built from this repo's root in Singapore. Vercel runs the `vercel-build` script in `package.json`, which applies the migrations and then builds. There is deliberately no `vercel.json` at the repo root: the LINE demo's project, rooted at `demo/line-live`, would pick it up and fail to build.
 - A Neon Postgres database, `ratchaphruk-fleet-demo`, also in Singapore, connected to the production environment only. It supplies `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 - `AUTH_SECRET`, and `DEMO_DATA=1`, which marks every signed-in page as made-up data.
+- The free database goes to sleep when unused and takes a few seconds to wake. `prisma.config.ts` gives the migration step thirty seconds to connect, so a deploy after a quiet spell does not fail on it.
 - A push to `main` deploys. Preview deployments are switched off, because a preview would run an unmerged branch's migrations against the one demo database.
 
 After a change to the seed, or to set a new password and PIN for the demo's people, run the seed against the hosted database. Stating `SEED_PASSWORD` or `SEED_PIN` resets it for everyone the seed made:
