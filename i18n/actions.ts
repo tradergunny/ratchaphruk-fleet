@@ -16,11 +16,14 @@ export async function setLocale(locale: string) {
     sameSite: "lax",
   });
 
-  // Per-User locale: a logged-in user's choice sticks to their account.
+  // Per-User locale: a signed-in person's choice sticks to their login. A
+  // Mechanic or Storekeeper has no login row, so on a Tablet it is the cookie
+  // alone. This writes one row, the person's own, so it goes through the
+  // Workshop-wide client: no role may otherwise write a User.
   const session = await auth();
-  if (session?.user?.id && session.user.workshopId) {
+  if (session?.user?.userId && session.user.workshopId) {
     await forWorkshop(session.user.workshopId).user.update({
-      where: { id: session.user.id },
+      where: { id: session.user.userId },
       data: { locale },
     });
   }

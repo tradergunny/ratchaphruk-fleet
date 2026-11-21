@@ -4,7 +4,12 @@ A repair record for each car in an in-house taxi fleet workshop, built first wit
 
 ## Where it stands
 
-The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11)): a Manager or a Clerk signs in and lands on an empty home screen, in Thai, with the date in the Buddhist era. One Workshop is the tenant. Branches and the other roles, cars, Visits and Parts Requisitions come with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
+The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11)) and knows who is who ([issue 12](https://github.com/tradergunny/ratchaphruk-fleet/issues/12)):
+
+- Five roles: Manager, Clerk, Mechanic, Storekeeper and Sales. Everyone but the Manager belongs to one Branch.
+- Managers, Clerks and Sales sign in with email and password. Mechanics and Storekeepers tap their name on a Branch's Tablet and type a four-digit PIN.
+- A Manager adds Branches and staff and sets or resets a PIN, under ตั้งค่า.
+- Each role lands on its own home screen, still empty. Cars, Visits and Parts Requisitions come with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
 
 It runs on made-up data only, locally and at the [demo address](#the-demo-address). No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
 
@@ -40,14 +45,22 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with a seeded login. Both are invented people in an invented Workshop, อู่ตัวอย่าง:
+Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches.
 
-| Login | Password | Role |
-|---|---|---|
-| `manager@demo.test` | `demo1234` | Manager |
-| `clerk@demo.test` | `demo1234` | Clerk |
+| Login | Password | Role | Branch |
+|---|---|---|---|
+| `manager@demo.test` | `demo1234` | Manager | all |
+| `clerk@demo.test` | `demo1234` | Clerk | สาขา 1 |
+| `sales@demo.test` | `demo1234` | Sales | สาขา 1 |
+| `clerk2@demo.test` | `demo1234` | Clerk | สาขา 2 |
 
-That password only ever exists on a local database: the seed refuses to use it on a hosted one.
+Each Branch also has Mechanics and a Storekeeper, who have no email. To sign in as one:
+
+1. Sign in as the Manager or a Clerk and open แท็บเล็ต.
+2. Set this browser up as a Tablet. You are signed out and shown the Branch's names.
+3. Tap a name and type the PIN, `1234`.
+
+That password and PIN only ever exist on a local database: the seed refuses to use them on a hosted one.
 
 ## Check it
 
@@ -68,25 +81,34 @@ The tests need the dev database running. They create their own rows and remove t
 ## How the code is laid out
 
 ```
-app/                    # screens: /login and the signed-in home
-auth.ts, proxy.ts       # login, and the rule that every page needs a session
-lib/tenant.ts           # the tenant guard: all data goes through forWorkshop()
+app/                    # screens: /login, /tablet, each role's home, ตั้งค่า
+auth.ts, proxy.ts       # the two ways in, and the rule that every page needs a session
+lib/tenant.ts           # one Workshop never reaches another: forWorkshop()
+lib/access.ts           # what one person may see: forStaff() (Branch, role, prices)
+lib/permissions.ts      # which role may open which screen: can()
+lib/sign-in.ts          # email and password; name and PIN; is a session still good
+lib/pin.ts, tablet.ts   # the four-digit PIN and its lock; a Branch's Tablet
+lib/staff-admin.ts      # what a Manager does to Branches, staff, PINs and Tablets
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time
 lib/visit-number.ts     # gap-free numbering per Workshop
 messages/               # every UI string, Thai and English
 prisma/                 # schema, migrations and the made-up seed
-tests/                  # one file per library, plus the tenant guard proof
+tests/                  # the proofs: tenancy, access, sign-in, settings
 ```
 
 These foundations were copied from [tradergunny/AutomotiveOA](https://github.com/tradergunny/AutomotiveOA), the garage product, as ruled in decision 39 of [the brief](docs/milestones/M9-fleet-repair-trial.md): login, tenancy, roles, Thai/English, plates, satang, numbering, printing and deployment. The garage's Shop is the Workshop here. None of its tables or screens came over.
 
-**Tenancy.** Every table except `workshops` carries `workshop_id`, and application code never filters by it by hand: `forWorkshop(workshopId)` returns a database client that scopes every read and write. A model added to `prisma/schema.prisma` without being classified in `lib/tenant.ts` fails the type check, and `tests/tenant-guard.test.ts` proves that one Workshop cannot read or change another's rows.
+**Tenancy.** Every table except `workshops` carries `workshop_id`, and application code never filters by it by hand: `forWorkshop(workshopId)` returns a database client that scopes every read and write. `tests/tenant-guard.test.ts` proves that one Workshop cannot read or change another's rows.
+
+**Who sees what.** Screens never use `forWorkshop()` directly. They get `forStaff()` from `tenantDb()` or `tenantContext()` in `lib/session.ts`: a client for the signed-in person that refuses tables their role may not touch, narrows Branch-scoped tables to their own Branch, and removes every price (any field named `...Satang`) from every answer for a Mechanic, Storekeeper or Sales login. Hiding a button is never the protection. The reasoning is in [ADR-002](docs/adr/ADR-002-access-rules-at-the-data-layer.md) and the proof in `tests/access.test.ts`.
+
+A model added to `prisma/schema.prisma` fails the type check until it is classified in both `lib/tenant.ts` and `lib/access.ts`, and `tests/access.test.ts` fails until a Branch-scoped table, or a table with a price, has its own case there.
 
 **Printing.** A printed document is an ordinary page inside an element with the class `print-doc`, printed by the browser (`components/blocks/print-button.tsx`, and the print rules in `app/globals.css`). Nothing prints yet.
 
-**Changing the schema.** Edit `prisma/schema.prisma`, classify any new model in `lib/tenant.ts`, then:
+**Changing the schema.** Edit `prisma/schema.prisma`, classify any new model in `lib/tenant.ts` and `lib/access.ts`, then:
 
 ```bash
 npm run db:migrate:new
@@ -94,7 +116,7 @@ npm run db:migrate:new
 
 ## The demo address
 
-https://ratchaphruk-fleet.vercel.app, on made-up data only. It has the same two logins as a local setup, `manager@demo.test` and `clerk@demo.test`, with a password that is not in this repo.
+https://ratchaphruk-fleet.vercel.app, on made-up data only. It has the same made-up people as a local setup, with a password and a PIN that are not in this repo.
 
 How it is set up:
 
@@ -103,14 +125,14 @@ How it is set up:
 - `AUTH_SECRET`, and `DEMO_DATA=1`, which marks every signed-in page as made-up data.
 - A push to `main` deploys. Preview deployments are switched off, because a preview would run an unmerged branch's migrations against the one demo database.
 
-To reset the demo logins' password, run the seed against the hosted database with a new one:
+After a change to the seed, or to set a new password and PIN for the demo's people, run the seed against the hosted database. Stating `SEED_PASSWORD` or `SEED_PIN` resets it for everyone the seed made:
 
 ```bash
 npx vercel env pull .env.demo.local --environment production
 ```
 
 ```bash
-(set -a; . ./.env.demo.local; set +a; SEED_PASSWORD='a new password, 10 characters or more' npm run db:seed)
+(set -a; . ./.env.demo.local; set +a; SEED_PASSWORD='10 characters or more' SEED_PIN='4 digits' npm run db:seed)
 ```
 
 ## Other things in this repo

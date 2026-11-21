@@ -1,25 +1,40 @@
-import { CarFront } from "lucide-react";
+import { CarFront, ClipboardList, Wrench } from "lucide-react";
+import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { EmptyState } from "@/components/blocks/empty-state";
 import { isLocale } from "@/i18n/config";
 import { formatDate, formatWeekday } from "@/lib/dates";
+import { can, homePath } from "@/lib/permissions";
 import { requireSession, tenantDb } from "@/lib/session";
 
-// The signed-in home. Empty on purpose: cars, Visits and the plate box arrive
-// with their own issues. It shows which Workshop this is and today's date the
-// way the workshop writes it.
+// The signed-in home. Still empty on purpose: cars, Visits and Parts
+// Requisitions arrive with their own issues. What it says depends on who is
+// looking: the counter (Manager, Clerk) or the repair area (Mechanic,
+// Storekeeper). Sales has no home here and goes to Appointments.
 export default async function HomePage() {
   const session = await requireSession();
+  if (homePath(session.role) !== "/") redirect(homePath(session.role));
+
   const db = await tenantDb();
-  const [workshop, t, rawLocale] = await Promise.all([
+  const [workshop, branch, t, rawLocale] = await Promise.all([
     db.workshop.findUniqueOrThrow({
       where: { id: session.workshopId },
       select: { name: true },
     }),
+    session.branchId
+      ? db.branch.findUnique({ where: { id: session.branchId }, select: { name: true } })
+      : null,
     getTranslations("home"),
     getLocale(),
   ]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
   const today = new Date();
+
+  const empty = can(session.role, "counter.view")
+    ? { icon: CarFront, title: t("emptyTitle"), body: t("emptyBody") }
+    : session.role === "STOREKEEPER"
+      ? { icon: ClipboardList, title: t("storekeeperEmptyTitle"), body: t("storekeeperEmptyBody") }
+      : { icon: Wrench, title: t("mechanicEmptyTitle"), body: t("mechanicEmptyBody") };
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-[18px]">
@@ -30,19 +45,12 @@ export default async function HomePage() {
         <h1 className="mt-1 text-[32px] leading-[1.2] font-medium tracking-[-0.02em]">
           {t("greeting", { name: session.name })}
         </h1>
-        <p className="mt-1 text-muted-foreground">{workshop.name}</p>
+        <p className="mt-1 text-muted-foreground">
+          {workshop.name} · {branch?.name ?? t("allBranches")}
+        </p>
       </section>
 
-      <section className="flex flex-1 flex-col items-center justify-center rounded-card bg-card px-6 py-14 text-center shadow-card">
-        <span
-          aria-hidden
-          className="grid size-14 place-items-center rounded-full bg-muted text-muted-foreground"
-        >
-          <CarFront className="size-7" strokeWidth={1.5} />
-        </span>
-        <h2 className="mt-4 text-lg font-semibold">{t("emptyTitle")}</h2>
-        <p className="mt-1 max-w-[36ch] text-muted-foreground text-pretty">{t("emptyBody")}</p>
-      </section>
+      <EmptyState {...empty} />
     </div>
   );
 }

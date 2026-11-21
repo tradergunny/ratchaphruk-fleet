@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Brand } from "@/components/blocks/brand";
 import { LocaleToggle } from "@/components/blocks/locale-toggle";
@@ -22,6 +23,12 @@ export default async function LoginPage() {
               {t("auth.welcome")}
             </h1>
             <LoginForm />
+            <Link
+              href="/tablet"
+              className="self-start rounded-full py-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {t("auth.useTablet")}
+            </Link>
           </div>
         </div>
       </section>

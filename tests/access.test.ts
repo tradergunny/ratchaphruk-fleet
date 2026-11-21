@@ -1,0 +1,406 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  AccessError,
+  BRANCH_SCOPED_MODELS,
+  forStaff,
+  hiddenFor,
+  isPriceKey,
+  modelFields,
+  POLICY,
+  stripHidden,
+} from "@/lib/access";
+import { prismaUnscoped } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma/client";
+import type { StaffRole } from "@/lib/generated/prisma/enums";
+import { can, ROLES } from "@/lib/permissions";
+import { TenantGuardError } from "@/lib/tenant";
+import { createFixture, type Fixture } from "./fixture";
+
+/**
+ * Issue 12's three proofs, at the data-access layer (lib/access.ts), where
+ * hiding something on screen does not count:
+ *
+ * 1. a role reaches only the tables it is listed for (Sales: almost none);
+ * 2. staff of one Branch cannot reach another Branch's rows;
+ * 3. no answer carries a price to a Mechanic, Storekeeper or Sales login.
+ *
+ * Two of the things the issue names do not exist yet: Visits and Parts
+ * Requisitions (issues 14 and 17) and any price at all (issue 16). The rules
+ * are proved here on the tables that do exist, and the two "has a fixture"
+ * tests below FAIL the moment a Branch-scoped table or a price column is
+ * added without its own case in this file. That is how the proof stays
+ * complete as the product grows.
+ */
+
+const run = `ac-${Date.now()}`;
+let f: Fixture;
+
+type AnyDelegate = {
+  count: (args?: unknown) => Promise<number>;
+  findMany: (args?: unknown) => Promise<Record<string, unknown>[]>;
+  findUnique: (args: unknown) => Promise<Record<string, unknown> | null>;
+  deleteMany: (args: unknown) => Promise<{ count: number }>;
+};
+const delegate = (db: unknown, model: string) =>
+  (db as Record<string, AnyDelegate>)[model[0]!.toLowerCase() + model.slice(1)]!;
+
+const NO_PRICE_ROLES = ROLES.filter((role) => !can(role, "price.view"));
+
+beforeAll(async () => {
+  f = await createFixture(run);
+});
+
+afterAll(async () => {
+  await f.cleanup();
+  await prismaUnscoped.$disconnect();
+});
+
+describe("every table is classified", () => {
+  it("POLICY names exactly the models in the schema", () => {
+    expect(Object.keys(POLICY).sort()).toEqual(Object.values(Prisma.ModelName).sort());
+  });
+
+  it("the client's data model is readable (the guard refuses everything without it)", () => {
+    const fields = modelFields();
+    expect(Object.keys(fields).sort()).toEqual(Object.values(Prisma.ModelName).sort());
+    expect(fields.Tablet!.find((field) => field.name === "branch")).toMatchObject({
+      kind: "object",
+      type: "Branch",
+    });
+  });
+
+  it("a client cannot be made for a role and Branch that do not fit", () => {
+    expect(() => forStaff({ workshopId: f.workshopId, branchId: null, role: "CLERK" })).toThrow(
+      AccessError,
+    );
+    expect(() =>
+      forStaff({ workshopId: f.workshopId, branchId: f.branchA.id, role: "MANAGER" }),
+    ).toThrow(AccessError);
+    expect(() =>
+      forStaff({ workshopId: f.workshopId, branchId: null, role: "OWNER" as StaffRole }),
+    ).toThrow(AccessError);
+  });
+});
+
+describe("rule 1: a role reaches only its own tables", () => {
+  const people = () =>
+    ({
+      MANAGER: f.manager,
+      CLERK: f.clerkA,
+      MECHANIC: f.mechanicA,
+      STOREKEEPER: f.storekeeperA,
+      SALES: f.salesA,
+    }) as const;
+
+  it("reads and writes follow POLICY for every role and every table", async () => {
+    const policies = POLICY as Record<string, { read: readonly string[]; write: readonly string[] }>;
+    for (const role of ROLES) {
+      const db = forStaff(f.actor(people()[role]));
+      for (const [model, policy] of Object.entries(policies)) {
+        const read = delegate(db, model).count();
+        if (policy.read.includes(role)) {
+          await expect(read, `${role} reads ${model}`).resolves.toBeTypeOf("number");
+        } else {
+          await expect(read, `${role} reads ${model}`).rejects.toThrow(AccessError);
+        }
+        // A write that matches no row: allowed roles change nothing, the
+        // rest are refused before the database is asked.
+        const write = delegate(db, model).deleteMany({ where: { id: "no-such-row" } });
+        if (policy.write.includes(role)) {
+          await expect(write, `${role} writes ${model}`).resolves.toEqual({ count: 0 });
+        } else {
+          await expect(write, `${role} writes ${model}`).rejects.toThrow(AccessError);
+        }
+      }
+    }
+  });
+
+  it("Sales sees nothing but the Workshop's name and their own Branch", async () => {
+    const db = forStaff(f.actor(f.salesA));
+    expect((await db.branch.findMany({})).map((b) => b.id)).toEqual([f.branchA.id]);
+    await expect(db.staff.findMany({})).rejects.toThrow(AccessError);
+    await expect(db.user.findMany({})).rejects.toThrow(AccessError);
+    await expect(db.tablet.findMany({})).rejects.toThrow(AccessError);
+    await expect(db.branch.update({ where: { id: f.branchA.id }, data: { name: "x" } })).rejects.toThrow(
+      AccessError,
+    );
+  });
+
+  it("only a Manager manages Branches and staff; a Clerk is refused by the data layer", async () => {
+    const clerk = forStaff(f.actor(f.clerkA));
+    await expect(
+      clerk.branch.create({ data: { workshopId: f.workshopId, name: `${run} rogue` } }),
+    ).rejects.toThrow(AccessError);
+    await expect(
+      clerk.staff.update({ where: { id: f.mechanicA.id }, data: { pinHash: "x" } }),
+    ).rejects.toThrow(AccessError);
+    await expect(clerk.user.findMany({})).rejects.toThrow(AccessError);
+
+    const manager = forStaff(f.actor(f.manager));
+    expect(await manager.staff.count({})).toBe(7);
+    expect((await manager.branch.findMany({})).length).toBe(2);
+  });
+
+  it("an operation the guard does not know is refused", async () => {
+    const db = forStaff(f.actor(f.manager)) as unknown as {
+      branch: { findRaw: (args: unknown) => Promise<unknown> };
+    };
+    await expect(db.branch.findRaw({})).rejects.toThrow();
+  });
+
+  it("this guard refuses before the tenant guard is asked", async () => {
+    // Both would refuse a Manager deleting Workshops. Which error comes back
+    // shows which ran first, and lib/access.ts relies on being first.
+    await expect(forStaff(f.actor(f.manager)).workshop.deleteMany({})).rejects.toThrow(AccessError);
+  });
+});
+
+describe("rule 2: staff of one Branch cannot reach another Branch's rows", () => {
+  /**
+   * One case per Branch-scoped table: a row in Branch A, a row in Branch B,
+   * and a role of Branch A that may read the table at all (null: only a
+   * Manager may, so there is nobody to leak to). Issues 14 and 17 add Visit
+   * and PartsRequisition here.
+   */
+  const cases = (): Record<string, { inA: string; inB: string; reader: Fixture["clerkA"] | null }> => ({
+    Branch: { inA: f.branchA.id, inB: f.branchB.id, reader: f.mechanicA },
+    Staff: { inA: f.mechanicA.id, inB: f.mechanicB.id, reader: null },
+    Tablet: { inA: f.tabletA.id, inB: f.tabletB.id, reader: f.clerkA },
+  });
+
+  it("every Branch-scoped table has a case here", () => {
+    expect(BRANCH_SCOPED_MODELS.filter((model) => !(model in cases()))).toEqual([]);
+  });
+
+  it("another Branch's row is not listed, not found, not counted", async () => {
+    for (const [model, { inA, inB, reader }] of Object.entries(cases())) {
+      if (!reader) {
+        const policy = (POLICY as Record<string, { read: readonly string[] }>)[model]!;
+        expect(policy.read, `${model} is Manager-only`).toEqual(["MANAGER"]);
+        continue;
+      }
+      const table = delegate(forStaff(f.actor(reader)), model);
+      const listed = (await table.findMany({})).map((row) => row.id);
+      expect(listed, `${model} list`).toContain(inA);
+      expect(listed, `${model} list`).not.toContain(inB);
+      expect(await table.findUnique({ where: { id: inB } }), `${model} by id`).toBeNull();
+      expect(await table.findUnique({ where: { id: inA } }), `${model} own`).not.toBeNull();
+      expect(await table.count({ where: { id: inB } }), `${model} count`).toBe(0);
+      expect(await table.findMany({ where: { id: { in: [inA, inB] } } })).toHaveLength(1);
+    }
+  });
+
+  it("a Manager reaches every Branch", async () => {
+    for (const [model, { inA, inB }] of Object.entries(cases())) {
+      const listed = (await delegate(forStaff(f.actor(f.manager)), model).findMany({})).map(
+        (row) => row.id,
+      );
+      expect(listed, model).toEqual(expect.arrayContaining([inA, inB]));
+    }
+  });
+
+  it("writes cannot cross Branches either", async () => {
+    const clerk = forStaff(f.actor(f.clerkA));
+    await expect(
+      clerk.tablet.update({ where: { id: f.tabletB.id }, data: { name: "hijacked" } }),
+    ).rejects.toThrow(TenantGuardError);
+    expect(
+      await clerk.tablet.updateMany({ where: { id: f.tabletB.id }, data: { name: "hijacked" } }),
+    ).toEqual({ count: 0 });
+    expect(await clerk.tablet.deleteMany({ where: { id: f.tabletB.id } })).toEqual({ count: 0 });
+    const untouched = await prismaUnscoped.tablet.findUnique({ where: { id: f.tabletB.id } });
+    expect(untouched?.name).toBe("ชั้น 1");
+
+    // A new row cannot be placed in another Branch, or moved to one.
+    const row = {
+      workshopId: f.workshopId,
+      name: "x",
+      tokenHash: `${run}-t1`,
+      pairedByStaffId: f.clerkA.id,
+    };
+    await expect(clerk.tablet.create({ data: { ...row, branchId: f.branchB.id } })).rejects.toThrow(
+      AccessError,
+    );
+    await expect(
+      clerk.tablet.update({ where: { id: f.tabletA.id }, data: { branchId: f.branchB.id } }),
+    ).rejects.toThrow(AccessError);
+    // Without a Branch named, it lands in the person's own.
+    const created = await clerk.tablet.create({ data: row as never });
+    expect(created.branchId).toBe(f.branchA.id);
+    await prismaUnscoped.tablet.delete({ where: { id: created.id } });
+  });
+
+  it("no back door through a relation: include, select, _count, where, orderBy, nested writes", async () => {
+    const clerk = forStaff(f.actor(f.clerkA));
+    const refused = [
+      // The Workshop holds every Branch's rows: not through it.
+      clerk.workshop.findMany({ include: { branches: true } }),
+      clerk.workshop.findMany({ select: { tablets: { select: { id: true } } } }),
+      clerk.workshop.findMany({ select: { _count: { select: { tablets: true } } } }),
+      clerk.workshop.findMany({ include: { _count: true } }),
+      clerk.workshop.findMany({ where: { tablets: { some: { branchId: f.branchB.id } } } }),
+      clerk.workshop.findMany({ where: { OR: [{ branches: { some: { name: "สาขา B" } } }] } }),
+      // Nor from one Branch-scoped row to another.
+      clerk.tablet.findMany({ include: { branch: true } }),
+      clerk.tablet.findMany({ where: { branch: { is: { name: "สาขา B" } } } }),
+      clerk.tablet.findMany({ orderBy: { branch: { name: "asc" } } }),
+      // Staff is not a Clerk's to read, whichever way it is reached.
+      clerk.tablet.findMany({ include: { pairedBy: true } }),
+      clerk.branch.findMany({ select: { _count: { select: { staff: true } } } }),
+      // And no writing through a relation.
+      clerk.tablet.create({
+        data: {
+          name: "x",
+          tokenHash: `${run}-t2`,
+          workshop: { connect: { id: f.workshopId } },
+          branch: { connect: { id: f.branchB.id } },
+          pairedBy: { connect: { id: f.clerkA.id } },
+        } as never,
+      }),
+    ];
+    for (const [index, attempt] of refused.entries()) {
+      await expect(attempt, `attempt ${index}`).rejects.toThrow(AccessError);
+    }
+    expect(await prismaUnscoped.tablet.count({ where: { tokenHash: `${run}-t2` } })).toBe(0);
+  });
+});
+
+describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales login", () => {
+  it("the roles that never see a price are exactly these three", () => {
+    expect([...NO_PRICE_ROLES].sort()).toEqual(["MECHANIC", "SALES", "STOREKEEPER"]);
+  });
+
+  /**
+   * One case per table that holds a price: how to read its rows as a given
+   * role. None exists yet. Issue 16 (the Parts List) adds the first, and the
+   * test below it then runs against real rows.
+   */
+  const priced: Record<string, (role: StaffRole) => Promise<unknown>> = {};
+
+  it("every table with a price column has a case here", () => {
+    const withPrices = Object.entries(modelFields())
+      .filter(([, fields]) => fields.some((field) => isPriceKey(field.name)))
+      .map(([model]) => model);
+    expect(withPrices.filter((model) => !(model in priced))).toEqual([]);
+  });
+
+  it("every money column is named ...Satang, which is what the rule keys on", () => {
+    const suspicious = Object.entries(modelFields()).flatMap(([model, fields]) =>
+      fields
+        .filter(
+          (field) =>
+            field.kind === "scalar" &&
+            /price|cost|amount|total|fee|baht|discount|paid/i.test(field.name) &&
+            !isPriceKey(field.name),
+        )
+        .map((field) => `${model}.${field.name}`),
+    );
+    expect(suspicious).toEqual([]);
+  });
+
+  it("rows read by a role without prices contain none, at any depth", async () => {
+    for (const [model, read] of Object.entries(priced)) {
+      for (const role of NO_PRICE_ROLES) {
+        const text = JSON.stringify(await read(role));
+        expect(text, `${model} as ${role}`).not.toMatch(/Satang/);
+      }
+    }
+  });
+
+  it("strips every ...Satang field from an answer, however it is nested", () => {
+    const answer = () => ({
+      id: "v1",
+      openedAt: new Date("2026-11-20T02:30:00Z"),
+      totalSatang: 250_000,
+      lines: [
+        { title: "เปลี่ยนโช้ค", priceSatang: 180_000, suggestedPriceSatang: 200_000 },
+        { title: "น้ำมันเครื่อง", priceSatang: 70_000, parts: [{ name: "ไส้กรอง", unitPriceSatang: 9_000, quantity: 1 }] },
+      ],
+      _sum: { priceSatang: 250_000, quantity: 3 },
+      _avg: { priceSatang: 125_000 },
+    });
+
+    for (const role of NO_PRICE_ROLES) {
+      const stripped = stripHidden(answer(), hiddenFor(role));
+      expect(JSON.stringify(stripped), role).not.toMatch(/Satang|250000|180000|70000|9000/);
+      // Everything that is not a price is still there, dates included.
+      expect(stripped).toMatchObject({
+        id: "v1",
+        lines: [{ title: "เปลี่ยนโช้ค" }, { title: "น้ำมันเครื่อง", parts: [{ name: "ไส้กรอง", quantity: 1 }] }],
+        _sum: { quantity: 3 },
+      });
+      expect(stripped.openedAt).toBeInstanceOf(Date);
+    }
+    for (const role of ["MANAGER", "CLERK"] as const) {
+      expect(stripHidden(answer(), hiddenFor(role)), role).toEqual(answer());
+    }
+  });
+
+  it("a price cannot steer a query: no filtering, sorting, grouping or paging by one", async () => {
+    // No table has a price yet, so these name a column that does not exist.
+    // What matters is who refuses: for a role without prices it is the
+    // guard, before the database is asked. A Clerk's query goes through to
+    // Prisma, which then rejects the unknown column on its own.
+    const attempts = (db: ReturnType<typeof forStaff>) => [
+      db.branch.findMany({ where: { priceSatang: { gt: 100 } } as never }),
+      db.branch.findMany({ where: { AND: [{ NOT: { priceSatang: 5 } }] } as never }),
+      db.branch.findMany({ orderBy: { priceSatang: "desc" } as never }),
+      db.branch.findMany({ orderBy: [{ name: "asc" }, { priceSatang: "desc" }] as never }),
+      db.branch.findMany({ distinct: ["priceSatang"] as never }),
+      db.branch.findMany({ cursor: { priceSatang: 1 } as never }),
+      db.branch.groupBy({ by: ["priceSatang"] } as never),
+      db.branch.groupBy({ by: ["name"], having: { priceSatang: { _sum: { gt: 1 } } } } as never),
+    ];
+    for (const who of [f.mechanicA, f.storekeeperA, f.salesA]) {
+      for (const [index, attempt] of attempts(forStaff(f.actor(who))).entries()) {
+        await expect(attempt, `${who.role} attempt ${index}`).rejects.toThrow(AccessError);
+      }
+    }
+    for (const [index, attempt] of attempts(forStaff(f.actor(f.clerkA))).entries()) {
+      const error = await attempt.then(
+        () => null,
+        (reason: unknown) => reason,
+      );
+      expect(error, `Clerk attempt ${index}`).not.toBeNull();
+      expect(error, `Clerk attempt ${index}`).not.toBeInstanceOf(AccessError);
+    }
+  });
+
+  it("a value that merely looks like a price column's name is not mistaken for one", async () => {
+    const db = forStaff(f.actor(f.mechanicA));
+    await expect(db.branch.findMany({ where: { name: "priceSatang" } })).resolves.toEqual([]);
+    await expect(
+      db.branch.findMany({ where: { name: { in: ["totalSatang"] } } }),
+    ).resolves.toEqual([]);
+  });
+});
+
+describe("secrets never leave the database through a person's client", () => {
+  it("PIN, password and tablet-token hashes are removed for everyone, Managers included", async () => {
+    const manager = forStaff(f.actor(f.manager));
+    const staff = await manager.staff.findMany({ include: { user: true, pairedTablets: true } });
+    const text = JSON.stringify([
+      staff,
+      await manager.staff.findUnique({ where: { id: f.mechanicA.id }, select: { pinHash: true, name: true } }),
+      await manager.user.findMany({}),
+      await manager.tablet.findMany({}),
+      await forStaff(f.actor(f.clerkA)).tablet.findMany({}),
+    ]);
+    expect(text).not.toMatch(/pinHash|passwordHash|tokenHash|\$2[aby]\$/);
+    // What screens need instead is there.
+    expect(staff.find((s) => s.id === f.mechanicA.id)?.pinSetAt).toBeInstanceOf(Date);
+  });
+
+  it("a secret cannot steer a query either", async () => {
+    const manager = forStaff(f.actor(f.manager));
+    await expect(
+      manager.staff.findMany({ where: { pinHash: { startsWith: "$2" } } }),
+    ).rejects.toThrow(AccessError);
+    await expect(manager.user.findMany({ orderBy: { passwordHash: "asc" } })).rejects.toThrow(
+      AccessError,
+    );
+    await expect(
+      manager.tablet.findUnique({ where: { tokenHash: "anything" } }),
+    ).rejects.toThrow(AccessError);
+  });
+});

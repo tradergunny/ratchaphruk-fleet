@@ -3,11 +3,19 @@
     "appName": "สมุดซ่อม",
     "tagline": "Every car keeps its own repair history,\neven when its driver changes",
     "print": "Print",
-    "demoData": "All data here is made up"
+    "demoData": "All data here is made up",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "back": "Back",
+    "cancel": "Cancel"
   },
   "roles": {
     "MANAGER": "Manager",
-    "CLERK": "Clerk"
+    "CLERK": "Clerk",
+    "MECHANIC": "Mechanic",
+    "STOREKEEPER": "Storekeeper",
+    "SALES": "Sales"
   },
   "auth": {
     "welcome": "Welcome",
@@ -18,7 +26,8 @@
     "submit": "Sign in",
     "submitting": "Signing in…",
     "invalidCredentials": "Incorrect email or password",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "useTablet": "Mechanics and Storekeepers: sign in with name and PIN"
   },
   "shell": {
     "language": "Language",
@@ -26,11 +35,109 @@
     "mainNav": "Main menu"
   },
   "nav": {
-    "home": "Home"
+    "home": "Home",
+    "appointments": "Appointments",
+    "tablet": "Tablet",
+    "settings": "Settings"
   },
   "home": {
     "greeting": "Hello, {name}",
+    "allBranches": "All Branches",
     "emptyTitle": "No cars yet",
-    "emptyBody": "Once cars are added, type a plate here to open a Visit."
+    "emptyBody": "Once cars are added, type a plate here to open a Visit.",
+    "mechanicEmptyTitle": "No repair work yet",
+    "mechanicEmptyBody": "Once the counter opens a Visit for a car, its work shows here.",
+    "storekeeperEmptyTitle": "No Parts Requisitions yet",
+    "storekeeperEmptyBody": "When a Mechanic requests parts, this Branch's requisitions show here."
+  },
+  "appointments": {
+    "title": "Appointments",
+    "emptyTitle": "No Appointments yet",
+    "emptyBody": "Appointments will show here."
+  },
+  "tablet": {
+    "title": "Tap your name",
+    "notPairedTitle": "This device is not set up as a Branch's Tablet",
+    "notPairedBody": "A Manager or a Clerk signs in on this device and opens the Tablet menu.",
+    "emailSignIn": "Sign in with email",
+    "noStaffTitle": "Nobody can sign in on this Tablet yet",
+    "noStaffBody": "A Manager adds this Branch's Mechanics or Storekeepers and sets a PIN.",
+    "enterPin": "Enter the PIN for {name}",
+    "pinDigits": "{count} of {total} digits entered",
+    "delete": "Delete",
+    "notMe": "Not me",
+    "checking": "Checking…",
+    "wrongPin": "Wrong PIN. Try again.",
+    "lockedPin": "Too many wrong PINs. Wait 5 minutes, or ask a Manager for a new PIN."
+  },
+  "tabletSetup": {
+    "title": "Tablet",
+    "intro": "A Branch's Tablet lets Mechanics and Storekeepers sign in with their name and a PIN.",
+    "thisDevice": "This device",
+    "pairedAs": "This device is the Tablet “{name}” of {branch}",
+    "openTablet": "Sign out and show the name list",
+    "unpair": "Stop using this device as a Tablet",
+    "pairTitle": "Set this device up as a Tablet",
+    "pairHint": "Do this on the tablet itself. After saving you are signed out and the device shows the name list.",
+    "branch": "Branch",
+    "name": "What staff call it",
+    "namePlaceholder": "For example: Floor 1",
+    "pair": "Set up as a Tablet",
+    "listTitle": "Tablets in use",
+    "listEmpty": "No Tablets yet",
+    "pairedOn": "Set up on {date}",
+    "revoke": "Revoke",
+    "noBranches": "Add a Branch first, then set up a Tablet."
+  },
+  "settings": {
+    "title": "Settings",
+    "branches": "Branches",
+    "branchesEmpty": "No Branches yet",
+    "staffCount": "{count, plural, =0 {No staff yet} one {# staff member} other {# staff}}",
+    "closed": "Closed",
+    "addBranch": "Add a Branch",
+    "branchName": "Branch name",
+    "branchNamePlaceholder": "For example: Branch 2",
+    "rename": "Rename",
+    "closeBranch": "Close this Branch",
+    "closeBranchHint": "Staff of a closed Branch cannot sign in.",
+    "reopenBranch": "Reopen this Branch",
+    "staff": "Staff",
+    "staffEmpty": "No staff in this Branch yet",
+    "addStaff": "Add staff",
+    "staffName": "Name",
+    "role": "Role",
+    "pin": "4-digit PIN",
+    "initialPassword": "First password",
+    "passwordHint": "At least 10 characters",
+    "signsInWithPin": "Signs in with name and PIN on the Branch's Tablet",
+    "signsInWithEmail": "Signs in with email and password",
+    "pinSet": "PIN set on {date}",
+    "pinMissing": "No PIN yet",
+    "pinLocked": "PIN locked",
+    "setPin": "Set PIN",
+    "resetPin": "Reset PIN",
+    "newPin": "New PIN",
+    "resetPassword": "Reset password",
+    "newPassword": "New password",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "inactive": "Deactivated",
+    "tablets": "Tablets",
+    "tabletsHint": "Set a Tablet up on the device itself: sign in on it, then open the Tablet menu."
+  },
+  "errors": {
+    "required": "Fill in every field",
+    "nameTooLong": "That name is too long",
+    "branchNameTaken": "A Branch with this name already exists",
+    "invalidRole": "Choose a role",
+    "invalidPin": "A PIN is 4 digits",
+    "invalidEmail": "That email is not valid",
+    "emailTaken": "That email is already in use",
+    "passwordTooShort": "A password needs at least 10 characters",
+    "notFound": "Not found",
+    "branchClosed": "This Branch is closed",
+    "notPinRole": "This role does not use a PIN",
+    "notEmailRole": "This role does not use a password"
   }
 }
