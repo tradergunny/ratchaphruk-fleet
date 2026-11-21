@@ -26,10 +26,10 @@ beforeAll(async () => {
   workshopA = await prismaUnscoped.workshop.create({ data: { name: `${run} Workshop A` } });
   workshopB = await prismaUnscoped.workshop.create({ data: { name: `${run} Workshop B` } });
   staffA = await prismaUnscoped.staff.create({
-    data: { workshopId: workshopA.id, name: `${run} Staff A` },
+    data: { workshopId: workshopA.id, name: `${run} Staff A`, role: "MANAGER" },
   });
   staffB = await prismaUnscoped.staff.create({
-    data: { workshopId: workshopB.id, name: `${run} Staff B` },
+    data: { workshopId: workshopB.id, name: `${run} Staff B`, role: "MANAGER" },
   });
   userA = await prismaUnscoped.user.create({
     data: {
@@ -37,7 +37,6 @@ beforeAll(async () => {
       staffId: staffA.id,
       email: `${run}-a@test.local`,
       passwordHash: "x",
-      role: "CLERK",
     },
   });
   userB = await prismaUnscoped.user.create({
@@ -46,15 +45,16 @@ beforeAll(async () => {
       staffId: staffB.id,
       email: `${run}-b@test.local`,
       passwordHash: "x",
-      role: "MANAGER",
     },
   });
 });
 
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
+  await prismaUnscoped.tablet.deleteMany({ where: { workshopId: { in: workshopIds } } });
   await prismaUnscoped.user.deleteMany({ where: { workshopId: { in: workshopIds } } });
   await prismaUnscoped.staff.deleteMany({ where: { workshopId: { in: workshopIds } } });
+  await prismaUnscoped.branch.deleteMany({ where: { workshopId: { in: workshopIds } } });
   await prismaUnscoped.workshop.deleteMany({ where: { id: { in: workshopIds } } });
   await prismaUnscoped.$disconnect();
 });
@@ -191,7 +191,7 @@ describe("cross-tenant writes fail", () => {
 
   it("deleteMany cannot reach across Workshops", async () => {
     const extra = await prismaUnscoped.staff.create({
-      data: { workshopId: workshopB.id, name: `${run} extra B` },
+      data: { workshopId: workshopB.id, name: `${run} extra B`, role: "MANAGER" },
     });
     const result = await forWorkshop(workshopA.id).staff.deleteMany({
       where: { id: extra.id },
@@ -203,7 +203,7 @@ describe("cross-tenant writes fail", () => {
   it("create naming a foreign workshopId throws", async () => {
     await expect(
       forWorkshop(workshopA.id).staff.create({
-        data: { workshopId: workshopB.id, name: `${run} smuggled` },
+        data: { workshopId: workshopB.id, name: `${run} smuggled`, role: "MANAGER" },
       }),
     ).rejects.toThrow(TenantGuardError);
   });
@@ -212,7 +212,7 @@ describe("cross-tenant writes fail", () => {
     // Prisma's input types require the Workshop; the guard fills it at
     // runtime, so this exercises the path a type-unsafe caller would hit.
     const created = await forWorkshop(workshopA.id).staff.create({
-      data: { name: `${run} created-in-A` } as never,
+      data: { name: `${run} created-in-A`, role: "MANAGER" } as never,
     });
     expect(created.workshopId).toBe(workshopA.id);
     await prismaUnscoped.staff.delete({ where: { id: created.id } });
@@ -220,7 +220,10 @@ describe("cross-tenant writes fail", () => {
 
   it("createMany rows land in the scoped Workshop, and a foreign one is refused", async () => {
     await forWorkshop(workshopA.id).staff.createMany({
-      data: [{ name: `${run} many-1` }, { name: `${run} many-2` }] as never,
+      data: [
+        { name: `${run} many-1`, role: "MANAGER" },
+        { name: `${run} many-2`, role: "MANAGER" },
+      ] as never,
     });
     const made = await prismaUnscoped.staff.findMany({
       where: { name: { startsWith: `${run} many-` } },
@@ -229,7 +232,7 @@ describe("cross-tenant writes fail", () => {
     await prismaUnscoped.staff.deleteMany({ where: { id: { in: made.map((row) => row.id) } } });
     await expect(
       forWorkshop(workshopA.id).staff.createMany({
-        data: [{ workshopId: workshopB.id, name: `${run} many-evil` }],
+        data: [{ workshopId: workshopB.id, name: `${run} many-evil`, role: "MANAGER" }],
       }),
     ).rejects.toThrow(TenantGuardError);
   });
@@ -248,7 +251,7 @@ describe("cross-tenant writes fail", () => {
       forWorkshop(workshopA.id).staff.upsert({
         where: { id: staffB.id },
         update: { name: "hijacked" },
-        create: { id: staffB.id, workshopId: workshopA.id, name: "hijacked" },
+        create: { id: staffB.id, workshopId: workshopA.id, name: "hijacked", role: "MANAGER" },
       }),
     ).rejects.toThrow();
     const untouched = await prismaUnscoped.staff.findUnique({ where: { id: staffB.id } });
@@ -327,7 +330,7 @@ describe("the Workshop model itself is scoped", () => {
 describe("database-level defense in depth", () => {
   it("the composite FK rejects a User pointing at another Workshop's Staff", async () => {
     const extra = await prismaUnscoped.staff.create({
-      data: { workshopId: workshopB.id, name: `${run} unlinked B` },
+      data: { workshopId: workshopB.id, name: `${run} unlinked B`, role: "MANAGER" },
     });
     await expect(
       prismaUnscoped.user.create({
@@ -336,10 +339,107 @@ describe("database-level defense in depth", () => {
           staffId: extra.id, // B's staff under A's Workshop: must be impossible
           email: `${run}-evil@test.local`,
           passwordHash: "x",
-          role: "CLERK",
         },
       }),
     ).rejects.toThrow();
     await prismaUnscoped.staff.delete({ where: { id: extra.id } });
+  });
+});
+
+describe("issue 12 models are scoped (Branch, Tablet) and pinned to their Workshop", () => {
+  let branchA: { id: string };
+  let branchB: { id: string };
+
+  beforeAll(async () => {
+    // The SAME Branch name in both Workshops on purpose: names are per Workshop.
+    branchA = await prismaUnscoped.branch.create({
+      data: { workshopId: workshopA.id, name: `${run} สาขา 1` },
+    });
+    branchB = await prismaUnscoped.branch.create({
+      data: { workshopId: workshopB.id, name: `${run} สาขา 1` },
+    });
+    await prismaUnscoped.tablet.create({
+      data: {
+        workshopId: workshopB.id,
+        branchId: branchB.id,
+        name: "ชั้น 1",
+        tokenHash: `${run}-hash-b`,
+        pairedByStaffId: staffB.id,
+      },
+    });
+  });
+
+  it("Branches: findMany stays inside the Workshop; another's is not found", async () => {
+    const own = await forWorkshop(workshopA.id).branch.findMany({});
+    expect(own.map((b) => b.id)).toEqual([branchA.id]);
+    expect(
+      await forWorkshop(workshopA.id).branch.findUnique({ where: { id: branchB.id } }),
+    ).toBeNull();
+    await expect(
+      forWorkshop(workshopA.id).branch.update({ where: { id: branchB.id }, data: { name: "x" } }),
+    ).rejects.toThrow(TenantGuardError);
+  });
+
+  it("a Branch name is unique in one Workshop only", async () => {
+    await expect(
+      prismaUnscoped.branch.create({ data: { workshopId: workshopA.id, name: `${run} สาขา 1` } }),
+    ).rejects.toThrow();
+  });
+
+  it("Tablets: another Workshop's are invisible, even by token hash", async () => {
+    expect(await forWorkshop(workshopA.id).tablet.findMany({})).toEqual([]);
+    expect(
+      await forWorkshop(workshopA.id).tablet.findUnique({ where: { tokenHash: `${run}-hash-b` } }),
+    ).toBeNull();
+  });
+
+  it("the composite FKs reject Staff or a Tablet placed in another Workshop's Branch", async () => {
+    await expect(
+      prismaUnscoped.staff.create({
+        data: { workshopId: workshopA.id, branchId: branchB.id, name: "evil", role: "CLERK" },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prismaUnscoped.tablet.create({
+        data: {
+          workshopId: workshopA.id,
+          branchId: branchB.id, // B's Branch under A's Workshop
+          name: "evil",
+          tokenHash: `${run}-hash-evil-1`,
+          pairedByStaffId: staffA.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prismaUnscoped.tablet.create({
+        data: {
+          workshopId: workshopA.id,
+          branchId: branchA.id,
+          name: "evil",
+          tokenHash: `${run}-hash-evil-2`,
+          pairedByStaffId: staffB.id, // B's Staff under A's Workshop
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("the database holds the rule: a Manager has no Branch, everyone else has one", async () => {
+    for (const role of ["CLERK", "MECHANIC", "STOREKEEPER", "SALES"] as const) {
+      await expect(
+        prismaUnscoped.staff.create({
+          data: { workshopId: workshopA.id, name: `${run} no-branch`, role },
+        }),
+        role,
+      ).rejects.toThrow();
+    }
+    await expect(
+      prismaUnscoped.staff.create({
+        data: { workshopId: workshopA.id, branchId: branchA.id, name: `${run} m`, role: "MANAGER" },
+      }),
+    ).rejects.toThrow();
+    const ok = await prismaUnscoped.staff.create({
+      data: { workshopId: workshopA.id, branchId: branchA.id, name: `${run} clerk`, role: "CLERK" },
+    });
+    await prismaUnscoped.staff.delete({ where: { id: ok.id } });
   });
 });

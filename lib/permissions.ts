@@ -1,0 +1,57 @@
+import type { StaffRole } from "@/lib/generated/prisma/enums";
+
+/**
+ * Who may do what (decisions 23, 29 and 30). The shape comes from
+ * AutomotiveOA's lib/permissions.ts; every entry is this product's own.
+ *
+ * Every capability check goes through can(), so a rule lives in one place.
+ * This table answers "may this role use this screen or action". What rows and
+ * columns a role can read at all is enforced separately, at the data layer,
+ * by lib/access.ts: hiding a link is never the protection.
+ */
+
+export const ROLES = ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER", "SALES"] as const satisfies readonly StaffRole[];
+
+/** Roles that belong to one Branch. A Manager belongs to none and sees all. */
+export const BRANCH_ROLES = ["CLERK", "MECHANIC", "STOREKEEPER", "SALES"] as const satisfies readonly StaffRole[];
+
+/**
+ * Roles that sign in on a Branch's Tablet with their name and a PIN, and have
+ * no email login (decision 23). Everyone else signs in with email and
+ * password.
+ */
+export const PIN_ROLES = ["MECHANIC", "STOREKEEPER"] as const satisfies readonly StaffRole[];
+
+export const PERMISSIONS = {
+  /** See any price. Mechanic, Storekeeper and Sales never do (decision 29). */
+  "price.view": ["MANAGER", "CLERK"],
+  /** Add, rename or close a Branch. */
+  "branch.manage": ["MANAGER"],
+  /** Add staff, change their role or Branch, and set or reset a PIN or password. */
+  "staff.manage": ["MANAGER"],
+  /** Set a browser up as a Branch's Tablet, or revoke one. A Clerk only for their own Branch. */
+  "tablet.manage": ["MANAGER", "CLERK"],
+  /** The counter's home screen: open Visits and the plate box, once they exist. */
+  "counter.view": ["MANAGER", "CLERK"],
+  /** The repair area's home screen on a Tablet. */
+  "workfloor.view": ["MECHANIC", "STOREKEEPER"],
+  /** Appointments. The only thing Sales sees (decision 29). */
+  "appointments.view": ["MANAGER", "CLERK", "SALES"],
+} as const satisfies Record<string, readonly StaffRole[]>;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export function can(role: StaffRole, permission: Permission): boolean {
+  return (PERMISSIONS[permission] as readonly StaffRole[]).includes(role);
+}
+
+export const isBranchRole = (role: StaffRole) =>
+  (BRANCH_ROLES as readonly StaffRole[]).includes(role);
+
+export const isPinRole = (role: StaffRole) =>
+  (PIN_ROLES as readonly StaffRole[]).includes(role);
+
+/** Where a role lands after signing in. */
+export function homePath(role: StaffRole): string {
+  return can(role, "counter.view") || can(role, "workfloor.view") ? "/" : "/appointments";
+}

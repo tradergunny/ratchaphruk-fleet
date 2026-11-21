@@ -1,13 +1,16 @@
 // Fleet repair record: data foundation (CONTEXT.md language).
 //
-// Issue 11 sets up only what login and tenancy need: Workshop, Staff, User.
-// The fleet tables (Branch, cars, Visit, Parts Requisition, ...) arrive with
-// their own issues and are new to this product (decision 39 in
+// Issue 11: Workshop, Staff, User (login and tenancy). Issue 12: Branch,
+// Tablet, the five roles on Staff, and the PIN a Mechanic or Storekeeper signs
+// in with. The other fleet tables (cars, Visit, Parts Requisition, ...) arrive
+// with their own issues and are new to this product (decision 39 in
 // docs/milestones/M9-fleet-repair-trial.md); none of AutomotiveOA's garage
 // tables come over.
 //
 // Every tenant-owned row carries workshop_id. Scoping is enforced by the
-// tenant guard in lib/tenant.ts, never by hand-written WHERE clauses.
+// tenant guard in lib/tenant.ts, never by hand-written WHERE clauses. What one
+// signed-in person may see on top of that (their Branch, their role, prices)
+// is enforced by lib/access.ts: see docs/adr/ADR-002.
 // Relations between tenant-owned rows join on same-workshop composite FKs so
 // the database itself rejects a link across Workshops.
 //
@@ -32,16 +35,17 @@ model Workshop {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  staff Staff[]
-  users User[]
+  branches Branch[]
+  staff    Staff[]
+  users    User[]
+  tablets  Tablet[]
 
   @@map("workshops")
 }
 
-/// Everyone who works at the Workshop. A Staff record does not imply an
-/// email login: Mechanics and Storekeepers will sign in with a name and a
-/// PIN (issue 12).
-model Staff {
+/// One physical repair location of a Workshop, with its own parts room
+/// (CONTEXT.md: Branch).
+model Branch {
   id         String   @id @default(cuid())
   workshopId String   @map("workshop_id")
   name       String
@@ -50,21 +54,59 @@ model Staff {
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   workshop Workshop @relation(fields: [workshopId], references: [id])
-  user     User?
+  staff    Staff[]
+  tablets  Tablet[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, name])
+  @@map("branches")
+}
+
+/// Everyone who works at the Workshop, with their role. A Clerk, Mechanic,
+/// Storekeeper or Sales person belongs to one Branch; a Manager belongs to
+/// none and sees them all (a CHECK constraint in the migration holds this).
+///
+/// A Mechanic or Storekeeper has no email login: they tap their name on a
+/// Branch's Tablet and type a PIN. The others sign in through a User.
+model Staff {
+  id             String    @id @default(cuid())
+  workshopId     String    @map("workshop_id")
+  branchId       String?   @map("branch_id")
+  name           String
+  role           StaffRole
+  active         Boolean   @default(true)
+  /// bcrypt hash of the PIN. Null until a Manager sets one.
+  pinHash        String?   @map("pin_hash")
+  /// When the PIN was last set. Screens show this; the hash is never returned.
+  pinSetAt       DateTime? @map("pin_set_at")
+  /// Wrong PINs in a row. Reset by a right one, or by a new PIN.
+  pinFailedCount Int       @default(0) @map("pin_failed_count")
+  /// While this is in the future, the PIN is refused (lib/pin.ts).
+  pinLockedUntil DateTime? @map("pin_locked_until")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  workshop      Workshop @relation(fields: [workshopId], references: [id])
+  // Composite FK on (workshop_id, branch_id): the database itself rejects a
+  // Staff member placed in another Workshop's Branch.
+  branch        Branch?  @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  user          User?
+  pairedTablets Tablet[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
+  @@index([workshopId, branchId])
   @@map("staff")
 }
 
-/// A Staff member with an email-and-password login.
+/// A Staff member's email-and-password login. Managers, Clerks and Sales
+/// have one. The role lives on Staff, not here.
 model User {
   id           String   @id @default(cuid())
   workshopId   String   @map("workshop_id")
   staffId      String   @unique @map("staff_id")
   email        String   @unique
   passwordHash String   @map("password_hash")
-  role         UserRole
   locale       Locale   @default(th)
   active       Boolean  @default(true)
   createdAt    DateTime @default(now()) @map("created_at")
@@ -80,11 +122,40 @@ model User {
   @@map("users")
 }
 
-/// The two roles that sign in with email and password today. Issue 12 adds
-/// Mechanic, Storekeeper and Sales, and decides who sees prices.
-enum UserRole {
+/// A shared tablet set up for one Branch. The tablet's browser holds a secret
+/// in a cookie; only its hash is stored here. With it, the tablet may list
+/// that Branch's Mechanics and Storekeepers by name and accept a PIN. Revoking
+/// the row turns the tablet back into an ordinary browser.
+model Tablet {
+  id              String    @id @default(cuid())
+  workshopId      String    @map("workshop_id")
+  branchId        String    @map("branch_id")
+  /// What staff call it, such as "ชั้น 1".
+  name            String
+  /// SHA-256 of the cookie's secret, hex. Unique across Workshops: it is how
+  /// a request with no session is matched to one Workshop (lib/tablet.ts).
+  tokenHash       String    @unique @map("token_hash")
+  pairedByStaffId String    @map("paired_by_staff_id")
+  revokedAt       DateTime? @map("revoked_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  branch   Branch   @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  pairedBy Staff    @relation(fields: [workshopId, pairedByStaffId], references: [workshopId, id])
+
+  @@index([workshopId, branchId])
+  @@map("tablets")
+}
+
+/// The five roles (decision 29). Mechanic, Storekeeper and Sales never see a
+/// price: lib/permissions.ts and lib/access.ts.
+enum StaffRole {
   MANAGER
   CLERK
+  MECHANIC
+  STOREKEEPER
+  SALES
 }
 
 /// Per-User UI language. Thai is the default.

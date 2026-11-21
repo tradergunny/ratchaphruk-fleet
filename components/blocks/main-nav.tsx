@@ -1,21 +1,35 @@
 "use client";
 
-import { House } from "lucide-react";
+import { CalendarDays, House, Settings, TabletSmartphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import type { StaffRole } from "@/lib/generated/prisma/enums";
+import { can, type Permission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
-// The mockup's pill nav. One destination until the next issues add theirs.
-const ITEMS = [{ href: "/", key: "home", icon: House }] as const;
+// The mockup's pill nav. An item shows only to a role that may open it; the
+// page behind it checks again (lib/session.ts), and the data layer after that.
+const ITEMS: { href: string; key: string; icon: typeof House; any: Permission[] }[] = [
+  { href: "/", key: "home", icon: House, any: ["counter.view", "workfloor.view"] },
+  { href: "/appointments", key: "appointments", icon: CalendarDays, any: ["appointments.view"] },
+  { href: "/tablet-setup", key: "tablet", icon: TabletSmartphone, any: ["tablet.manage"] },
+  { href: "/settings", key: "settings", icon: Settings, any: ["branch.manage"] },
+];
 
-export function MainNav() {
+export function MainNav({ role }: { role: StaffRole }) {
   const t = useTranslations();
   const pathname = usePathname();
+  const items = ITEMS.filter((item) => item.any.some((permission) => can(role, permission)));
+  // One destination is not a menu.
+  if (items.length < 2) return null;
 
   return (
-    <nav aria-label={t("shell.mainNav")} className="flex gap-0.5 rounded-full bg-card p-1.5 shadow-card">
-      {ITEMS.map(({ href, key, icon: Icon }) => {
+    <nav
+      aria-label={t("shell.mainNav")}
+      className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-card p-1.5 shadow-card"
+    >
+      {items.map(({ href, key, icon: Icon }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
@@ -23,7 +37,7 @@ export function MainNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2 rounded-full px-[18px] py-2 font-medium transition-colors",
+              "flex flex-none items-center gap-2 rounded-full px-3.5 py-2 font-medium whitespace-nowrap transition-colors sm:px-[18px]",
               active ? "fill-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >

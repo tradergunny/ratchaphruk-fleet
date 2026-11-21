@@ -29,16 +29,25 @@ import { Prisma } from "@/lib/generated/prisma/client";
  *
  * Nested writes are not intercepted by Prisma query extensions, so every
  * relation between two tenant-owned models must join on a same-workshop
- * composite FK (today: User→Staff). The database then rejects any link
- * across Workshops that a nested write could attempt. Keep that rule when
- * adding a model, and prove it in tests/tenant-guard.test.ts.
+ * composite FK (today: User→Staff, Staff→Branch, Tablet→{Branch, Staff}).
+ * The database then rejects any link across Workshops that a nested write
+ * could attempt. Keep that rule when adding a model, and prove it in
+ * tests/tenant-guard.test.ts.
  *
- * Branch scoping (issue 12) sits on top of this guard and does not replace
- * it: a Branch belongs to one Workshop.
+ * This guard knows only the tenant. What one signed-in person may see inside
+ * their Workshop (their Branch, their role's tables, prices) is the job of
+ * forStaff() in lib/access.ts, which wraps this client. Screens use that one;
+ * forWorkshop() on its own is for the few paths that act for the Workshop as
+ * a whole and say so where they do.
  */
 
 /** Models that carry workshop_id and belong to exactly one Workshop. */
-const TENANT_OWNED = ["Staff", "User"] as const satisfies readonly Prisma.ModelName[];
+const TENANT_OWNED = [
+  "Branch",
+  "Staff",
+  "User",
+  "Tablet",
+] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */
 const WORKSHOP_MODEL = "Workshop" as const satisfies Prisma.ModelName;
@@ -111,15 +120,15 @@ function rejectWorkshopIdChange(data: any, workshopId: string) {
 }
 
 /**
- * A Prisma client scoped to one Workshop. The only way application code
- * touches tenant data.
+ * The tenant rule as a Prisma extension, so lib/access.ts can stack its own
+ * rules around it. Application code does not use this directly.
  */
-export function forWorkshop(workshopId: string) {
+export function tenantExtension(workshopId: string) {
   if (!workshopId || typeof workshopId !== "string") {
     throw new TenantGuardError("forWorkshop requires a non-empty workshopId");
   }
 
-  return prismaUnscoped.$extends({
+  return Prisma.defineExtension({
     name: `tenant:${workshopId}`,
     query: {
       $allModels: {
@@ -136,6 +145,14 @@ export function forWorkshop(workshopId: string) {
       },
     },
   });
+}
+
+/**
+ * A Prisma client scoped to one Workshop, and to nothing narrower: it reaches
+ * every Branch and every column. Screens use forStaff() in lib/access.ts.
+ */
+export function forWorkshop(workshopId: string) {
+  return prismaUnscoped.$extends(tenantExtension(workshopId));
 }
 
 export type TenantDb = ReturnType<typeof forWorkshop>;

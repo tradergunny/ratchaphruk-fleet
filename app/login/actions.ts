@@ -3,7 +3,7 @@
 import { AuthError } from "next-auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { signIn, signOut } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
 import { prismaUnscoped } from "@/lib/db";
 import { LOCALE_COOKIE } from "@/i18n/config";
 
@@ -40,5 +40,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 }
 
 export async function logout() {
-  await signOut({ redirectTo: "/login" });
+  // A Tablet goes back to its list of names, not to the email form.
+  const session = await auth();
+  await signOut({ redirectTo: session?.user?.via === "pin" ? "/tablet" : "/login" });
 }

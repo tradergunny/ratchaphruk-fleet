@@ -1,5 +1,7 @@
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { logout } from "@/app/login/actions";
 import { Brand } from "@/components/blocks/brand";
 import { LocaleToggle } from "@/components/blocks/locale-toggle";
 import { MainNav } from "@/components/blocks/main-nav";
@@ -10,7 +12,8 @@ import { requireSession } from "@/lib/session";
 // the middle, who is signed in on the right, all on the grey ground.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await requireSession();
-  const t = await getTranslations("common");
+  const t = await getTranslations();
+  const onTablet = session.via === "pin";
 
   return (
     <div className="bg-shell flex flex-1 flex-col gap-[18px] px-4 pt-4 pb-5 sm:px-6">
@@ -18,18 +21,42 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <Link href="/" className="justify-self-start rounded-full">
           <Brand />
         </Link>
-        <div className="col-span-full row-start-2 justify-self-center lg:col-span-1 lg:row-start-auto">
-          <MainNav />
+        <div className="col-span-full row-start-2 max-w-full justify-self-center lg:col-span-1 lg:row-start-auto">
+          <MainNav role={session.role} />
         </div>
         <div className="flex items-center gap-2.5 justify-self-end">
-          <LocaleToggle />
-          <UserChip name={session.name} role={session.role} />
+          {onTablet ? (
+            // On a shared Tablet the way out is one tap, in plain sight: the
+            // next person must be in within a few seconds.
+            <>
+              <span className="hidden text-right leading-tight sm:block">
+                <span className="block text-sm font-semibold">{session.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {t(`roles.${session.role}`)}
+                </span>
+              </span>
+              <form action={logout}>
+                <button
+                  type="submit"
+                  className="flex h-12 items-center gap-2 rounded-full bg-foreground px-5 font-medium text-background outline-none hover:bg-foreground/85 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <LogOut className="size-5" aria-hidden />
+                  {t("auth.signOut")}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <LocaleToggle />
+              <UserChip name={session.name} role={session.role} />
+            </>
+          )}
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
       {process.env.DEMO_DATA === "1" && (
         <p className="no-print self-center rounded-full bg-foreground/80 px-3.5 py-1 text-xs text-background">
-          {t("demoData")}
+          {t("common.demoData")}
         </p>
       )}
     </div>

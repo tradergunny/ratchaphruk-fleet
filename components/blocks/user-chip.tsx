@@ -9,10 +9,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { UserRole } from "@/lib/generated/prisma/enums";
+import type { StaffRole } from "@/lib/generated/prisma/enums";
 
 /** Who is signed in, with their role, and the way out. */
-export function UserChip({ name, role }: { name: string; role: UserRole }) {
+export function UserChip({ name, role }: { name: string; role: StaffRole }) {
   const t = useTranslations();
 
   return (

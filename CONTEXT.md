@@ -83,5 +83,8 @@ The garage business and the tenant, replacing AutomotiveOA's Shop. A Workshop ha
 ### Branch
 One physical repair location of a Workshop, with its own parts room. A Visit and a Parts Requisition each belong to one Branch, and parts used are reported per Branch. Each Clerk, Mechanic, Storekeeper and Sales person belongs to one Branch and sees only its cars and parts; the Manager sees every Branch. A car can come to any Branch, and its history shows them all (ruled 2026-11-20).
 
+### Tablet
+A shared tablet set up for one Branch, in the repair area or the parts room. A Manager, or that Branch's Clerk, sets it up once by signing in on it. After that it shows the names of that Branch's Mechanics and Storekeepers; one of them taps their name and types a four-digit PIN, and signs out with one tap so the next person can use it. A Tablet can be revoked from any computer, for instance when it is lost. One Tablet may serve Mechanics and the Storekeeper in turn (ruled 2026-11-20; how it is set up was proposed while building issue 12, see ADR-002).
+
 ### Cooperative
 The organisation a car belongs to, such as Ratchaphruk or Boworn, shown as a label on the car. Cars from more Cooperatives than these two come in, and each is an organisation, never a single person (ruled 2026-11-20). One Workshop can serve cars from several Cooperatives. Working assumption pending the site visit: that both use this Workshop, who can approve sharing each one's data, and whether each needs its own bills are unconfirmed.
