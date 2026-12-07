@@ -1,4 +1,4 @@
-import { AccessError, forStaff, type Actor } from "@/lib/access";
+import { AccessError, forStaff, type Actor, type StaffDb } from "@/lib/access";
 import { parseDateInput } from "@/lib/dates";
 import { can } from "@/lib/permissions";
 import { describe, HEAD } from "@/lib/requisitions";
@@ -29,19 +29,83 @@ export function bangkokDay(day: string): { start: Date; end: Date } | null {
 /** One part handed out and signed for that day. */
 export type UsedPart = {
   requisitionId: string;
+  branchId: string;
+  /** When the Mechanic signed: the day it counts on. */
+  signedAt: Date;
   plate: string | null;
   visitNumber: number | null;
   workTitle: string | null;
   /** Who signed for it; two Mechanics may share a name. */
   mechanicId: string;
   mechanicName: string;
+  /** The Storekeeper who handed it over. */
+  storekeeperName: string;
   partId: string | null;
   partName: string;
   quantity: number;
+  /** What the Mechanic asked for on that row, which the parts room may have changed. */
+  askedName: string;
+  askedQuantity: number;
   /** Null for a typed part not on the Parts List. */
   unitSatang: number | null;
   totalSatang: number | null;
 };
+
+/**
+ * Every part handed over and signed for in `where` (a Branch or all of them,
+ * and a span of signing times), in the order signed, then as listed on each
+ * requisition. Each is costed at its Parts List price. The Daily Overview and
+ * the parts file (lib/parts-file.ts) both read this, so they always agree.
+ */
+export async function signedParts(
+  db: StaffDb,
+  where: { branchId?: string; signedAt: { gte: Date; lt: Date } },
+): Promise<UsedPart[]> {
+  const signed = await describe(
+    db,
+    await db.partsRequisition.findMany({
+      where: { ...where, status: "SIGNED" },
+      orderBy: [{ signedAt: "asc" }, { id: "asc" }],
+      select: HEAD,
+    }),
+  );
+  const partIds = [
+    ...new Set(signed.flatMap((r) => r.lines.flatMap((line) => (line.givenPartId ? [line.givenPartId] : [])))),
+  ];
+  // One after another: the local dev database mixes up simultaneous queries.
+  const prices = partIds.length
+    ? await db.part.findMany({ where: { id: { in: partIds } }, select: { id: true, priceSatang: true } })
+    : [];
+  const priceOf = new Map(prices.map((part) => [part.id, part.priceSatang as number]));
+
+  return signed.flatMap((requisition) =>
+    requisition.lines.flatMap((line) => {
+      // Only what was handed over and signed for; an unavailable part is not used.
+      if (!line.givenQuantity || !line.givenName) return [];
+      const unit = line.givenPartId ? (priceOf.get(line.givenPartId) ?? null) : null;
+      return [
+        {
+          requisitionId: requisition.id,
+          branchId: requisition.branchId,
+          signedAt: requisition.signedAt!,
+          plate: requisition.plate,
+          visitNumber: requisition.visitNumber,
+          workTitle: requisition.workTitle,
+          mechanicId: requisition.receivedByStaffId ?? "",
+          mechanicName: requisition.receivedByName ?? "",
+          storekeeperName: requisition.handedOverByName ?? "",
+          partId: line.givenPartId,
+          partName: line.givenName,
+          quantity: line.givenQuantity,
+          askedName: line.name,
+          askedQuantity: line.quantity,
+          unitSatang: unit,
+          totalSatang: unit == null ? null : unit * line.givenQuantity,
+        },
+      ];
+    }),
+  );
+}
 
 export type PartGroup = { key: string; label: string | null; quantity: number; totalSatang: number; unpriced: number };
 
@@ -92,44 +156,7 @@ export async function dailyOverview(manager: Actor, branchId: string, day: strin
     select: { id: true, number: true, closedAt: true, car: { select: { plate: true } } },
   });
 
-  const signed = await describe(
-    db,
-    await db.partsRequisition.findMany({
-      where: { branchId, status: "SIGNED", signedAt: within },
-      orderBy: { signedAt: "asc" },
-      select: HEAD,
-    }),
-  );
-  const partIds = [
-    ...new Set(signed.flatMap((r) => r.lines.flatMap((line) => (line.givenPartId ? [line.givenPartId] : [])))),
-  ];
-  const prices = partIds.length
-    ? await db.part.findMany({ where: { id: { in: partIds } }, select: { id: true, priceSatang: true } })
-    : [];
-  const priceOf = new Map(prices.map((part) => [part.id, part.priceSatang as number]));
-
-  const parts: UsedPart[] = signed.flatMap((requisition) =>
-    requisition.lines.flatMap((line) => {
-      // Only what was handed over and signed for; an unavailable part is not used.
-      if (!line.givenQuantity || !line.givenName) return [];
-      const unit = line.givenPartId ? (priceOf.get(line.givenPartId) ?? null) : null;
-      return [
-        {
-          requisitionId: requisition.id,
-          plate: requisition.plate,
-          visitNumber: requisition.visitNumber,
-          workTitle: requisition.workTitle,
-          mechanicId: requisition.receivedByStaffId ?? "",
-          mechanicName: requisition.receivedByName ?? "",
-          partId: line.givenPartId,
-          partName: line.givenName,
-          quantity: line.givenQuantity,
-          unitSatang: unit,
-          totalSatang: unit == null ? null : unit * line.givenQuantity,
-        },
-      ];
-    }),
-  );
+  const parts = await signedParts(db, { branchId, signedAt: within });
 
   const waiting = await describe(
     db,

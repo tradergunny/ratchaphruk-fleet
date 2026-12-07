@@ -1,4 +1,3 @@
-import { inflateRawSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AccessError, forStaff } from "@/lib/access";
 import { changeContractHolder, createCar, createCooperative } from "@/lib/cars";
@@ -10,7 +9,7 @@ import { OFFICE_FILE_COLUMNS, officeFile, officeRows } from "@/lib/office-file";
 import { can } from "@/lib/permissions";
 import { openVisit } from "@/lib/visits";
 import { addWork } from "@/lib/work";
-import { crc32 } from "@/lib/xlsx";
+import { unzipText } from "./xlsx-read";
 import { createFixture, type Fixture } from "./fixture";
 
 /**
@@ -55,29 +54,6 @@ async function closed(clerk: Fixture["clerkA"], jobs: string[], chargedName?: st
   const result = await closeVisit(as(clerk), visitId);
   if (!result.ok) throw new Error(result.error);
   return visitId;
-}
-
-/** The text of one file inside a stored zip. */
-function unzipText(zip: Uint8Array, name: string): string {
-  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-  let at = 0;
-  while (view.getUint32(at, true) === 0x04034b50) {
-    const method = view.getUint16(at + 8, true);
-    const crc = view.getUint32(at + 14, true);
-    const size = view.getUint32(at + 18, true);
-    const nameLength = view.getUint16(at + 26, true);
-    const extra = view.getUint16(at + 28, true);
-    const fileName = new TextDecoder().decode(zip.subarray(at + 30, at + 30 + nameLength));
-    const start = at + 30 + nameLength + extra;
-    const raw = zip.subarray(start, start + size);
-    if (fileName === name) {
-      const data = method === 0 ? raw : inflateRawSync(raw);
-      expect(crc32(data), `${name} checksum`).toBe(crc);
-      return new TextDecoder().decode(data);
-    }
-    at = start + size;
-  }
-  throw new Error(`${name} is not in the zip`);
 }
 
 beforeAll(async () => {

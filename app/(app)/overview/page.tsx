@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,6 +6,7 @@ import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
 import { formatDate, formatTime, formatWeekday, parseDateInput, todayInput } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
+import { exportRange, MAX_EXPORT_DAYS } from "@/lib/office";
 import { dailyOverview, overviewBranches, type PartGroup } from "@/lib/overview";
 import { actorOf, tenantContext } from "@/lib/session";
 import { INPUT_CLASS } from "@/lib/ui";
@@ -37,6 +38,15 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
   const overview = (await dailyOverview(actor, branch.id, day))!;
   const dayDate = parseDateInput(day)!;
   const link = (date: string) => `/overview?branch=${branch.id}&date=${date}`;
+  // The parts file's range opens on the day shown, today unless another was chosen.
+  const asDate = (value: unknown) => (typeof value === "string" && parseDateInput(value) ? value : day);
+  const fileFrom = asDate(params.from);
+  const fileTo = asDate(params.to);
+  const fileBranch =
+    params.partsBranch === "all" || branches.some((b) => b.id === params.partsBranch)
+      ? (params.partsBranch as string)
+      : branch.id;
+  const fileInvalid = params.partsInvalid === "1" || !exportRange(fileFrom, fileTo);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
@@ -109,6 +119,43 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         />
         <Tile label={t("waiting")} value={String(overview.waiting.length)} />
       </dl>
+
+      <Section title={t("fileTitle")} hint={t("fileHint")}>
+        <form action="/overview/parts" method="get" className="flex flex-wrap items-end gap-2 pt-3">
+          <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            {t("branch")}
+            <select name="branch" defaultValue={fileBranch} className={`${INPUT_CLASS} h-12 text-base text-foreground`}>
+              {branches.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                  {option.active ? "" : ` (${t("closed")})`}
+                </option>
+              ))}
+              <option value="all">{t("allBranches")}</option>
+            </select>
+          </label>
+          <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            {t("from")}
+            <input type="date" name="from" defaultValue={fileFrom} max={today} required className={`${INPUT_CLASS} h-12 text-base text-foreground`} />
+          </label>
+          <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            {t("to")}
+            <input type="date" name="to" defaultValue={fileTo} max={today} required className={`${INPUT_CLASS} h-12 text-base text-foreground`} />
+          </label>
+          <button
+            type="submit"
+            className="flex h-12 items-center gap-2 rounded-[12px] fill-primary px-5 font-medium hover:brightness-105"
+          >
+            <Download className="size-5" aria-hidden />
+            {t("download")}
+          </button>
+        </form>
+        {fileInvalid && (
+          <p role="alert" className="pt-2 text-sm text-bad">
+            {t("invalidRange", { days: MAX_EXPORT_DAYS })}
+          </p>
+        )}
+      </Section>
 
       <Section title={t("partsTitle")} hint={t("partsHint")}>
         {overview.parts.length === 0 ? (
