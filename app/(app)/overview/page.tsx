@@ -121,7 +121,14 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
       </dl>
 
       <Section title={t("fileTitle")} hint={t("fileHint")}>
-        <form action="/overview/parts" method="get" className="flex flex-wrap items-end gap-2 pt-3">
+        {/* Keyed so its choices follow the Overview when it moves to another Branch or day:
+            an uncontrolled field keeps its first defaultValue otherwise. */}
+        <form
+          key={`${fileBranch}|${fileFrom}|${fileTo}`}
+          action="/overview/parts"
+          method="get"
+          className="flex flex-wrap items-end gap-2 pt-3"
+        >
           <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm text-muted-foreground">
             {t("branch")}
             <select name="branch" defaultValue={fileBranch} className={`${INPUT_CLASS} h-12 text-base text-foreground`}>
