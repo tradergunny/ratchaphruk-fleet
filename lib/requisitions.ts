@@ -143,7 +143,7 @@ export async function carForRequisition(db: StaffDb, workshopId: string, typed: 
 
 // ----------------------------------------------------------------- lists
 
-type RequisitionHead = {
+export type RequisitionHead = {
   id: string;
   visitId: string | null;
   workItemId: string | null;
@@ -157,7 +157,7 @@ type RequisitionHead = {
   signedAt: Date | null;
 };
 
-const HEAD = {
+export const HEAD = {
   id: true,
   visitId: true,
   workItemId: true,
@@ -172,7 +172,7 @@ const HEAD = {
 } as const;
 
 /** Each requisition with its rows, its car and Visit number, and its piece of work. */
-async function describe(db: StaffDb, heads: RequisitionHead[]) {
+export async function describe(db: StaffDb, heads: RequisitionHead[]) {
   const ids = heads.map((head) => head.id);
   const visitIds = [...new Set(heads.flatMap((head) => (head.visitId ? [head.visitId] : [])))];
   const workIds = [...new Set(heads.flatMap((head) => (head.workItemId ? [head.workItemId] : [])))];
