@@ -107,6 +107,12 @@ export const PERMISSIONS = {
    */
   "office.export": ["MANAGER"],
   /**
+   * The revenue report (issue 34, ruled 2026-12-08): what closed Visits
+   * charged, split by Payer, and what their parts cost. A Clerk sees their
+   * own Branch's.
+   */
+  "reports.view": ["MANAGER", "CLERK"],
+  /**
    * Mark that a driver seems to have left a car, so the office hears of it
    * (issue 33, ruled 2026-12-08). Listing and clearing flags is the
    * Manager's, under "office.lists". Nothing changes the contract record.

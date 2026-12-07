@@ -135,7 +135,7 @@ After the workshop's [feedback on the demo](../interviews/2026-11-18-demo-feedba
 34. The Mechanic or the Clerk can add photos to a Visit. They show in the car's history, not on the Repair Bill.
 35. The Manager's Daily Overview is per Branch and per day: cars in and finished, parts handed out with their cost, by car and by Mechanic, and requisitions still waiting. Its Excel file uses the columns of the Excel the staff type today. The founder has a copy of that file.
 36. We take a read-only copy of their database each day: cars, Contract Holders and the Parts List. We never write to it. Their program stays the official record.
-37. Rental status upkeep and revenue, cost and profit reports are in scope after release 3. Both need answers from the workshop first.
+37. Rental status upkeep and revenue, cost and profit reports are in scope after release 3. Both need answers from the workshop first. *Reports ruled by the founder 2026-12-08 (issue 34):* revenue is both what Contract Holders are charged and what the Cooperative pays, side by side, split by Payer; cost is parts at the Parts List price only, with no purchase cost and no labour cost, and the report says so; the Manager and the Clerk read it. Which reports the workshop wants (per day, per month, per car) is still to confirm at the next visit; the first one is a date range with a row per day.
 38. Driving-hour alerts and stock counting are parked in [LATER.md](../LATER.md).
 
 **What comes over from AutomotiveOA**

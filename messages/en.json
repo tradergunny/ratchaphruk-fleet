@@ -43,7 +43,8 @@
     "overview": "Overview",
     "requisitions": "Requisitions",
     "office": "Office",
-    "stock": "Stock"
+    "stock": "Stock",
+    "reports": "Reports"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -638,6 +639,38 @@
     "allBranches": "All Branches",
     "download": "Download Excel",
     "invalidRange": "Those dates do not work: the first may not be after the last, and at most {days} days."
+  },
+  "reports": {
+    "title": "Revenue report",
+    "range": "{from} to {to}",
+    "branch": "Branch",
+    "allBranches": "All Branches",
+    "closed": "closed",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "invalidRange": "Choose a start day on or before the end day, at most {days} days apart.",
+    "revenueTitle": "What closed Visits charged",
+    "revenueHint": "{count, plural, =0 {No Visit was closed in these days.} one {# Visit closed in these days, by the day it closed.} other {# Visits closed in these days, by the day each closed.}}",
+    "withoutRepair": "{count} closed without a repair.",
+    "contractHolder": "Charged to Contract Holders",
+    "cooperative": "Paid by the Cooperative",
+    "contractHolderShort": "Contract Holders",
+    "cooperativeShort": "Cooperative",
+    "work": "Work",
+    "parts": "Parts",
+    "revenueTotal": "Both together",
+    "notPayments": "This is what the Repair Bills charged, not money received. Payments and instalments stay in the cooperative's own program.",
+    "costTitle": "Repair cost and what is left",
+    "costHint": "Cost is the parts on these Repair Bills at their Parts List price, whoever pays for them. No purchase cost and no labour cost is counted: neither is recorded.",
+    "partsCost": "Parts cost",
+    "left": "Left after parts",
+    "unpriced": "{count, plural, one {# part} other {# parts}} not on the Parts List had no price and count on neither side.",
+    "provisional": "Provisional until the workshop confirms which reports it wants. Parts are charged at the same price they are costed at, so what is left equals the work prices.",
+    "byDay": "Day by day",
+    "day": "Day",
+    "visits": "Visits",
+    "noVisits": "No Visit was closed in these days."
   },
   "closing": {
     "title": "Prices and payers",

@@ -41,7 +41,7 @@ The person in a Branch's parts room. The Storekeeper sees the Parts Requisitions
 The person who makes **Appointments** and writes down the problem the driver reports. Sales does nothing else in the system and never sees prices (ruled 2026-11-20).
 
 ### Manager
-The garage's owner and management. The Manager sees everything the Clerk sees, plus the daily overview and the reports, settles Contract Mismatches and sees every changed price (ruled 2026-11-20). "Owner" is not used for this person, because the workshop also says it for whoever a car belongs to, which is the **Cooperative**.
+The garage's owner and management. The Manager sees everything the Clerk sees, plus the daily overview, settles Contract Mismatches and sees every changed price (ruled 2026-11-20). The revenue report is read by the Manager across every Branch and by the Clerk for their own Branch (ruled 2026-12-08). "Owner" is not used for this person, because the workshop also says it for whoever a car belongs to, which is the **Cooperative**.
 
 ### Parts Requisition
 A Mechanic's request for parts (ใบเบิกอะไหล่), made at one Branch. It is normally for one piece of work on a car's open Visit, so the Clerk must have opened the Visit before parts can be requested for that car. Each part is its own row, so what was used each day can be reported without retyping (ruled 2026-11-20, replacing the 2026-11-08 ruling that parts are a note on the work). It records what was handed out, not what is left on the shelf.
