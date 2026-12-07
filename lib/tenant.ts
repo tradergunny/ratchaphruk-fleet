@@ -60,6 +60,7 @@ const TENANT_OWNED = [
   "RepairGroup",
   "RepairType",
   "WorkItem",
+  "Part",
 ] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */

@@ -44,6 +44,10 @@ export const PERMISSIONS = {
    * Mechanic only changes the work they added themselves (lib/work.ts).
    */
   "work.record": ["MANAGER", "CLERK", "MECHANIC"],
+  /** The Parts List with its prices (issue 16). */
+  "parts.view": ["MANAGER", "CLERK"],
+  /** Add a part, or change its name or price. */
+  "parts.manage": ["MANAGER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

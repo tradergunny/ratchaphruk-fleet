@@ -52,6 +52,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
   const inThem = { where: { workshopId: { in: workshopIds } } };
+  await prismaUnscoped.part.deleteMany(inThem);
   await prismaUnscoped.workItem.deleteMany(inThem);
   await prismaUnscoped.repairType.deleteMany(inThem);
   await prismaUnscoped.repairGroup.deleteMany(inThem);
@@ -677,5 +678,28 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
         data: { workshopId: workshopA.id, branchId: made.A.branch, visitId: made.B.visit, carId: made.A.car, chargedName: "x" },
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("issue 16 model is scoped (Part) and pinned to its Workshop", () => {
+  const parts = {} as Record<"A" | "B", string>;
+
+  beforeAll(async () => {
+    for (const [key, workshopId] of [
+      ["A", workshopA.id],
+      ["B", workshopB.id],
+    ] as const) {
+      // The SAME name in both Workshops on purpose: each list is its own.
+      parts[key] = (await prismaUnscoped.part.create({ data: { workshopId, name: "ผ้าเบรกหน้า", priceSatang: 90_000 } })).id;
+    }
+  });
+
+  it("each Workshop sees and changes only its own Parts List", async () => {
+    const db = forWorkshop(workshopA.id);
+    expect((await db.part.findMany({})).map((p) => p.id)).toEqual([parts.A]);
+    expect(await db.part.findUnique({ where: { id: parts.B } })).toBeNull();
+    await expect(db.part.update({ where: { id: parts.B }, data: { priceSatang: 1 } })).rejects.toThrow(TenantGuardError);
+    expect(await db.part.updateMany({ where: { id: parts.B }, data: { priceSatang: 1 } })).toEqual({ count: 0 });
+    expect((await prismaUnscoped.part.findUniqueOrThrow({ where: { id: parts.B } })).priceSatang).toBe(90_000);
   });
 });

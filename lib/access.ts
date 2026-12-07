@@ -116,6 +116,15 @@ export const POLICY = {
     read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
     write: ["MANAGER", "CLERK", "MECHANIC"],
   },
+  // Issue 16. One Parts List for the Workshop. The Mechanic picks from it
+  // and the Storekeeper hands parts over from it (issues 17 and 18), so they
+  // read it, but rule 3 removes its price for them; Sales has no use for it.
+  // Only a Manager changes it.
+  Part: {
+    scope: "workshop",
+    read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+    write: MANAGER_ONLY,
+  },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>
