@@ -196,6 +196,9 @@ export type UseResult =
   | { ok: true; plate: string }
   | { ok: false; reason: Exclude<LinkState, "ready"> | "lineTaken" };
 
+/** Rolls a redemption back when its link was used by another request meanwhile. */
+class UsedMeanwhile extends Error {}
+
 /**
  * The LINE webhook received a link's secret from `lineUserId`: link that LINE
  * user to the car, once. Refused when the link is unknown, used or expired,
@@ -233,10 +236,12 @@ export async function redeemLineLink(token: string, lineUserId: string, now = ne
         where: { id: link.id, usedAt: null, expiresAt: { gt: now } },
         data: { usedAt: now, lineUserId },
       });
-      if (count !== 1) return { ok: false, reason: "used" } as const;
+      // Used meanwhile: throw, so the unlinking above rolls back with it.
+      if (count !== 1) throw new UsedMeanwhile();
       return { ok: true as const, plate: link.car.plate };
     });
   } catch (error) {
+    if (error instanceof UsedMeanwhile) return { ok: false, reason: "used" };
     // The database's own rules, for requests that overlapped: this LINE
     // account was linked as someone else meanwhile (the line_links_one_account
     // trigger), or the same secret was used meanwhile.

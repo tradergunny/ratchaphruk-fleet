@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccessError, forStaff } from "@/lib/access";
 import {
   addRegularDriver,
@@ -289,6 +289,27 @@ describe("rule: a link works once and expires", () => {
     expect(await redeemLineLink(token, lineUserId)).toEqual({ ok: false, reason: "used" });
     expect(await redeemLineLink(token, newLineUser())).toEqual({ ok: false, reason: "used" });
     expect(await lineLinkState(token)).toEqual({ state: "used" });
+  });
+
+  it("a delayed second use changes nothing, not even the person's newer link", async () => {
+    // A request read link A as unused; meanwhile A was used and then
+    // replaced by B. When the delayed request goes on, it must not unlink B.
+    const { carId, holderId } = await car();
+    const a = await linked(carId, holderId);
+    const stale = await prismaUnscoped.lineLink.findUnique({
+      where: { tokenHash: hashLinkToken(a.token) },
+      select: { id: true, workshopId: true, carId: true, driverId: true, expiresAt: true, usedAt: true, car: { select: { plate: true } } },
+    });
+    const b = await linked(carId, holderId, a.lineUserId);
+    const spy = vi.spyOn(prismaUnscoped.lineLink, "findUnique").mockResolvedValueOnce({ ...stale!, usedAt: null } as never);
+    try {
+      expect(await redeemLineLink(a.token, a.lineUserId)).toEqual({ ok: false, reason: "used" });
+    } finally {
+      spy.mockRestore();
+    }
+    const standing = await prismaUnscoped.lineLink.findUnique({ where: { tokenHash: hashLinkToken(b.token) } });
+    expect(standing).toMatchObject({ unlinkedAt: null, lineUserId: a.lineUserId });
+    expect(await carsForLineUser(f.workshopId, a.lineUserId)).toHaveLength(1);
   });
 
   it("a link not used in time is refused", async () => {
