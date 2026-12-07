@@ -198,6 +198,20 @@ describe("rule: the person opens it once in LINE and is linked from then on", ()
     expect((await redeemLineLink(again, lineUserId)).ok).toBe(true);
     expect((await carsForLineUser(f.workshopId, lineUserId)).map((c) => c.carId).sort()).toEqual([carId, other.carId].sort());
   });
+
+  it("the database holds it too, for requests that overlap past the check", async () => {
+    // What a second, overlapping request would write once the first has
+    // committed: under the trigger's lock it waits, then sees that link.
+    const { carId, holderId, regularId } = await car();
+    const { lineUserId } = await linked(carId, holderId);
+    const token = await link(f.clerkA, carId, regularId);
+    await expect(
+      prismaUnscoped.lineLink.update({
+        where: { tokenHash: hashLinkToken(token) },
+        data: { usedAt: new Date(), lineUserId },
+      }),
+    ).rejects.toThrow(/another person/);
+  });
 });
 
 describe("rule: only the car's Contract Holder and its named regular Drivers can be linked", () => {

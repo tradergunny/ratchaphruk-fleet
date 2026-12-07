@@ -237,8 +237,15 @@ export async function redeemLineLink(token: string, lineUserId: string, now = ne
       return { ok: true as const, plate: link.car.plate };
     });
   } catch (error) {
-    // Another use of the same secret, or the database's own one-time rule.
-    if (isUniqueViolation(error) || isCheckViolation(error)) return { ok: false, reason: "used" };
+    // The database's own rules, for requests that overlapped: this LINE
+    // account was linked as someone else meanwhile (the line_links_one_account
+    // trigger), or the same secret was used meanwhile.
+    if (isUniqueViolation(error) || isCheckViolation(error)) {
+      const other = await db.lineLink.count({
+        where: { lineUserId, ...STANDING, driverId: { not: link.driverId } },
+      });
+      return { ok: false, reason: other > 0 ? "lineTaken" : "used" };
+    }
     throw error;
   }
 }
