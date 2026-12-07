@@ -39,7 +39,8 @@
     "appointments": "Appointments",
     "tablet": "Tablet",
     "settings": "Settings",
-    "parts": "Parts"
+    "parts": "Parts",
+    "overview": "Overview"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -407,5 +408,38 @@
     "signatureOf": "Signature of {name}",
     "frozen": "Saved when signed. This document never changes. No need to print it.",
     "open": "Open PDF"
+  },
+  "overview": {
+    "title": "Daily overview",
+    "branch": "Branch",
+    "day": "Day",
+    "show": "Show",
+    "closed": "closed",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "noBranches": "No branches yet",
+    "carsIn": "Cars in",
+    "carsDone": "Cars finished",
+    "partsCost": "Parts cost",
+    "waiting": "Requisitions open",
+    "unpricedNote": "Not counting {count} without a price",
+    "partsTitle": "Parts handed out and signed for",
+    "partsHint": "Only quantities the mechanic signed for that day, at Parts List prices.",
+    "noParts": "No parts signed for this day.",
+    "noPrice": "No price",
+    "total": "Total",
+    "byCar": "By car",
+    "byMechanic": "By mechanic",
+    "pieces": "{count} pcs",
+    "plusUnpriced": "+ {count} without a price",
+    "workshopUse": "For the workshop",
+    "carsInTitle": "Cars that came in",
+    "noCarsIn": "No cars came in.",
+    "carsDoneTitle": "Cars finished",
+    "noCarsDone": "None yet: closing a visit comes with the next release.",
+    "waitingTitle": "Still waiting for handover or signature",
+    "waitingHint": "Every requisition still open now, sent on or before this day.",
+    "noWaiting": "Nothing waiting."
   }
 }

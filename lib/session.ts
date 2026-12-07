@@ -28,7 +28,7 @@ export const requireSession = cache(async () => {
 
 export type AppSession = Awaited<ReturnType<typeof requireSession>>;
 
-const actorOf = (session: AppSession): Actor => ({
+export const actorOf = (session: AppSession): Actor => ({
   workshopId: session.workshopId,
   branchId: session.branchId,
   role: session.role,

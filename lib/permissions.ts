@@ -59,6 +59,8 @@ export const PERMISSIONS = {
   "requisition.view": ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
   /** Open the frozen PDF of a signed Parts Requisition (issue 19, decision 27). */
   "requisition.pdf": ["MANAGER", "CLERK", "STOREKEEPER"],
+  /** The Daily Overview: one day at one Branch, with the cost of parts used (issue 20). */
+  "overview.view": ["MANAGER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

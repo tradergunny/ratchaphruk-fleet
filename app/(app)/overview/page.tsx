@@ -1,0 +1,261 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Form from "next/form";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PlateChip } from "@/components/blocks/plate-chip";
+import { isLocale } from "@/i18n/config";
+import { formatDate, formatTime, formatWeekday, parseDateInput, todayInput } from "@/lib/dates";
+import { formatBaht } from "@/lib/money";
+import { dailyOverview, overviewBranches, type PartGroup } from "@/lib/overview";
+import { actorOf, tenantContext } from "@/lib/session";
+import { INPUT_CLASS } from "@/lib/ui";
+import { formatVisitNumber } from "@/lib/visit-number";
+import { RequisitionCard } from "../requisitions/requisition-card";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const shift = (day: string, days: number) =>
+  new Date(parseDateInput(day)!.getTime() + days * DAY_MS).toISOString().slice(0, 10);
+
+// The Manager's Daily Overview (issue 20): one day at one Branch, read on a
+// phone instead of the Excel file staff type by hand. Only parts signed for
+// are counted, at their Parts List price.
+export default async function OverviewPage({ searchParams }: PageProps<"/overview">) {
+  const { session } = await tenantContext("overview.view");
+  const params = await searchParams;
+  const actor = actorOf(session);
+  const [t, rawLocale] = await Promise.all([getTranslations("overview"), getLocale()]);
+  const locale = isLocale(rawLocale) ? rawLocale : "th";
+
+  const branches = await overviewBranches(actor);
+  const today = todayInput();
+  const asked = typeof params.date === "string" && parseDateInput(params.date) ? params.date : today;
+  const day = asked > today ? today : asked;
+  const branch = branches.find((b) => b.id === params.branch) ?? branches.find((b) => b.active) ?? branches[0];
+  if (!branch) {
+    return <p className="px-2 text-muted-foreground">{t("noBranches")}</p>;
+  }
+  const overview = (await dailyOverview(actor, branch.id, day))!;
+  const dayDate = parseDateInput(day)!;
+  const link = (date: string) => `/overview?branch=${branch.id}&date=${date}`;
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
+      <div className="px-2">
+        <h1 className="text-[28px] font-medium tracking-[-0.02em]">{t("title")}</h1>
+        <p className="text-muted-foreground">
+          {formatWeekday(dayDate, locale)} · {formatDate(dayDate, locale)} · {branch.name}
+        </p>
+      </div>
+
+      <section className="flex flex-col gap-3 rounded-card bg-card p-3 shadow-card">
+        <Form action="/overview" className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            {t("branch")}
+            <select name="branch" defaultValue={branch.id} className={`${INPUT_CLASS} h-12 text-base text-foreground`}>
+              {branches.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                  {option.active ? "" : ` (${t("closed")})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm text-muted-foreground">
+            {t("day")}
+            <input
+              type="date"
+              name="date"
+              defaultValue={day}
+              max={today}
+              className={`${INPUT_CLASS} h-12 text-base text-foreground`}
+            />
+          </label>
+          <button type="submit" className="h-12 rounded-[12px] fill-primary px-5 font-medium hover:brightness-105">
+            {t("show")}
+          </button>
+        </Form>
+        <div className="flex items-center gap-2">
+          <Link
+            href={link(shift(day, -1))}
+            className="flex h-11 items-center gap-1 rounded-full bg-muted px-4 font-medium hover:bg-border"
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+            {t("previousDay")}
+          </Link>
+          {day < today && (
+            <>
+              <Link
+                href={link(shift(day, 1))}
+                className="flex h-11 items-center gap-1 rounded-full bg-muted px-4 font-medium hover:bg-border"
+              >
+                {t("nextDay")}
+                <ChevronRight className="size-5" aria-hidden />
+              </Link>
+              <Link href={link(today)} className="ml-auto font-medium text-primary hover:underline">
+                {t("today")}
+              </Link>
+            </>
+          )}
+        </div>
+      </section>
+
+      <dl className="grid grid-cols-2 gap-3">
+        <Tile label={t("carsIn")} value={String(overview.carsIn.length)} />
+        <Tile label={t("carsDone")} value={String(overview.carsDone.length)} />
+        <Tile
+          label={t("partsCost")}
+          value={formatBaht(overview.totalSatang)}
+          note={overview.unpriced ? t("unpricedNote", { count: overview.unpriced }) : undefined}
+        />
+        <Tile label={t("waiting")} value={String(overview.waiting.length)} />
+      </dl>
+
+      <Section title={t("partsTitle")} hint={t("partsHint")}>
+        {overview.parts.length === 0 ? (
+          <Empty>{t("noParts")}</Empty>
+        ) : (
+          <>
+            <ul className="divide-y">
+              {overview.parts.map((row, index) => (
+                <li key={`${row.requisitionId}-${index}`} className="flex flex-col gap-1 py-3">
+                  <div className="flex items-baseline gap-3">
+                    <span className="min-w-0 flex-1 font-medium">
+                      {row.partName} <span className="tabular-nums">× {row.quantity}</span>
+                    </span>
+                    <span className="tabular-nums">
+                      {row.totalSatang == null ? t("noPrice") : formatBaht(row.totalSatang)}
+                    </span>
+                  </div>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                    {row.plate ? <PlateChip plate={row.plate} /> : <span>{t("workshopUse")}</span>}
+                    {row.visitNumber != null && <span className="tabular-nums">{formatVisitNumber(row.visitNumber)}</span>}
+                    {row.workTitle && <span>{row.workTitle}</span>}
+                    <span>· {row.mechanicName}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <Total label={t("total")} satang={overview.totalSatang} />
+          </>
+        )}
+      </Section>
+
+      {overview.parts.length > 0 && (
+        <>
+          <Section title={t("byCar")}>
+            <GroupList groups={overview.byCar} plates workshopLabel={t("workshopUse")} t={t} />
+          </Section>
+          <Section title={t("byMechanic")}>
+            <GroupList groups={overview.byMechanic} workshopLabel="" t={t} />
+          </Section>
+        </>
+      )}
+
+      <Section title={t("carsInTitle")}>
+        {overview.carsIn.length === 0 ? (
+          <Empty>{t("noCarsIn")}</Empty>
+        ) : (
+          <ul className="divide-y">
+            {overview.carsIn.map((visit) => (
+              <li key={visit.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <PlateChip plate={visit.car.plate} />
+                <span className="text-sm text-muted-foreground tabular-nums">{formatVisitNumber(visit.number)}</span>
+                <span className="min-w-0 flex-1 truncate">{visit.symptom}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{formatTime(visit.openedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={t("carsDoneTitle")}>
+        {overview.carsDone.length === 0 ? (
+          <Empty>{t("noCarsDone")}</Empty>
+        ) : (
+          <ul className="divide-y">
+            {overview.carsDone.map((visit) => (
+              <li key={visit.id} className="flex items-center gap-3 py-3">
+                <PlateChip plate={visit.car.plate} />
+                <span className="text-sm text-muted-foreground tabular-nums">{formatVisitNumber(visit.number)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={t("waitingTitle")} hint={t("waitingHint")}>
+        {overview.waiting.length === 0 ? (
+          <Empty>{t("noWaiting")}</Empty>
+        ) : (
+          <div className="flex flex-col gap-3 pt-2">
+            {overview.waiting.map((requisition) => (
+              <RequisitionCard key={requisition.id} requisition={requisition} showWho />
+            ))}
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-card bg-card px-4 py-3 shadow-card">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      {note && <dd className="text-xs text-muted-foreground">{note}</dd>}
+    </div>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-card bg-card px-5 py-4 shadow-card">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-3 text-muted-foreground">{children}</p>;
+}
+
+function Total({ label, satang }: { label: string; satang: number }) {
+  return (
+    <p className="flex items-baseline justify-between border-t pt-3 font-semibold">
+      <span>{label}</span>
+      <span className="tabular-nums">{formatBaht(satang)}</span>
+    </p>
+  );
+}
+
+function GroupList({
+  groups,
+  plates = false,
+  workshopLabel,
+  t,
+}: {
+  groups: PartGroup[];
+  plates?: boolean;
+  workshopLabel: string;
+  t: Awaited<ReturnType<typeof getTranslations<"overview">>>;
+}) {
+  return (
+    <ul className="divide-y">
+      {groups.map((group) => (
+        <li key={group.key} className="flex items-center gap-3 py-3">
+          <span className="min-w-0 flex-1">
+            {plates && group.label ? <PlateChip plate={group.label} /> : (group.label || workshopLabel)}
+          </span>
+          <span className="text-sm text-muted-foreground tabular-nums">{t("pieces", { count: group.quantity })}</span>
+          <span className="w-28 text-right tabular-nums">
+            {formatBaht(group.totalSatang)}
+            {group.unpriced > 0 && <span className="block text-xs text-muted-foreground">{t("plusUnpriced", { count: group.unpriced })}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
