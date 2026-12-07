@@ -583,6 +583,46 @@ describe("a person linked in two Workshops", () => {
   });
 });
 
+describe("long lists of choices come in pages", () => {
+  it("a Workshop with more Branches than LINE shows at once: every Branch can be reached with ถัดไป", async () => {
+    const g = await createFixture(`${run}-p`);
+    try {
+      for (let i = 1; i <= 13; i++) {
+        await prismaUnscoped.branch.create({ data: { workshopId: g.workshopId, name: `สาขา ${String(i).padStart(2, "0")}` } });
+      }
+      const coop = await createCooperative(forStaff(g.actor(g.manager)), g.workshopId, `${run}-p สหกรณ์`);
+      if (!coop.ok) throw new Error(coop.error);
+      const db = forStaff(g.actor(g.clerkA));
+      const made = await createCar(db, g.workshopId, { plate: `5ฮร${1000 + ++plates}`, cooperativeId: coop.id });
+      if (!made.ok) throw new Error(made.error);
+      const holder = await changeContractHolder(db, g.workshopId, made.id, { name: "ผู้ถือ หลายสาขา" }, new Date("2026-01-01"));
+      if (!holder.ok) throw new Error(holder.error);
+      const holderId = (await getCar(db, made.id))!.contract!.driver.id;
+      const link = await createLineLink({ ...g.actor(g.clerkA), staffId: g.clerkA.id, name: g.clerkA.name }, made.id, holderId);
+      if (!link.ok) throw new Error(link.error);
+      const userId = newLineUser();
+      expect((await redeemLineLink(link.token, userId)).ok).toBe(true);
+
+      const reached = new Set<string>();
+      let data = `a=ask&c=${made.id}`;
+      for (let page = 0; page < 2; page++) {
+        const buttons = quickReplies((await askFromLine(userId, data, NOW))[0]);
+        expect(buttons.length).toBeLessThanOrEqual(13);
+        const next = buttons.find((b) => b.label === words.askMore)!;
+        expect(next).toBeDefined();
+        for (const b of buttons) if (b !== next) reached.add(new URLSearchParams(b.data).get("b")!);
+        data = next.data;
+      }
+      expect(reached.size).toBe(15);
+      // The last page leads back to the first.
+      expect(data).toBe(`a=ask&c=${made.id}&p=0`);
+    } finally {
+      await prismaUnscoped.appointmentRequest.deleteMany({ where: { workshopId: g.workshopId } });
+      await g.cleanup();
+    }
+  });
+});
+
 describe("the database holds the one-time rules overlapping requests could break", () => {
   it("the same message delivered twice sends one request", async () => {
     const c = await car();

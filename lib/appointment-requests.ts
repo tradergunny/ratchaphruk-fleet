@@ -122,13 +122,32 @@ async function blockedFor(db: TenantDb, carId: string, plate: string): Promise<L
   return null;
 }
 
-const quick = (prompt: string, buttons: { label: string; data: string; displayText: string }[]) =>
-  text(prompt, {
-    items: buttons.slice(0, QUICK_REPLIES).map((button) => ({
+type Button = { label: string; data: string; displayText: string };
+
+/**
+ * A prompt with its choices as quick replies. LINE shows at most 13, so a
+ * longer list comes in pages: 12 choices and "ถัดไป", whose data is
+ * `more(page + 1)`.
+ */
+function quick(prompt: string, buttons: Button[], page = 0, more?: (page: number) => string) {
+  let shown = buttons.slice(0, QUICK_REPLIES);
+  if (more && buttons.length > QUICK_REPLIES) {
+    const size = QUICK_REPLIES - 1;
+    const pages = Math.ceil(buttons.length / size);
+    const at = Math.min(Math.max(page, 0), pages - 1);
+    shown = buttons.slice(at * size, at * size + size);
+    const next = lineWords("askMore");
+    shown.push({ label: next, data: more((at + 1) % pages), displayText: next });
+  }
+  return text(prompt, {
+    items: shown.map((button) => ({
       type: "action",
       action: { type: "postback", label: button.label.slice(0, 20), data: button.data, displayText: button.displayText },
     })),
   });
+}
+
+const pageOf = (value: string | null) => Math.max(0, Number(value) || 0);
 
 /** "จ. 8 ธ.ค. เช้า", as the buttons for another day say it. */
 const slotLabel = (slot: Slot) =>
@@ -155,6 +174,8 @@ export async function askFromLine(lineUserId: string, data: string, now = new Da
         quick(
           lineWords("askCar"),
           cars.map((one) => ({ label: plateText(one.plate), data: `a=ask&c=${one.carId}`, displayText: plateText(one.plate) })),
+          pageOf(params.get("p")),
+          (page) => `a=ask&p=${page}`,
         ),
       ];
     }
@@ -182,6 +203,8 @@ export async function askFromLine(lineUserId: string, data: string, now = new Da
         quick(
           lineWords("askBranch", { plate }),
           branches.map((one) => ({ label: one.name, data: `a=ask&c=${car.carId}&b=${one.id}`, displayText: one.name })),
+          pageOf(params.get("p")),
+          (page) => `a=ask&c=${car.carId}&p=${page}`,
         ),
       ];
     }
