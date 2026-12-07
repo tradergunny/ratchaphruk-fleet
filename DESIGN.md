@@ -1,0 +1,304 @@
+---
+name: สมุดซ่อม (fleet repair record)
+description: A calm, light fleet dashboard for a Thai taxi workshop, where the car is the centre of every screen.
+colors:
+  ground: "#e9e9ea"
+  ground-deep: "#c9c9cb"
+  card: "#ffffff"
+  soft: "#f4f4f5"
+  soft-pressed: "#ececee"
+  ink: "#111113"
+  ink-muted: "#5c5d63"
+  ink-faint: "#77787e"
+  line: "#e6e6e8"
+  blue: "#0a6fe6"
+  blue-hi: "#1a86f4"
+  blue-lo: "#0559c6"
+  blue-soft: "#e9f2fe"
+  ok: "#16a34a"
+  warn: "#ad4a08"
+  warn-dot: "#c4560c"
+  warn-soft: "#fdf2e8"
+  bad: "#b42318"
+  plate-yellow: "#fcd535"
+  plate-ink: "#1b1700"
+typography:
+  display:
+    fontFamily: "Geist, IBM Plex Sans Thai, Leelawadee UI, Noto Sans Thai, system-ui, sans-serif"
+    fontSize: "32px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.022em"
+  figure:
+    fontFamily: "Geist, IBM Plex Sans Thai, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "Geist, IBM Plex Sans Thai, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: "Geist, IBM Plex Sans Thai, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Geist, IBM Plex Sans Thai, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.45
+rounded:
+  plate: "7px"
+  field: "12px"
+  inner: "14px"
+  row: "18px"
+  card: "22px"
+  pill: "999px"
+spacing:
+  row-gap: "10px"
+  column-gap: "16px"
+  shell-gap: "18px"
+  card-pad: "20px"
+  main-pad: "24px 28px"
+components:
+  card:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+  nav:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.pill}"
+    padding: "6px"
+  nav-item:
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.pill}"
+    padding: "8px 18px"
+  nav-item-active:
+    backgroundColor: "{colors.blue}"
+    textColor: "{colors.card}"
+  button-primary:
+    backgroundColor: "{colors.blue}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.inner}"
+    height: "46px"
+    padding: "0 22px"
+  button-secondary:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.inner}"
+    height: "46px"
+    padding: "0 22px"
+  input:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "9px 12px"
+  plate-box:
+    backgroundColor: "{colors.soft}"
+    rounded: "16px"
+    height: "62px"
+  car-row:
+    backgroundColor: "{colors.soft}"
+    rounded: "{rounded.row}"
+    padding: "11px 14px"
+  plate-chip:
+    backgroundColor: "{colors.plate-yellow}"
+    textColor: "{colors.plate-ink}"
+    rounded: "{rounded.plate}"
+    padding: "1px 8px"
+  chip:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+  chip-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+---
+
+# Design System: สมุดซ่อม
+
+> **Draft, 2026-12-08.** Taken from the clickable mockup the founder pinned on 2026-11-08 ([docs/design/fleet-mockup](docs/design/fleet-mockup), source of every value: `mockup.src.html`) and from `app/globals.css`, which already carries its colours, fonts, card radius and shadow. Waiting for the founder's approval. The name and the three lines marked *to confirm* are proposals.
+
+## Overview
+
+**Creative North Star: "The Workshop's Whiteboard"** *(to confirm)*
+
+One board the whole counter reads at a glance: who is booked today, which cars are in the workshop, and one large box to type the next plate into. Everything sits as white cards on a quiet grey wall. Blue marks the one thing to do next, and the yellow plate marks the car. Nothing else competes for attention.
+
+The look is the founder's pinned reference (PRODUCT.md, Brand Commitments): a clean fleet dashboard with a light grey ground, white rounded cards, a pill-shaped nav, one blue accent and a large car on white. It is minimal and must not look generic. The retired looks stay retired: the old amber accent, the dark-only theme and the ClaimTrack skin.
+
+The mockup is the reference for layout as well as colour. A new screen starts from the mockup screen nearest to it, and only departs from it for a reason written in the pull request.
+
+**Key Characteristics:**
+- Light only. There is no dark theme.
+- White cards on a grey ground, three columns on a desktop counter.
+- One blue accent, used for the next action and the current selection.
+- The car leads: the yellow plate chip names it, and the plate box is always the way in.
+- Thai first. Numbers, money and dates line up in tabular figures.
+- Dense enough for 30 to 40 cars a day, with nothing decorative.
+
+## Colors
+
+Greys carry the structure, one blue carries intent, and yellow belongs to the plate alone.
+
+### Primary
+- **Counter Blue** (`#0a6fe6`, with `#1a86f4` above and `#0559c6` below): the filled primary button and the active nav pill, as a top-to-bottom gradient from the lighter to the darker. Also the focus ring, the selected car's outline, "today" in a chart, and filled progress segments.
+- **Blue Wash** (`#e9f2fe`): the halo around a selected car row and the small "Cooperative pays" tag, with `#0559c6` text.
+
+### Neutral
+- **Workshop Grey** (`#e9e9ea`, deepening to `#c9c9cb` at the bottom edge): the ground behind everything, as a fixed gradient that stays flat for the top 62%.
+- **Card White** (`#ffffff`): every card, the nav pill, the user chip, and a focused field.
+- **Soft Grey** (`#f4f4f5`, `#ececee` on hover): rows inside a card, resting fields, secondary buttons, unselected chips, empty chart bars.
+- **Ink** (`#111113`): text, and the fill of a selected chip or selected Payer.
+- **Muted Ink** (`#5c5d63`): secondary text and inactive nav items.
+- **Faint Ink** (`#77787e`): placeholders and field icons.
+- **Hairline** (`#e6e6e8`): dividers between rows inside a card. Never a card's outline.
+
+### Status
+- **OK Green** (`#16a34a`): the dot on a confirmed Appointment.
+- **Warning Rust** (`#ad4a08` text, `#c4560c` dot, `#fdf2e8` wash): a repeat-repair warning, a waiting answer, a note the Clerk should read.
+- **Refusal Red** (`#b42318`): a field error or a refused action.
+
+### Plate
+- **Taxi Yellow** (`#fcd535`) with **Plate Ink** (`#1b1700`): the plate chip, and nothing else.
+
+### Named Rules
+**The One Blue Rule.** Blue means "do this next" or "this is selected". It is never decoration, never a heading colour, and never a status.
+
+**The Plate Yellow Rule.** Yellow appears only on a plate chip. A warning is rust, not yellow.
+
+**The Status Is Not Accent Rule.** Green, rust and red say what state something is in. They are not used to brighten a screen.
+
+## Typography
+
+**Latin and digits:** Geist. **Thai:** IBM Plex Sans Thai (400, 500, 600). Both are self-hosted (`app/fonts.ts`) and chained in one stack, so the browser picks per glyph. Fallbacks: Leelawadee UI, Noto Sans Thai, system-ui.
+
+**Character:** plain and even, like a well-kept logbook. Weight does the work that colour and size do elsewhere: 400 for reading, 500 for a name or a label that matters, 600 for a title or a figure.
+
+### Hierarchy
+- **Display** (600, 32px, 1.2, -0.022em): a page's one heading, such as the car's plate and model on its page.
+- **Figure** (600, 28px to 30px, 1.2, -0.02em): a count or an amount that a card exists to show, such as "215" cars or a bill's total.
+- **Title** (600, 18px, 1.3): a card's or a column section's heading. A count beside it is 14px, 400, muted.
+- **Body** (400, 15px, 1.5): everything read in a sentence.
+- **Emphasis** (500, 15px): a card's small heading, a person's name, a work title.
+- **Label** (400, 13px to 13.5px, 1.45, muted): the line under a row, a chip, a hint.
+- **Plate** (600, 17px, +0.03em for the digits; 500, 12px for the letters): the digits lead because they are what the Clerk types. The large plate on a car's page is 34px digits with 20px letters.
+
+### Named Rules
+**The Tabular Rule.** Every number is set in tabular figures, so prices, counts and dates line up down a column.
+
+**The Three Weights Rule.** Only 400, 500 and 600. No bold above 600, no italics, no uppercase labels, no wide letter spacing on Thai text.
+
+## Layout
+
+The signed-in shell fills the window: 16px above, 24px at the sides, 20px below, with 18px between the top bar and the content.
+
+**Top bar.** Three columns: the round logo (44px) and the name on the left; the pill nav centred; the signed-in person's chip on the right, with their name and role.
+
+**The counter (the mockup's first screen) has three columns with 16px between them:**
+
+| Column | Width | Holds |
+| --- | --- | --- |
+| Left rail | 340px | Cooperative filter chips, today's Appointments, then the cars in the workshop. One card, scrolling on its own. |
+| Main | the rest | The plate box at the top. Below it, the taxi and "รถคันไหนเข้ามา" when no car is chosen, or the chosen car's Visit. |
+| Right rail | 320px | Small cards, 12px apart: cars in over the last 7 days, closed today, the latest bills. |
+
+Each column scrolls on its own, so the plate box never leaves the screen.
+
+**Reference screens.** A new screen starts from the mockup screen nearest to it:
+
+| Mockup screen | For |
+| --- | --- |
+| Counter (`#/counter`) | The counter's home, an open Visit, closing a Visit |
+| Appointments (`#/appts`) | The calendar and the oil-change due list |
+| Cars (`#/cars`), a car's page | The car's history, repeat warnings, cost split by Payer |
+| Bills (`#/bills`), a bill | The Repair Bill on screen and on A4 |
+| Sign-in | The sign-in page |
+
+**Screens the mockup does not show** (Daily Overview, reports, office lists, Parts List, stock, requisitions, Tablet setup, settings) keep the same shell and cards. A reading screen is one centred column no wider than 768px, with 18px between cards.
+
+**Rhythm.** 10px between rows in a list, 12px between cards in a rail, 14px between sections inside a card, 16px between columns, 18px between the shell's blocks. Card padding is 20px; the main card is 24px by 28px.
+
+**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the three columns stack: plate box first, then the left rail's lists, then the right rail's cards. The nav pill scrolls sideways instead of wrapping. Touch targets on a Tablet are at least 44px high.
+
+## Elevation & Depth
+
+Almost flat. Depth comes from white on grey, with one soft shadow that lifts a card off the ground. Inside a card nothing has a shadow: rows are separated by Soft Grey fills or a hairline.
+
+### Shadow Vocabulary
+- **Card** (`0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18)`): every card, the nav pill, the user chip, the logo.
+- **Primary fill** (`inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6)`): the filled blue button and the active nav pill.
+- **Floating** (`0 18px 50px -14px rgba(17,17,19,.32), 0 0 0 1px #e6e6e8`): only what floats above a card, such as the plate box's suggestions.
+
+### Named Rules
+**The One Lift Rule.** A card is lifted once, off the ground. A card inside a card is a Soft Grey row, never a second shadow.
+
+## Shapes
+
+Everything is rounded, and the radius grows with the size of the thing: 7px for a plate, 12px for a field, 14px for a button or an inner panel, 16px for the plate box, 18px for a car row, 22px for a card, and a full pill for the nav, chips, status dots and the user chip.
+
+Cards have no border. A border appears only to say something: 2px blue on a focused field or the selected car, 2px red on a field with an error, and the plate's own 1.5px dark outline.
+
+## Components
+
+### Navigation
+A white pill with 6px padding and the card shadow. Each item is an icon (18px, 1.75 stroke) and a word, 8px by 18px, weight 500, in Muted Ink. Hover: Soft Grey behind, Ink text. Active: the blue gradient with white text and the primary-fill shadow. The mockup has four items; a role with more scrolls the pill sideways *(to confirm: whether the Manager's nine items should be grouped)*.
+
+### Plate box
+The way in, always at the top of the main column. 62px high, 16px radius, Soft Grey, a search icon in Faint Ink. Typed text is 24px, 600; the placeholder is 18px, 400. Focus turns it white with a 2px blue border. Suggestions float under it as rows of plate chip, car and Contract Holder.
+
+### Plate chip
+A Thai taxi plate as painted: Taxi Yellow, Plate Ink text and a 1.5px Plate Ink outline, 7px radius. Letters small, digits large. It is the car's name everywhere a car is listed.
+
+### Car and Appointment rows
+Soft Grey, 18px radius, 11px by 14px: the plate chip, then the symptom or the work in Ink, then one muted line (the half-day, how long it has waited). A status sits at the right as a white pill with a coloured dot. Hover darkens to `#ececee`. Selected: white, 2px blue border, 3px Blue Wash halo.
+
+### Cards
+White, 22px radius, 20px padding, the card shadow, no border. A heading in Title or Emphasis, then the content. A card that exists for one number shows it as a Figure with a muted unit beside it.
+
+### Buttons
+- **Primary:** 46px high, 14px radius, 0 by 22px, weight 500, white on the blue gradient. Hover brightens by 7%. One per view.
+- **Secondary:** the same shape in Soft Grey with Ink text; hover `#ececee`.
+- **Link:** `#0559c6`, weight 500, 13.5px, underlined on hover. For "see all" and other ways onward.
+
+### Inputs
+Soft Grey with a transparent 2px border, 12px radius, 9px by 12px. The label sits above in 14px Muted Ink. Focus: white with a blue border. Error: white with a red border and a 13px red message under it.
+
+### Chips and the Payer switch
+A chip is a Soft Grey pill, 4px by 12px, 13.5px, Muted Ink. Selected, it is Ink with white text. The Payer switch is the same idea in a white 10px tray: the chosen Payer is Ink on white text, the other is plain.
+
+### Small charts
+Bars with rounded tops (9px) in Soft Grey, with today's bar in blue; segments 28px high for "closed of arrived", filled in blue. No axes, no gridlines, no legend: a day letter under each bar and the number in words above.
+
+### Notes and warnings
+A rust note on its wash (`#fdf2e8`), 12px radius, with a small icon. It warns and never blocks (PRODUCT.md: "Warn the Clerk, never block the Clerk").
+
+### The taxi
+A large side view of a pink-over-white taxi on the white main card, shown when no car is chosen. It is a drawn placeholder until the workshop's own photos replace it.
+
+### The Repair Bill
+Printed on A4 with a 14mm margin, black on white, with the app's chrome hidden. It must not read as a receipt.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** open the mockup screen nearest to the one being built, and match its columns, card order and spacing.
+- **Do** put the plate box first on any counter screen.
+- **Do** name a car by its plate chip, digits leading.
+- **Do** keep one filled blue button per view; everything else is Soft Grey or a link.
+- **Do** take colours, the card radius and the card shadow from the tokens in `app/globals.css` (`bg-card`, `rounded-card`, `shadow-card`, `fill-primary`, `bg-shell`).
+- **Do** keep UI text in `messages/th.json` and `messages/en.json`, money through `formatBaht`, and dates through `lib/dates.ts`.
+- **Do** say in the pull request where a screen departs from the mockup, and why.
+
+### Don't:
+- **Don't** add a dark theme, an amber accent, or anything from the retired ClaimTrack skin.
+- **Don't** use blue for decoration, or yellow for anything but a plate.
+- **Don't** outline a card, or put a shadowed card inside a card.
+- **Don't** add a second accent colour, a gradient background, or a decorative glow.
+- **Don't** use uppercase labels, wide letter spacing, or a weight above 600.
+- **Don't** invent a new layout for a screen the mockup already shows.
+- **Don't** show real names, plates, phone numbers or prices in a design or a screenshot until the workshop signs the data permission (issue 35).
