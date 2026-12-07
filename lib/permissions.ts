@@ -80,6 +80,11 @@ export const PERMISSIONS = {
    * 25). Prices on it only for those who see prices.
    */
   "car.history": ["MANAGER", "CLERK", "MECHANIC"],
+  /**
+   * Add photos to an open Visit, and remove them while it is open (issue 26).
+   * A Mechanic removes only their own (lib/photos.ts).
+   */
+  "photo.add": ["MANAGER", "CLERK", "MECHANIC"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

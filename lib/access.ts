@@ -143,6 +143,13 @@ export const POLICY = {
   // belong to the Visit's Branch and carry prices or what was charged.
   PartCharge: { scope: "branch", read: COUNTER, write: COUNTER },
   VisitReopening: { scope: "branch", read: COUNTER, write: MANAGER_ONLY },
+  // Issue 26. Photos belong to the Visit's Branch. The Mechanic and the
+  // counter add them and see them; nobody else has a use for them.
+  VisitPhoto: {
+    scope: "branch",
+    read: ["MANAGER", "CLERK", "MECHANIC"],
+    write: ["MANAGER", "CLERK", "MECHANIC"],
+  },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

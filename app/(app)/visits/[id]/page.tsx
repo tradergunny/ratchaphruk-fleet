@@ -13,7 +13,9 @@ import { getVisit } from "@/lib/visits";
 import { visitRequisitions } from "@/lib/requisitions";
 import { listRepairTypes, listWork } from "@/lib/work";
 import { RequisitionCard } from "../../requisitions/requisition-card";
+import { listPhotos } from "@/lib/photos";
 import { BillPanel, ReasonForm } from "./bill-panel";
+import { PhotoPanel } from "./photo-panel";
 import { WorkPanel } from "./work-panel";
 
 // One Visit and the work on it (issue 15). The Mechanic records work here on
@@ -47,6 +49,8 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
     }
   }
   const tReq = await getTranslations("req");
+  const tPhotos = await getTranslations("photos");
+  const photos = await listPhotos(db, visit.id);
   // The people behind the car are for the counter (lib/access.ts).
   const counter = can(session.role, "counter.view");
   const closer = can(session.role, "visit.close");
@@ -139,6 +143,29 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
             // A Mechanic changes only their own work; the counter any (lib/work.ts).
             mine: session.role !== "MECHANIC" || row.addedByStaffId === session.staffId,
             requisitions: requisitions.get(row.id) ?? 0,
+          }))}
+        />
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold">{tPhotos("title", { count: photos.length })}</h2>
+          <p className="text-muted-foreground">{closed ? tPhotos("closedNote") : tPhotos("hint")}</p>
+        </div>
+        <PhotoPanel
+          visitId={visit.id}
+          canChange={!closed && can(session.role, "photo.add")}
+          photos={photos.map((photo) => ({
+            id: photo.id,
+            width: photo.width,
+            height: photo.height,
+            caption: tPhotos("caption", {
+              name: photo.addedByName,
+              date: formatDate(photo.createdAt, locale, "short"),
+              time: formatTime(photo.createdAt),
+            }),
+            // A Mechanic removes only their own photos; the counter any (lib/photos.ts).
+            mine: session.role !== "MECHANIC" || photo.addedByStaffId === session.staffId,
           }))}
         />
       </section>

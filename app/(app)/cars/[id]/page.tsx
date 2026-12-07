@@ -180,6 +180,27 @@ async function VisitEntry({ visit, locale }: { visit: HistoryVisit; locale: Date
         </ul>
       )}
 
+      {visit.photos.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label={t("photos", { count: visit.photos.length })}>
+          {visit.photos.map((photo) => (
+            <li key={photo.id}>
+              <a href={`/photos/${photo.id}`} target="_blank" rel="noreferrer">
+                {/* An authenticated image: served by /photos/[id] to this person only. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/photos/${photo.id}`}
+                  alt=""
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                  className="size-24 rounded-[12px] bg-muted object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {(visit.owedSatang != null || visit.inReach) && (
         <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
           {price(visit.owedSatang) && (
