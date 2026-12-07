@@ -67,11 +67,26 @@ BEGIN
   END IF;
   -- Locking the Visit row waits for a closing in progress (closing takes
   -- the same row first, lib/closing.ts), so a photo never slips in after it.
-  SELECT "closed_at" INTO visit_closed FROM "visits"
-    WHERE "workshop_id" = row_workshop AND "id" = row_visit
-    FOR SHARE;
+  -- Adding takes it exclusively, so two additions are counted one after the
+  -- other and the limit below holds.
+  IF TG_OP = 'INSERT' THEN
+    SELECT "closed_at" INTO visit_closed FROM "visits"
+      WHERE "workshop_id" = row_workshop AND "id" = row_visit
+      FOR UPDATE;
+  ELSE
+    SELECT "closed_at" INTO visit_closed FROM "visits"
+      WHERE "workshop_id" = row_workshop AND "id" = row_visit
+      FOR SHARE;
+  END IF;
   IF visit_closed IS NOT NULL THEN
     RAISE EXCEPTION 'a closed Visit''s photos do not change (visit %)', row_visit
+      USING ERRCODE = 'check_violation';
+  END IF;
+  -- MAX_PHOTOS_PER_VISIT in lib/photos.ts: keep the two the same.
+  IF TG_OP = 'INSERT' AND (
+    SELECT count(*) FROM "visit_photos" WHERE "workshop_id" = row_workshop AND "visit_id" = row_visit
+  ) >= 40 THEN
+    RAISE EXCEPTION 'a Visit holds at most 40 photos (visit %)', row_visit
       USING ERRCODE = 'check_violation';
   END IF;
   IF TG_OP = 'DELETE' THEN

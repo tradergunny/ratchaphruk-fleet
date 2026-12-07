@@ -100,6 +100,10 @@ describe("adding photos", () => {
     }));
     await prismaUnscoped.visitPhoto.createMany({ data: rows });
     expect(await addPhoto(as(f.clerkA), visitId, jpeg(10, 10))).toEqual({ ok: false, error: "tooManyPhotos" });
+    // The database holds the limit too, so two uploads at the same moment
+    // cannot both pass the count.
+    await expect(prismaUnscoped.visitPhoto.create({ data: rows[0] })).rejects.toThrow(/at most 40/);
+    expect(await prismaUnscoped.visitPhoto.count({ where: { visitId } })).toBe(MAX_PHOTOS_PER_VISIT);
   });
 });
 

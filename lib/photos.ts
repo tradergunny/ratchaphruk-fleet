@@ -26,7 +26,7 @@ export type PhotoResult<T = unknown> = ({ ok: true } & T) | { ok: false; error: 
 /** Who adds or removes a photo. */
 export type Photographer = Actor & { staffId: string; name: string };
 
-/** Enough for any repair; more means something is wrong. */
+/** Enough for any repair; more means something is wrong. The database holds the same limit. */
 export const MAX_PHOTOS_PER_VISIT = 40;
 const MAX_SIDE_ACCEPTED = 4096;
 
@@ -112,9 +112,10 @@ export async function addPhoto(
     });
     return { ok: true, id: row.id };
   } catch (error) {
-    // Closed between the check and the write: the database said no.
-    if (isCheckViolation(error)) return fail("visitClosed");
-    throw error;
+    // Closed, or full, between the check and the write: the database said no.
+    if (!isCheckViolation(error)) throw error;
+    const now = await openVisitFor(db, visitId);
+    return now.ok ? fail("tooManyPhotos") : now;
   }
 }
 
