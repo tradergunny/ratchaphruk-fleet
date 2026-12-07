@@ -4,7 +4,7 @@ import type { StaffRole } from "../lib/generated/prisma/enums";
 import { normalizePhone, normalizePlate } from "../lib/normalize";
 import { forWorkshop } from "../lib/tenant";
 import { allocateVisitNumber } from "../lib/visit-number";
-import { DRAFT_REPAIR_TYPES } from "./repair-types";
+import { DRAFT_REPAIR_TYPES, DRAFT_SUGGESTED_PRICES_BAHT } from "./repair-types";
 
 // Made-up data only. No real person's name, phone or LINE contact goes in
 // before the workshop signs the data permission (decision 21, issue 35), so
@@ -306,6 +306,14 @@ async function seedRepairTypes(workshopId: string) {
         update: {},
         create: { workshopId, groupId: group.id, name, payer: payer ?? "CONTRACT_HOLDER" },
       });
+      // Made-up suggestions, filled in only where none is set yet.
+      const baht = DRAFT_SUGGESTED_PRICES_BAHT[name];
+      if (baht != null) {
+        await db.repairType.updateMany({
+          where: { name, suggestedPriceSatang: null },
+          data: { suggestedPriceSatang: baht * 100 },
+        });
+      }
     }
   }
   console.log("repair types: drafted list");
@@ -398,7 +406,15 @@ async function seedVisits(workshopId: string) {
           openedAt,
           openedByStaffId: opener.id,
           openedByName: opener.name,
-          closedAt: spec.closedAfterDays == null ? null : new Date(openedAt.getTime() + spec.closedAfterDays * 86_400_000),
+          ...(spec.closedAfterDays == null
+            ? {}
+            : {
+                closedAt: new Date(openedAt.getTime() + spec.closedAfterDays * 86_400_000),
+                closedByStaffId: opener.id,
+                closedByName: opener.name,
+                // Made-up past Visits, from before closing was built: no bill.
+                noRepairReason: "ข้อมูลตัวอย่าง ไม่มีใบแจ้งซ่อม",
+              }),
           mileageKm: spec.mileageKm,
           mileageMissingReason: spec.missingReason ?? null,
           symptom: spec.symptom,

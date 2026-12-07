@@ -51,6 +51,7 @@ const NO_PRICE_ROLES = ROLES.filter((role) => !can(role, "price.view"));
 const rows = {
   ...{ visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "", part: "" },
   ...{ requisitionA: "", requisitionB: "", lineA: "", lineB: "" },
+  ...{ chargeA: "", chargeB: "", reopeningA: "", reopeningB: "" },
 };
 
 beforeAll(async () => {
@@ -97,6 +98,22 @@ beforeAll(async () => {
     });
     rows[`requisition${key}`] = requisition.id;
     rows[`line${key}`] = line.id;
+    const charge = await prismaUnscoped.partCharge.create({
+      data: { workshopId, branchId, visitId: visit.id, workItemId: work.id, requisitionLineId: line.id },
+    });
+    const reopening = await prismaUnscoped.visitReopening.create({
+      data: {
+        workshopId,
+        branchId,
+        visitId: visit.id,
+        reason: "x",
+        reopenedByStaffId: f.manager.id,
+        reopenedByName: "x",
+        closedAt: new Date(),
+      },
+    });
+    rows[`charge${key}`] = charge.id;
+    rows[`reopening${key}`] = reopening.id;
   }
 });
 
@@ -273,6 +290,8 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     WorkItem: { inA: rows.workA, inB: rows.workB, reader: f.mechanicA },
     PartsRequisition: { inA: rows.requisitionA, inB: rows.requisitionB, reader: f.storekeeperA },
     RequisitionLine: { inA: rows.lineA, inB: rows.lineB, reader: f.storekeeperA },
+    PartCharge: { inA: rows.chargeA, inB: rows.chargeB, reader: f.clerkA },
+    VisitReopening: { inA: rows.reopeningA, inB: rows.reopeningB, reader: f.clerkA },
   });
 
   it("every Branch-scoped table has a case here", () => {
@@ -397,6 +416,21 @@ describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales 
         await as(role).part.findMany({}),
         await as(role).part.findUnique({ where: { id: rows.part } }),
       ]),
+    // Issue 23: a Repair Type's suggested price, a piece of work's price and
+    // its change, a Visit's total, a part's fixed price, and a reopening.
+    RepairType: (role) => readable("RepairType", role, () => as(role).repairType.findMany({})),
+    WorkItem: (role) =>
+      readable("WorkItem", role, async () => [
+        await as(role).workItem.findMany({ include: { repairType: true } }),
+        await as(role).workItem.findUnique({ where: { id: rows.workA } }),
+      ]),
+    Visit: (role) =>
+      readable("Visit", role, async () => [
+        await as(role).visit.findMany({}),
+        await as(role).visit.findUnique({ where: { id: rows.visitA } }),
+      ]),
+    PartCharge: (role) => readable("PartCharge", role, () => as(role).partCharge.findMany({})),
+    VisitReopening: (role) => readable("VisitReopening", role, () => as(role).visitReopening.findMany({})),
   };
 
   it("the Parts List gives a Mechanic or Storekeeper names only; the counter sees prices", async () => {
@@ -422,6 +456,9 @@ describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales 
     expect(withPrices.filter((model) => !(model in priced))).toEqual([]);
   });
 
+  /** Named after a price but holding none: who changed a price, and when. */
+  const NOT_MONEY = ["WorkItem.priceChangedByStaffId", "WorkItem.priceChangedByName", "WorkItem.priceChangedAt"];
+
   it("every money column is named ...Satang, which is what the rule keys on", () => {
     const suspicious = Object.entries(modelFields()).flatMap(([model, fields]) =>
       fields
@@ -429,7 +466,8 @@ describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales 
           (field) =>
             field.kind === "scalar" &&
             /price|cost|amount|total|fee|baht|discount|paid/i.test(field.name) &&
-            !isPriceKey(field.name),
+            !isPriceKey(field.name) &&
+            !NOT_MONEY.includes(`${model}.${field.name}`),
         )
         .map((field) => `${model}.${field.name}`),
     );

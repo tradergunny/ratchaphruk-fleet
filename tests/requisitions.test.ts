@@ -104,7 +104,7 @@ describe("a requisition for a car names the piece of work, on an open Visit", ()
 
   it("refuses once the Visit is closed", async () => {
     const { visitId, workItemId } = await workOnCar(f.clerkA, f.mechanicA);
-    await prismaUnscoped.visit.update({ where: { id: visitId }, data: { closedAt: new Date() } });
+    await prismaUnscoped.visit.update({ where: { id: visitId }, data: f.closedNow() });
     expect(await createRequisition(as(f.mechanicA), { workItemId, lines: [{ partId: pads, quantity: 1 }] })).toEqual({
       ok: false,
       error: "visitClosed",

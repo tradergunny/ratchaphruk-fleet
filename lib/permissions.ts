@@ -61,6 +61,13 @@ export const PERMISSIONS = {
   "requisition.pdf": ["MANAGER", "CLERK", "STOREKEEPER"],
   /** The Daily Overview: one day at one Branch, with the cost of parts used (issue 20). */
   "overview.view": ["MANAGER"],
+  /**
+   * Price the work and parts on a Visit, set who pays for each, and close it
+   * (issue 23). A closed Visit no longer changes.
+   */
+  "visit.close": ["MANAGER", "CLERK"],
+  /** Reopen a closed Visit, with a recorded reason (issue 23). */
+  "visit.reopen": ["MANAGER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */
