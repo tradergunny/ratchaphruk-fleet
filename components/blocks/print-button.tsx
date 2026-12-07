@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
  * The printing pattern from AutomotiveOA (decision 39): the browser's own
  * print dialog, which prints or saves as PDF. Put the document inside an
  * element with the class `print-doc` (see the print rules in globals.css) and
- * this button beside it. Nothing uses it yet: the Repair Bill is release 2.
+ * this button beside it. The Repair Bill uses it (issue 24).
  */
 export function PrintButton() {
   const t = useTranslations("common");
