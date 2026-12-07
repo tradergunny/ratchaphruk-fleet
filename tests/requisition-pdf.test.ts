@@ -148,4 +148,30 @@ describe("the PDF itself", () => {
     expect(ascii(bytes).startsWith("%PDF-")).toBe(true);
     expect(bytes.length).toBeGreaterThan(5000);
   });
+
+  it("runs onto more pages for a long requisition instead of drawing past the page", async () => {
+    const long = "ชื่ออะไหล่ยาวมากสำหรับทดสอบการขึ้นบรรทัดใหม่ในตารางอะไหล่";
+    const bytes = await renderRequisitionPdf({
+      workshopName: "อู่ทดสอบ",
+      branchName: "สาขา A",
+      plate: "9ทฉ3001",
+      visitNumber: 4,
+      workTitle: "เปลี่ยนผ้าเบรกหน้า",
+      requestedByName: "ช่าง ทดสอบ",
+      createdAt: new Date(),
+      lines: Array.from({ length: 30 }, (_, i) => ({
+        name: `${i + 1} ${long}`,
+        quantity: 4,
+        givenName: i % 3 === 0 ? `แทน ${i + 1} ${long}` : `${i + 1} ${long}`,
+        givenQuantity: i % 5 === 0 ? 0 : 2,
+      })),
+      handedOverByName: "ห้องอะไหล่ ทดสอบ",
+      handedOverAt: new Date(),
+      receivedByName: "ช่าง ทดสอบ",
+      signedAt: new Date(),
+      signature: SIGNED,
+    });
+    const pages = ascii(bytes).match(/\/Type \/Page\b/g) ?? [];
+    expect(pages.length).toBeGreaterThan(1);
+  });
 });
