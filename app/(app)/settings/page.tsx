@@ -6,8 +6,9 @@ import { INPUT_CLASS } from "@/lib/ui";
 import { tenantContext } from "@/lib/session";
 import { addBranch, addCooperative } from "./actions";
 
-// The Manager's settings: the Workshop's Branches and Cooperatives. Staff,
-// PINs and Tablets are on each Branch's own page.
+// The Manager's settings: the Workshop's Branches and Cooperatives, and the
+// check of its LINE account. Staff, PINs and Tablets are on each Branch's own
+// page.
 export default async function SettingsPage() {
   const { db } = await tenantContext("branch.manage");
   const t = await getTranslations("settings");
@@ -55,6 +56,16 @@ export default async function SettingsPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="rounded-card bg-card p-2 shadow-card">
+        <Link href="/settings/line" className="flex items-center gap-3 rounded-[16px] px-4 py-3.5 hover:bg-muted">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-base font-semibold">{t("line.link")}</span>
+            <span className="block text-sm text-muted-foreground">{t("line.linkHint")}</span>
+          </span>
+          <ChevronRight className="size-5 flex-none text-faint" aria-hidden />
+        </Link>
       </section>
 
       <section className="rounded-card bg-card px-6 py-5 shadow-card">
