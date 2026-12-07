@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/blocks/action-form";
-import { createPart, updatePart, type PartResult } from "@/lib/parts";
+import { createPart, setPartCounted, updatePart, type PartResult } from "@/lib/parts";
 import { tenantContext } from "@/lib/session";
 
 // Only a Manager changes the Parts List. The permission is checked first;
@@ -26,4 +26,12 @@ export async function updatePartAction(_prev: FormState, formData: FormData): Pr
   return done(
     await updatePart(db, text(formData, "partId"), { name: text(formData, "name"), price: text(formData, "price") }),
   );
+}
+
+/** Only a Manager chooses which parts' stock is counted (issue 61). */
+export async function setCountedAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { db } = await tenantContext("parts.manage");
+  const result = await setPartCounted(db, text(formData, "partId"), text(formData, "counted") === "1");
+  if (result.ok) revalidatePath("/stock");
+  return done(result);
 }

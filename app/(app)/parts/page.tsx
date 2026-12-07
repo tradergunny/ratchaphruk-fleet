@@ -1,5 +1,6 @@
 import { Package, Search } from "lucide-react";
 import Form from "next/form";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { EmptyState } from "@/components/blocks/empty-state";
@@ -7,12 +8,15 @@ import { formatBaht, satangToBahtInput } from "@/lib/money";
 import { findParts, PART_SEARCH_LIMIT } from "@/lib/parts";
 import { can } from "@/lib/permissions";
 import { tenantContext } from "@/lib/session";
+import { stockLeft, type BranchStock } from "@/lib/stock";
 import { INPUT_CLASS } from "@/lib/ui";
-import { addPartAction, updatePartAction } from "./actions";
+import { addPartAction, setCountedAction, updatePartAction } from "./actions";
 
 // The Parts List with its prices (issue 16), for the counter and the
 // Manager; the Manager also adds parts and changes them. The Mechanic picks
 // from the same list without prices, when requesting parts (issue 17).
+// A part whose stock is counted shows what is left at each Branch the
+// person can see (issue 61); only the Manager chooses which are counted.
 export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
   const { session, db } = await tenantContext("parts.view");
   const raw = (await searchParams).q;
@@ -20,6 +24,11 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
   const t = await getTranslations("parts");
   const parts = await findParts(db, q);
   const canManage = can(session.role, "parts.manage");
+  const canRecord = can(session.role, "stock.record");
+  // One after another: the local dev database mixes up simultaneous queries.
+  const stock = await stockLeft(db, { partIds: parts.filter((part) => part.counted).map((part) => part.id) });
+  const branches = await db.branch.findMany({ select: { id: true, name: true } });
+  const branchName = new Map(branches.map((b) => [b.id, b.name]));
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
@@ -75,6 +84,9 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
                   <span className="min-w-0 flex-1 font-medium">{part.name}</span>
                   <span className="tabular-nums">{formatBaht(part.priceSatang)}</span>
                 </div>
+                {part.counted && (
+                  <StockLine stock={stock.get(part.id) ?? []} branchName={branchName} canRecord={canRecord} t={t} />
+                )}
                 {canManage && (
                   <details className="mt-1">
                     <summary className="cursor-pointer list-none text-sm font-medium text-primary marker:hidden hover:underline">
@@ -83,6 +95,16 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
                     <ActionForm action={updatePartAction} submitLabel={t("save")} className="mt-2">
                       <input type="hidden" name="partId" value={part.id} />
                       <PartFields name={part.name} price={satangToBahtInput(part.priceSatang)} t={t} />
+                    </ActionForm>
+                    <ActionForm
+                      action={setCountedAction}
+                      submitLabel={part.counted ? t("countOff") : t("countOn")}
+                      variant="outline"
+                      className="mt-3"
+                    >
+                      <input type="hidden" name="partId" value={part.id} />
+                      <input type="hidden" name="counted" value={part.counted ? "0" : "1"} />
+                      <p className="basis-full text-sm text-muted-foreground">{t("countHint")}</p>
                     </ActionForm>
                   </details>
                 )}
@@ -101,6 +123,46 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
         </section>
       )}
     </div>
+  );
+}
+
+/** What is left of a counted part: one figure per Branch the person can see. */
+function StockLine({
+  stock,
+  branchName,
+  canRecord,
+  t,
+}: {
+  stock: BranchStock[];
+  branchName: Map<string, string>;
+  canRecord: boolean;
+  t: Awaited<ReturnType<typeof getTranslations<"parts">>>;
+}) {
+  const one = stock.length === 1;
+  return (
+    <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+      <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{t("left")}</span>
+      {stock.map((s) => {
+        const figure = s.started ? (
+          <span className={s.left < 0 ? "font-semibold text-destructive tabular-nums" : "font-semibold tabular-nums"}>
+            {s.left}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">{t("notStarted")}</span>
+        );
+        return (
+          <span key={s.branchId}>
+            {one ? null : <span className="text-muted-foreground">{branchName.get(s.branchId)} </span>}
+            {figure}
+          </span>
+        );
+      })}
+      {canRecord && (
+        <Link href="/stock" className="font-medium text-primary hover:underline">
+          {t("stockLink")}
+        </Link>
+      )}
+    </p>
   );
 }
 

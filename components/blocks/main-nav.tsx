@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChartColumn, ClipboardList, FileSpreadsheet, House, Package, Settings, TabletSmartphone } from "lucide-react";
+import { Boxes, CalendarDays, ChartColumn, ClipboardList, FileSpreadsheet, House, Package, Settings, TabletSmartphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ const ITEMS: { href: string; key: string; icon: typeof House; any: Permission[] 
   { href: "/requisitions", key: "requisitions", icon: ClipboardList, any: ["requisition.list"] },
   { href: "/appointments", key: "appointments", icon: CalendarDays, any: ["appointments.view"] },
   { href: "/parts", key: "parts", icon: Package, any: ["parts.view"] },
+  { href: "/stock", key: "stock", icon: Boxes, any: ["stock.record"] },
   { href: "/tablet-setup", key: "tablet", icon: TabletSmartphone, any: ["tablet.manage"] },
   { href: "/settings", key: "settings", icon: Settings, any: ["branch.manage"] },
 ];
