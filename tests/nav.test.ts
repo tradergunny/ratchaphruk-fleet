@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/lib/nav";
+
+/** The main menu: which pages sit in the pill and which go under "More". */
+
+const keys = (items: { key: string }[]) => items.map((item) => item.key);
+
+describe("the main menu", () => {
+  it("gives the Manager four daily pages in the pill and the other six under More", () => {
+    const { front, more } = navFor("MANAGER");
+    expect(keys(front)).toEqual(["home", "appointments", "requisitions", "overview"]);
+    expect(keys(more)).toEqual(["reports", "office", "parts", "stock", "tablet", "settings"]);
+    expect(front).toHaveLength(NAV_FRONT);
+  });
+
+  it("gives the Clerk her own four, with the rest under More", () => {
+    const { front, more } = navFor("CLERK");
+    expect(keys(front)).toEqual(["home", "appointments", "requisitions", "reports"]);
+    expect(keys(more)).toEqual(["parts", "tablet"]);
+  });
+
+  it("never hides pages from a role with five or fewer", () => {
+    expect(keys(navFor("STOREKEEPER").front)).toEqual(["home", "stock"]);
+    for (const role of ["STOREKEEPER", "MECHANIC", "SALES"] as const) {
+      expect(navFor(role).more).toEqual([]);
+    }
+  });
+
+  it("shows a role only what it may open, and every page to someone", () => {
+    expect(keys(navFor("SALES").front)).toEqual(["appointments"]);
+    expect(keys(navFor("MECHANIC").front)).toEqual(["home"]);
+    const manager = navFor("MANAGER");
+    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length);
+  });
+
+  it("marks the page on screen, and its pages underneath, but not a look-alike address", () => {
+    const parts = NAV_ITEMS.find((item) => item.key === "parts")!;
+    const home = NAV_ITEMS.find((item) => item.key === "home")!;
+    expect(isNavActive(parts, "/parts")).toBe(true);
+    expect(isNavActive(parts, "/parts/import")).toBe(true);
+    expect(isNavActive(parts, "/partsroom")).toBe(false);
+    expect(isNavActive(home, "/")).toBe(true);
+    expect(isNavActive(home, "/parts")).toBe(false);
+  });
+});

@@ -35,6 +35,8 @@
     "mainNav": "Main menu"
   },
   "nav": {
+    "more": "More",
+    "moreOn": "More: on {page}",
     "home": "Home",
     "appointments": "Appointments",
     "tablet": "Tablet",

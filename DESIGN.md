@@ -121,7 +121,7 @@ components:
 
 # Design System: สมุดซ่อม
 
-> **Draft, 2026-12-08.** Taken from the clickable mockup the founder pinned on 2026-11-08 ([docs/design/fleet-mockup](docs/design/fleet-mockup), source of every value: `mockup.src.html`) and from `app/globals.css`, which already carries its colours, fonts, card radius and shadow. Waiting for the founder's approval. The name and the three lines marked *to confirm* are proposals.
+> **Draft, 2026-12-08.** Taken from the clickable mockup the founder pinned on 2026-11-08 ([docs/design/fleet-mockup](docs/design/fleet-mockup), source of every value: `mockup.src.html`) and from `app/globals.css`, which already carries its colours, fonts, card radius and shadow. Waiting for the founder's approval. The name and the two lines marked *to confirm* are proposals.
 
 ## Overview
 
@@ -223,7 +223,7 @@ Each column scrolls on its own, so the plate box never leaves the screen.
 
 **Rhythm.** 10px between rows in a list, 12px between cards in a rail, 14px between sections inside a card, 16px between columns, 18px between the shell's blocks. Card padding is 20px; the main card is 24px by 28px.
 
-**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the three columns stack: plate box first, then the left rail's lists, then the right rail's cards. The nav pill scrolls sideways instead of wrapping. Touch targets on a Tablet are at least 44px high.
+**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the three columns stack: plate box first, then the left rail's lists, then the right rail's cards. The nav pill keeps the active item's word and shows the others as icons; it scrolls sideways only if that still does not fit. Touch targets on a Tablet are at least 44px high.
 
 ## Elevation & Depth
 
@@ -246,7 +246,7 @@ Cards have no border. A border appears only to say something: 2px blue on a focu
 ## Components
 
 ### Navigation
-A white pill with 6px padding and the card shadow. Each item is an icon (18px, 1.75 stroke) and a word, 8px by 18px, weight 500, in Muted Ink. Hover: Soft Grey behind, Ink text. Active: the blue gradient with white text and the primary-fill shadow. The mockup has four items; a role with more scrolls the pill sideways *(to confirm: whether the Manager's nine items should be grouped)*.
+A white pill with 6px padding and the card shadow. Each item is an icon (18px, 1.75 stroke) and a word, 8px by 18px, weight 500, in Muted Ink. Hover: Soft Grey behind, Ink text. Active: the blue gradient with white text and the primary-fill shadow. The pill holds four items, daily work first (`lib/nav.ts`); a role with more than five pages gets the rest under "เพิ่มเติม", a dropdown at the pill's right end (chosen by the founder, 2026-12-08). When the page on screen is one of those, the "เพิ่มเติม" item carries that page's name and the active fill. On a phone only the active item keeps its word; the others are icons.
 
 ### Plate box
 The way in, always at the top of the main column. 62px high, 16px radius, Soft Grey, a search icon in Faint Ink. Typed text is 24px, 600; the placeholder is 18px, 400. Focus turns it white with a 2px blue border. Suggestions float under it as rows of plate chip, car and Contract Holder.

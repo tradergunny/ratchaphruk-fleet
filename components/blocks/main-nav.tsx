@@ -1,57 +1,125 @@
 "use client";
 
-import { Boxes, CalendarDays, ChartColumn, ClipboardList, Coins, FileSpreadsheet, House, Package, Settings, TabletSmartphone } from "lucide-react";
+import {
+  Boxes,
+  CalendarDays,
+  ChartColumn,
+  ChevronDown,
+  ClipboardList,
+  Coins,
+  Ellipsis,
+  FileSpreadsheet,
+  House,
+  Package,
+  Settings,
+  TabletSmartphone,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { StaffRole } from "@/lib/generated/prisma/enums";
-import { can, type Permission } from "@/lib/permissions";
+import { isNavActive, navFor, type NavKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-// The mockup's pill nav. An item shows only to a role that may open it; the
-// page behind it checks again (lib/session.ts), and the data layer after that.
-const ITEMS: { href: string; key: string; icon: typeof House; any: Permission[] }[] = [
-  { href: "/", key: "home", icon: House, any: ["counter.view", "workfloor.view"] },
-  { href: "/overview", key: "overview", icon: ChartColumn, any: ["overview.view"] },
-  { href: "/reports", key: "reports", icon: Coins, any: ["reports.view"] },
-  { href: "/office", key: "office", icon: FileSpreadsheet, any: ["office.lists", "office.export"] },
-  { href: "/requisitions", key: "requisitions", icon: ClipboardList, any: ["requisition.list"] },
-  { href: "/appointments", key: "appointments", icon: CalendarDays, any: ["appointments.view"] },
-  { href: "/parts", key: "parts", icon: Package, any: ["parts.view"] },
-  { href: "/stock", key: "stock", icon: Boxes, any: ["stock.record"] },
-  { href: "/tablet-setup", key: "tablet", icon: TabletSmartphone, any: ["tablet.manage"] },
-  { href: "/settings", key: "settings", icon: Settings, any: ["branch.manage"] },
-];
+const ICONS: Record<NavKey, typeof House> = {
+  home: House,
+  appointments: CalendarDays,
+  requisitions: ClipboardList,
+  overview: ChartColumn,
+  reports: Coins,
+  office: FileSpreadsheet,
+  parts: Package,
+  stock: Boxes,
+  tablet: TabletSmartphone,
+  settings: Settings,
+};
 
+const PILL = "flex flex-none items-center gap-2 rounded-full px-3.5 py-2 font-medium whitespace-nowrap transition-colors sm:px-[18px]";
+const ACTIVE = "fill-primary";
+const QUIET = "text-muted-foreground hover:bg-muted hover:text-foreground";
+
+// The mockup's pill nav: the daily pages in the pill, the rest under "More"
+// (lib/nav.ts). An item shows only to a role that may open it; the page behind
+// it checks again (lib/session.ts), and the data layer after that.
 export function MainNav({ role }: { role: StaffRole }) {
   const t = useTranslations();
   const pathname = usePathname();
-  const items = ITEMS.filter((item) => item.any.some((permission) => can(role, permission)));
+  const { front, more } = navFor(role);
   // One destination is not a menu.
-  if (items.length < 2) return null;
+  if (front.length + more.length < 2) return null;
+
+  // When the page on screen is one of the hidden ones, "More" carries its name.
+  const hidden = more.find((item) => isNavActive(item, pathname));
+  const HiddenIcon = hidden ? ICONS[hidden.key] : null;
 
   return (
     <nav
       aria-label={t("shell.mainNav")}
       className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-card p-1.5 shadow-card"
     >
-      {items.map(({ href, key, icon: Icon }) => {
-        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+      {front.map((item) => {
+        const active = isNavActive(item, pathname);
+        const Icon = ICONS[item.key];
         return (
           <Link
-            key={key}
-            href={href}
+            key={item.key}
+            href={item.href}
             aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex flex-none items-center gap-2 rounded-full px-3.5 py-2 font-medium whitespace-nowrap transition-colors sm:px-[18px]",
-              active ? "fill-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            className={cn(PILL, active ? ACTIVE : QUIET)}
           >
             <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-            {t(`nav.${key}`)}
+            {/* On a phone only the page on screen keeps its word, so the pill fits. */}
+            <span className={active ? undefined : "max-sm:sr-only"}>{t(`nav.${item.key}`)}</span>
           </Link>
         );
       })}
+      {more.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={hidden ? t("nav.moreOn", { page: t(`nav.${hidden.key}`) }) : undefined}
+            className={cn(
+              PILL,
+              "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              hidden ? ACTIVE : `${QUIET} data-[state=open]:bg-muted data-[state=open]:text-foreground`,
+            )}
+          >
+            {HiddenIcon ? (
+              <HiddenIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+            ) : (
+              <Ellipsis className="size-[18px] sm:hidden" strokeWidth={1.75} aria-hidden />
+            )}
+            <span className={hidden ? undefined : "max-sm:sr-only"}>{hidden ? t(`nav.${hidden.key}`) : t("nav.more")}</span>
+            <ChevronDown className={cn("-mr-1 size-4", !hidden && "max-sm:hidden")} strokeWidth={1.75} aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={12} className="w-auto min-w-48 rounded-2xl p-1.5 shadow-card">
+            {more.map((item) => {
+              const active = item === hidden;
+              const Icon = ICONS[item.key];
+              return (
+                <DropdownMenuItem
+                  key={item.key}
+                  asChild
+                  className={cn(
+                    "cursor-pointer gap-2 rounded-[11px] px-3.5 py-2.5 text-base font-medium",
+                    active ? "bg-primary-soft text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  <Link href={item.href} aria-current={active ? "page" : undefined}>
+                    <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                    {t(`nav.${item.key}`)}
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </nav>
   );
 }
