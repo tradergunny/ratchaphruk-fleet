@@ -21,7 +21,14 @@ import { can } from "@/lib/permissions";
  * (errors.*).
  */
 
-export type WorkError = "required" | "notFound" | "visitClosed" | "workTooLong" | "noteTooLong" | "notYours";
+export type WorkError =
+  | "required"
+  | "notFound"
+  | "visitClosed"
+  | "workTooLong"
+  | "noteTooLong"
+  | "notYours"
+  | "hasRequisition";
 
 export type WorkResult<T = unknown> = ({ ok: true } & T) | { ok: false; error: WorkError };
 
@@ -143,6 +150,10 @@ export async function removeWork(recorder: Recorder, workItemId: string): Promis
   const db = clientFor(recorder);
   const found = await changeableWork(db, recorder, workItemId);
   if (!found.ok) return found;
+  // Parts were asked for it: the requisition names this piece of work.
+  if ((await db.partsRequisition.count({ where: { workItemId: found.item.id } })) > 0) {
+    return fail("hasRequisition");
+  }
   await db.workItem.delete({ where: { id: found.item.id } });
   return { ok: true };
 }

@@ -48,7 +48,10 @@ const delegate = (db: unknown, model: string) =>
 const NO_PRICE_ROLES = ROLES.filter((role) => !can(role, "price.view"));
 
 /** One Visit, Contract Mismatch and piece of work in each Branch, for rule 2. */
-const rows = { visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "", part: "" };
+const rows = {
+  ...{ visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "", part: "" },
+  ...{ requisitionA: "", requisitionB: "", lineA: "", lineB: "" },
+};
 
 beforeAll(async () => {
   f = await createFixture(run);
@@ -86,6 +89,14 @@ beforeAll(async () => {
     rows[`visit${key}`] = visit.id;
     rows[`mismatch${key}`] = mismatch.id;
     rows[`work${key}`] = work.id;
+    const requisition = await prismaUnscoped.partsRequisition.create({
+      data: { workshopId, branchId, requestedByStaffId: clerkId, requestedByName: "x" },
+    });
+    const line = await prismaUnscoped.requisitionLine.create({
+      data: { workshopId, branchId, requisitionId: requisition.id, name: "x", quantity: 1, position: 0 },
+    });
+    rows[`requisition${key}`] = requisition.id;
+    rows[`line${key}`] = line.id;
   }
 });
 
@@ -251,8 +262,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
   /**
    * One case per Branch-scoped table: a row in Branch A, a row in Branch B,
    * and a role of Branch A that may read the table at all (null: only a
-   * Manager may, so there is nobody to leak to). Issue 17 adds
-   * PartsRequisition here.
+   * Manager may, so there is nobody to leak to).
    */
   const cases = (): Record<string, { inA: string; inB: string; reader: Fixture["clerkA"] | null }> => ({
     Branch: { inA: f.branchA.id, inB: f.branchB.id, reader: f.mechanicA },
@@ -261,6 +271,8 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     Visit: { inA: rows.visitA, inB: rows.visitB, reader: f.mechanicA },
     ContractMismatch: { inA: rows.mismatchA, inB: rows.mismatchB, reader: f.clerkA },
     WorkItem: { inA: rows.workA, inB: rows.workB, reader: f.mechanicA },
+    PartsRequisition: { inA: rows.requisitionA, inB: rows.requisitionB, reader: f.storekeeperA },
+    RequisitionLine: { inA: rows.lineA, inB: rows.lineB, reader: f.storekeeperA },
   });
 
   it("every Branch-scoped table has a case here", () => {

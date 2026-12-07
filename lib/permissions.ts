@@ -48,6 +48,10 @@ export const PERMISSIONS = {
   "parts.view": ["MANAGER", "CLERK"],
   /** Add a part, or change its name or price. */
   "parts.manage": ["MANAGER"],
+  /** Ask the parts room for parts (issue 17). */
+  "requisition.create": ["MECHANIC"],
+  /** The parts room's screen: this Branch's Parts Requisitions (issues 17 and 18). */
+  "requisition.handle": ["STOREKEEPER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

@@ -125,6 +125,19 @@ export const POLICY = {
     read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
     write: MANAGER_ONLY,
   },
+  // Issue 17. A Parts Requisition and its rows belong to the Branch it was
+  // made at. The Mechanic makes it and the Storekeeper hands it over (issue
+  // 18); the counter and the Manager read it. None of it carries a price.
+  PartsRequisition: {
+    scope: "branch",
+    read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+    write: ["MECHANIC", "STOREKEEPER"],
+  },
+  RequisitionLine: {
+    scope: "branch",
+    read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+    write: ["MECHANIC", "STOREKEEPER"],
+  },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

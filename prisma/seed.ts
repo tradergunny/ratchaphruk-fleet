@@ -14,7 +14,8 @@ import { DRAFT_REPAIR_TYPES } from "./repair-types";
 // signing in can be tried on a fresh clone, and made-up cars with their
 // Cooperatives, Contract Holders and regular Drivers (issue 13), a few
 // Visits (issue 14), and the drafted Repair Type list with some work on the
-// open Visits (issue 15), and a made-up Parts List (issue 16). Idempotent: safe to re-run. The rest is seeded by
+// open Visits (issue 15), a made-up Parts List (issue 16), and two waiting
+// Parts Requisitions (issue 17). Idempotent: safe to re-run. The rest is seeded by
 // the issues that add it.
 
 const WORKSHOP_NAME = "อู่ตัวอย่าง";
@@ -203,6 +204,53 @@ async function main() {
   await seedRepairTypes(workshop.id);
   await seedWork(workshop.id);
   await seedParts(workshop.id);
+  await seedRequisitions(workshop.id);
+}
+
+/** Two made-up requisitions waiting in สาขา 1's parts room, made once. */
+async function seedRequisitions(workshopId: string) {
+  const db = forWorkshop(workshopId);
+  if ((await db.partsRequisition.count()) > 0) {
+    console.log("exists: requisitions");
+    return;
+  }
+  const mechanic = await db.staff.findFirstOrThrow({ where: { name: "สมชาย ตัวอย่าง" } });
+  const work = await db.workItem.findFirst({
+    where: { title: "เปลี่ยนผ้าเบรกหน้า", visit: { closedAt: null } },
+    select: { id: true, visitId: true, branchId: true },
+  });
+  const pads = await db.part.findFirstOrThrow({ where: { name: "ผ้าเบรกหน้า (ชุด)" }, select: { id: true, name: true } });
+  const requisitions = [
+    {
+      work,
+      lines: [
+        { partId: pads.id, name: pads.name, quantity: 1 },
+        { partId: null, name: "สปริงคลิปผ้าเบรก", quantity: 2 },
+      ],
+    },
+    { work: null, lines: [{ partId: null, name: "ผ้าเช็ดมือ", quantity: 5 }] },
+  ];
+  for (const spec of requisitions) {
+    const branchId = spec.work?.branchId ?? mechanic.branchId!;
+    await db.$transaction(async (tx) => {
+      const requisition = await tx.partsRequisition.create({
+        data: {
+          workshopId,
+          branchId,
+          visitId: spec.work?.visitId ?? null,
+          workItemId: spec.work?.id ?? null,
+          requestedByStaffId: mechanic.id,
+          requestedByName: mechanic.name,
+        },
+      });
+      for (const [position, line] of spec.lines.entries()) {
+        await tx.requisitionLine.create({
+          data: { workshopId, branchId, requisitionId: requisition.id, position, ...line },
+        });
+      }
+    });
+  }
+  console.log("created: 2 requisitions");
 }
 
 // A made-up Parts List: invented names and prices, in baht. The workshop's

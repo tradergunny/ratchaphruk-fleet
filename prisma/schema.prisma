@@ -42,17 +42,19 @@ model Workshop {
   users    User[]
   tablets  Tablet[]
 
-  cooperatives    Cooperative[]
-  cars            Car[]
-  drivers         Driver[]
-  contractPeriods ContractPeriod[]
-  regularDrivers  RegularDriver[]
-  visits          Visit[]
-  mismatches      ContractMismatch[]
-  repairGroups    RepairGroup[]
-  repairTypes     RepairType[]
-  workItems       WorkItem[]
-  parts           Part[]
+  cooperatives     Cooperative[]
+  cars             Car[]
+  drivers          Driver[]
+  contractPeriods  ContractPeriod[]
+  regularDrivers   RegularDriver[]
+  visits           Visit[]
+  mismatches       ContractMismatch[]
+  repairGroups     RepairGroup[]
+  repairTypes      RepairType[]
+  workItems        WorkItem[]
+  parts            Part[]
+  requisitions     PartsRequisition[]
+  requisitionLines RequisitionLine[]
 
   @@map("workshops")
 }
@@ -67,12 +69,14 @@ model Branch {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  workshop   Workshop           @relation(fields: [workshopId], references: [id])
-  staff      Staff[]
-  tablets    Tablet[]
-  visits     Visit[]
-  mismatches ContractMismatch[]
-  workItems  WorkItem[]
+  workshop         Workshop           @relation(fields: [workshopId], references: [id])
+  staff            Staff[]
+  tablets          Tablet[]
+  visits           Visit[]
+  mismatches       ContractMismatch[]
+  workItems        WorkItem[]
+  requisitions     PartsRequisition[]
+  requisitionLines RequisitionLine[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -103,14 +107,15 @@ model Staff {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  workshop      Workshop   @relation(fields: [workshopId], references: [id])
+  workshop      Workshop           @relation(fields: [workshopId], references: [id])
   // Composite FK on (workshop_id, branch_id): the database itself rejects a
   // Staff member placed in another Workshop's Branch.
-  branch        Branch?    @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  branch        Branch?            @relation(fields: [workshopId, branchId], references: [workshopId, id])
   user          User?
   pairedTablets Tablet[]
   openedVisits  Visit[]
   workItems     WorkItem[]
+  requisitions  PartsRequisition[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -314,13 +319,14 @@ model Visit {
   createdAt            DateTime              @default(now()) @map("created_at")
   updatedAt            DateTime              @updatedAt @map("updated_at")
 
-  workshop      Workshop          @relation(fields: [workshopId], references: [id])
-  branch        Branch            @relation(fields: [workshopId, branchId], references: [workshopId, id])
-  car           Car               @relation(fields: [workshopId, carId], references: [workshopId, id])
-  openedBy      Staff             @relation(fields: [workshopId, openedByStaffId], references: [workshopId, id])
-  chargedDriver Driver?           @relation(fields: [workshopId, chargedDriverId], references: [workshopId, id])
+  workshop      Workshop           @relation(fields: [workshopId], references: [id])
+  branch        Branch             @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  car           Car                @relation(fields: [workshopId, carId], references: [workshopId, id])
+  openedBy      Staff              @relation(fields: [workshopId, openedByStaffId], references: [workshopId, id])
+  chargedDriver Driver?            @relation(fields: [workshopId, chargedDriverId], references: [workshopId, id])
   mismatch      ContractMismatch?
   workItems     WorkItem[]
+  requisitions  PartsRequisition[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, number])
@@ -455,11 +461,12 @@ model WorkItem {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  workshop   Workshop    @relation(fields: [workshopId], references: [id])
-  branch     Branch      @relation(fields: [workshopId, branchId], references: [workshopId, id])
-  visit      Visit       @relation(fields: [workshopId, visitId], references: [workshopId, id])
-  repairType RepairType? @relation(fields: [workshopId, repairTypeId], references: [workshopId, id])
-  addedBy    Staff       @relation(fields: [workshopId, addedByStaffId], references: [workshopId, id])
+  workshop     Workshop           @relation(fields: [workshopId], references: [id])
+  branch       Branch             @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit        Visit              @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  repairType   RepairType?        @relation(fields: [workshopId, repairTypeId], references: [workshopId, id])
+  addedBy      Staff              @relation(fields: [workshopId, addedByStaffId], references: [workshopId, id])
+  requisitions PartsRequisition[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, visitId, createdAt])
@@ -477,9 +484,80 @@ model Part {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  workshop Workshop @relation(fields: [workshopId], references: [id])
+  workshop Workshop          @relation(fields: [workshopId], references: [id])
+  lines    RequisitionLine[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
   @@map("parts")
+}
+
+/// Where a Parts Requisition is in the parts flow (issues 17 and 18).
+enum RequisitionStatus {
+  /// Sent by the Mechanic; the parts room has not handed it over yet.
+  WAITING
+  /// The Storekeeper handed the parts over; the Mechanic has not signed.
+  HANDED_OVER
+  /// The Mechanic signed for what was received.
+  SIGNED
+}
+
+/// A Mechanic's request to the parts room (ใบเบิกอะไหล่), made at one
+/// Branch (issue 17, decisions 24 and 25; CONTEXT.md: Parts Requisition).
+/// For one piece of work on a car's open Visit, or "for the workshop" with
+/// neither. Never carries a price.
+model PartsRequisition {
+  id                 String            @id @default(cuid())
+  workshopId         String            @map("workshop_id")
+  branchId           String            @map("branch_id")
+  /// Both set (for a car) or both null (for the workshop).
+  visitId            String?           @map("visit_id")
+  workItemId         String?           @map("work_item_id")
+  requestedByStaffId String            @map("requested_by_staff_id")
+  /// Who asked, copied, so it reads the same after a rename.
+  requestedByName    String            @map("requested_by_name")
+  status             RequisitionStatus @default(WAITING)
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  workshop    Workshop          @relation(fields: [workshopId], references: [id])
+  branch      Branch            @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit       Visit?            @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  workItem    WorkItem?         @relation(fields: [workshopId, workItemId], references: [workshopId, id])
+  requestedBy Staff             @relation(fields: [workshopId, requestedByStaffId], references: [workshopId, id])
+  lines       RequisitionLine[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId, branchId, status, createdAt])
+  @@index([workshopId, requestedByStaffId, createdAt])
+  @@index([workshopId, visitId])
+  @@map("parts_requisitions")
+}
+
+/// One part asked for on a Parts Requisition, on its own row (decision 24):
+/// picked from the Parts List, or typed when it is not there.
+model RequisitionLine {
+  id            String   @id @default(cuid())
+  workshopId    String   @map("workshop_id")
+  /// The requisition's Branch.
+  branchId      String   @map("branch_id")
+  requisitionId String   @map("requisition_id")
+  /// Null when the Mechanic typed a name not on the Parts List.
+  partId        String?  @map("part_id")
+  /// The part's name when picked, or the typed name.
+  name          String
+  quantity      Int
+  /// Order on the requisition.
+  position      Int
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  workshop    Workshop         @relation(fields: [workshopId], references: [id])
+  branch      Branch           @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  requisition PartsRequisition @relation(fields: [workshopId, requisitionId], references: [workshopId, id])
+  part        Part?            @relation(fields: [workshopId, partId], references: [workshopId, id])
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId, requisitionId, position])
+  @@map("requisition_lines")
 }
