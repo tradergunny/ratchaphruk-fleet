@@ -85,6 +85,16 @@ export const PERMISSIONS = {
    * A Mechanic removes only their own (lib/photos.ts).
    */
   "photo.add": ["MANAGER", "CLERK", "MECHANIC"],
+  /**
+   * The Manager's lists (issue 27): Contract Mismatches to settle, and the
+   * prices the counter changed, with who changed each and from what amount.
+   */
+  "office.lists": ["MANAGER"],
+  /**
+   * Download closed Visits for a date range as the office's file, for
+   * entering charges into the instalment program (issue 27, decision 7).
+   */
+  "office.export": ["MANAGER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

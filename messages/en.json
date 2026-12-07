@@ -41,7 +41,8 @@
     "settings": "Settings",
     "parts": "Parts",
     "overview": "Overview",
-    "requisitions": "Requisitions"
+    "requisitions": "Requisitions",
+    "office": "Office"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -566,5 +567,40 @@
     "confirmRemove": "Remove this photo?",
     "caption": "{name} · {date} {time}",
     "closedNote": "This Visit is closed; its photos no longer change"
+  },
+  "office": {
+    "title": "Office",
+    "subtitle": "What the office settles and enters into its own programs",
+    "fileTitle": "Office file of closed Visits",
+    "fileHint": "For entering charges into the instalment program. Only what Contract Holders owe: work the Cooperative pays for is left out, and so is a Visit with nothing to pay.",
+    "from": "From",
+    "to": "To",
+    "download": "Download Excel",
+    "invalidRange": "Choose a start day on or before the end day, at most {days} days apart.",
+    "provisional": "This file's columns are provisional until the office says what its instalment program needs.",
+    "mismatchTitle": "Contract Mismatches to settle ({count})",
+    "mismatchHint": "The counter charged someone other than the car's Contract Holder in the records. Settle each in the contract program, then mark it here. The Visit keeps the name it charged.",
+    "noMismatches": "Nothing to settle.",
+    "noHolder": "No Contract Holder in the records",
+    "chargedInstead": "charged instead",
+    "stillOpen": "Visit still open",
+    "openCar": "Open the car {plate}",
+    "settle": "Settled",
+    "pricesTitle": "Changed prices",
+    "pricesHint": "Prices the counter changed from the suggested or earlier price, newest first.",
+    "noPrices": "No price has been changed.",
+    "noPrice": "No price",
+    "changedBy": "changed by {name}",
+    "limited": "Showing the first {count}."
+  },
+  "officeFile": {
+    "sheet": "Closed Visits",
+    "columns": {
+      "visit": "Visit",
+      "closedOn": "Closed on",
+      "plate": "Plate",
+      "chargedName": "Charged to",
+      "owed": "Contract Holder owes (baht)"
+    }
   }
 }
