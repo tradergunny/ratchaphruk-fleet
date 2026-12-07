@@ -1,4 +1,5 @@
-import { MessageCircle, Phone } from "lucide-react";
+import { CalendarClock, MessageCircle, PenLine, Phone, UserRound, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { PlateChip } from "@/components/blocks/plate-chip";
@@ -55,6 +56,23 @@ export async function SlotFields({ min }: { min: string }) {
   );
 }
 
+/** One fact under an Appointment: an icon and a word; the full phrase is its label. */
+function Meta({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children?: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5" title={children ? label : undefined}>
+      <Icon className="size-4 flex-none" strokeWidth={1.75} aria-hidden />
+      {children ? (
+        <>
+          <span className="sr-only">{label}</span>
+          <span aria-hidden>{children}</span>
+        </>
+      ) : (
+        label
+      )}
+    </span>
+  );
+}
+
 /**
  * One Appointment in a list: the car, the day, the work, how the invitation
  * went and where it stands. With `actions`, the forms to record a phone
@@ -74,71 +92,80 @@ export async function AppointmentRow({
   const t = await getTranslations("appointments");
   const min = todayInput();
   const answered = a.status === "CONFIRMED";
+  const viaLine = (answered ? a.answeredVia : a.invitedVia) === "LINE";
+  // The same person booking and taking the call is named once.
+  const recorder = answered && !viaLine && a.answerRecordedByName !== a.createdByName ? a.answerRecordedByName : null;
   return (
-    <li className="flex flex-col gap-2 px-4 py-3">
+    <li className="flex flex-col gap-2 px-4 py-3.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <PlateChip plate={a.car.plate} />
         <span className="font-medium">{await whenLabel(a.day, a.half, locale)}</span>
         <StateBadge state={a.state} />
         {showBranch && <span className="text-sm text-muted-foreground">{a.branchName}</span>}
       </div>
-      <p>{a.work}</p>
-      {a.problem && <p className="text-sm text-muted-foreground">{t("problem", { problem: a.problem })}</p>}
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span>
-          {a.fromRequest
-            ? t("requests.askedBy", { name: a.inviteeName ?? "" })
-            : a.inviteeName
-              ? t("invitee", { name: a.inviteeName })
-              : t("noInvitee")}
-        </span>
-        <span className="flex items-center gap-1">
-          {(answered ? a.answeredVia : a.invitedVia) === "LINE" ? (
-            <MessageCircle className="size-4" aria-hidden />
-          ) : (
-            <Phone className="size-4" aria-hidden />
-          )}
-          {answered
-            ? a.answeredVia === "LINE"
-              ? t("answeredLine")
-              : t("answeredPhone", { name: a.answerRecordedByName ?? "" })
-            : a.invitedVia === "LINE"
-              ? t("invitedLine")
-              : t("invitedPhone")}
-        </span>
-        <span>{t("madeBy", { name: a.createdByName })}</span>
+      <p>
+        {a.work}
+        {a.problem && (
+          <span className="text-muted-foreground" title={t("problem", { problem: a.problem })}>
+            <span aria-hidden> · {a.problem}</span>
+            <span className="sr-only"> {t("problem", { problem: a.problem })}</span>
+          </span>
+        )}
       </p>
-      {actions && (
-        <details className="rounded-[12px] bg-muted px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium text-primary">
-            {a.state === "waiting" ? t("recordAnswer") : t("rebook")}
-          </summary>
-          <div className="flex flex-col gap-4 py-3">
-            {a.state === "waiting" && (
-              <>
-                <ActionForm action={phoneAnswerAction} submitLabel={t("accept")}>
-                  <input type="hidden" name="id" value={a.id} />
-                  <input type="hidden" name="answer" value="accept" />
-                </ActionForm>
-                <ActionForm action={phoneAnswerAction} submitLabel={t("otherDay")} variant="outline">
-                  <p className="basis-full text-sm text-muted-foreground">{t("otherDayHint")}</p>
-                  <input type="hidden" name="id" value={a.id} />
-                  <input type="hidden" name="answer" value="otherDay" />
-                  <SlotFields min={min} />
-                </ActionForm>
-              </>
-            )}
-            <ActionForm action={rebookAction} submitLabel={t("rebook")} variant="outline">
-              <p className="basis-full text-sm text-muted-foreground">{t("rebookHint")}</p>
-              <input type="hidden" name="id" value={a.id} />
-              <SlotFields min={min} />
-            </ActionForm>
-            <ActionForm action={cancelAction} submitLabel={t("cancel")} variant="destructive">
-              <input type="hidden" name="id" value={a.id} />
-            </ActionForm>
-          </div>
-        </details>
-      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        {a.inviteeName ? (
+          <Meta icon={UserRound} label={t(a.fromRequest ? "requests.askedBy" : "invitee", { name: a.inviteeName })}>
+            {a.inviteeName}
+          </Meta>
+        ) : (
+          <Meta icon={UserRound} label={a.fromRequest ? t("requests.askedBy", { name: "" }) : t("noInvitee")} />
+        )}
+        {answered ? (
+          <Meta
+            icon={viaLine ? MessageCircle : Phone}
+            label={viaLine ? t("answeredLine") : t("answeredPhone", { name: a.answerRecordedByName ?? "" })}
+          >
+            {viaLine ? t("viaLine") : recorder ? `${t("viaPhone")} · ${recorder}` : t("viaPhone")}
+          </Meta>
+        ) : (
+          <Meta icon={viaLine ? MessageCircle : Phone} label={viaLine ? t("invitedLine") : t("invitedPhone")} />
+        )}
+        <Meta icon={PenLine} label={t("madeBy", { name: a.createdByName })}>
+          {a.createdByName}
+        </Meta>
+        {actions && (
+          <details className="group ml-auto open:ml-0 open:basis-full open:rounded-[12px] open:bg-muted">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-primary marker:hidden hover:bg-ground group-open:bg-transparent [&::-webkit-details-marker]:hidden">
+              <CalendarClock className="size-4" strokeWidth={1.75} aria-hidden />
+              {a.state === "waiting" ? t("recordAnswer") : t("rebook")}
+            </summary>
+            <div className="flex flex-col gap-4 px-3 pb-3 text-base text-foreground">
+              {a.state === "waiting" && (
+                <>
+                  <ActionForm action={phoneAnswerAction} submitLabel={t("accept")}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <input type="hidden" name="answer" value="accept" />
+                  </ActionForm>
+                  <ActionForm action={phoneAnswerAction} submitLabel={t("otherDay")} variant="outline">
+                    <p className="basis-full text-sm text-muted-foreground">{t("otherDayHint")}</p>
+                    <input type="hidden" name="id" value={a.id} />
+                    <input type="hidden" name="answer" value="otherDay" />
+                    <SlotFields min={min} />
+                  </ActionForm>
+                </>
+              )}
+              <ActionForm action={rebookAction} submitLabel={t("rebook")} variant="outline">
+                <p className="basis-full text-sm text-muted-foreground">{t("rebookHint")}</p>
+                <input type="hidden" name="id" value={a.id} />
+                <SlotFields min={min} />
+              </ActionForm>
+              <ActionForm action={cancelAction} submitLabel={t("cancel")} variant="destructive">
+                <input type="hidden" name="id" value={a.id} />
+              </ActionForm>
+            </div>
+          </details>
+        )}
+      </div>
     </li>
   );
 }

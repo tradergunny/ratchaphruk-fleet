@@ -282,6 +282,8 @@
     "when": "{date} {half}",
     "invitedLine": "ส่งนัดทาง LINE แล้ว",
     "invitedPhone": "ต้องโทรแจ้ง",
+    "viaLine": "LINE",
+    "viaPhone": "โทรศัพท์",
     "answeredLine": "ตอบทาง LINE",
     "answeredPhone": "ตอบทางโทรศัพท์ · บันทึกโดย {name}",
     "invitee": "ผู้ถือสัญญา {name}",

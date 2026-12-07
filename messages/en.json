@@ -282,6 +282,8 @@
     "when": "{date}, {half}",
     "invitedLine": "Invited on LINE",
     "invitedPhone": "To phone",
+    "viaLine": "LINE",
+    "viaPhone": "Phone",
     "answeredLine": "Answered on LINE",
     "answeredPhone": "Answered by phone · recorded by {name}",
     "invitee": "Contract Holder {name}",
