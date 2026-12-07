@@ -373,7 +373,10 @@
     "pendingRequisitions": "Some requisitions still wait for handover or a signature",
     "reasonRequired": "Give a reason",
     "reasonTooLong": "The reason is too long",
-    "notClosed": "This Visit is not closed"
+    "notClosed": "This Visit is not closed",
+    "photoInvalid": "This file is not a usable photo",
+    "photoTooLarge": "The photo is too large; try again",
+    "tooManyPhotos": "This Visit already has as many photos as it can hold"
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",
@@ -547,6 +550,21 @@
     "owed": "Contract Holder's share {amount}",
     "openVisit": "Open visit",
     "otherBranch": "Repaired at another Branch",
-    "link": "Car history"
+    "link": "Car history",
+    "photos": "{count, plural, one {# photo} other {# photos}}"
+  },
+  "photos": {
+    "title": "Photos {count, plural, =0 {} other {(#)}}",
+    "hint": "Such as the damage on arrival, the worn part, the finished repair. Not printed on the Repair Bill and not sent to the driver.",
+    "none": "No photos yet",
+    "take": "Take a photo",
+    "choose": "Choose from device",
+    "sending": "Sending photo {done}/{total}",
+    "open": "Open full photo",
+    "remove": "Remove photo",
+    "keep": "Keep",
+    "confirmRemove": "Remove this photo?",
+    "caption": "{name} · {date} {time}",
+    "closedNote": "This Visit is closed; its photos no longer change"
   }
 }

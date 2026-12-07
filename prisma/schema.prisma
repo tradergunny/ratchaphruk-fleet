@@ -57,6 +57,7 @@ model Workshop {
   requisitionLines RequisitionLine[]
   partCharges      PartCharge[]
   reopenings       VisitReopening[]
+  visitPhotos      VisitPhoto[]
 
   @@map("workshops")
 }
@@ -81,6 +82,7 @@ model Branch {
   requisitionLines RequisitionLine[]
   partCharges      PartCharge[]
   reopenings       VisitReopening[]
+  visitPhotos      VisitPhoto[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -125,6 +127,7 @@ model Staff {
   closedVisits  Visit[]            @relation("closedBy")
   pricedWork    WorkItem[]         @relation("priceChangedBy")
   reopenings    VisitReopening[]
+  addedPhotos   VisitPhoto[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -346,6 +349,7 @@ model Visit {
   requisitions  PartsRequisition[]
   partCharges   PartCharge[]
   reopenings    VisitReopening[]
+  photos        VisitPhoto[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, number])
@@ -677,4 +681,33 @@ model VisitReopening {
 
   @@index([workshopId, visitId, createdAt])
   @@map("visit_reopenings")
+}
+
+/// A photo on a Visit (issue 26, decision 34): the damage on arrival, the
+/// worn part, the finished repair. Added and removed only while the Visit is
+/// open (the database refuses it once closed). Shown on the Visit and in the
+/// car's history; never on the Repair Bill, never sent to the driver.
+model VisitPhoto {
+  id             String   @id @default(cuid())
+  workshopId     String   @map("workshop_id")
+  /// The Visit's Branch, copied from it (lib/photos.ts).
+  branchId       String   @map("branch_id")
+  visitId        String   @map("visit_id")
+  addedByStaffId String   @map("added_by_staff_id")
+  /// Who added it, copied, so it reads the same after a rename.
+  addedByName    String   @map("added_by_name")
+  /// A JPEG made smaller on the device before upload (lib/photos.ts).
+  image          Bytes
+  width          Int
+  height         Int
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  branch   Branch   @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit    Visit    @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  addedBy  Staff    @relation(fields: [workshopId, addedByStaffId], references: [workshopId, id])
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId, visitId, createdAt])
+  @@map("visit_photos")
 }

@@ -54,6 +54,7 @@ afterAll(async () => {
   const inThem = { where: { workshopId: { in: workshopIds } } };
   await prismaUnscoped.partCharge.deleteMany(inThem);
   await prismaUnscoped.visitReopening.deleteMany(inThem);
+  await prismaUnscoped.visitPhoto.deleteMany(inThem);
   await prismaUnscoped.requisitionLine.deleteMany(inThem);
   await prismaUnscoped.partsRequisition.deleteMany(inThem);
   await prismaUnscoped.part.deleteMany(inThem);
@@ -813,6 +814,41 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
             data: { priceChangedByStaffId: staffB.id, priceChangedByName: "x", priceChangedAt: new Date() },
           }),
         ).rejects.toThrow();
+      });
+
+      it("issue 26: a Visit photo points only into the same Workshop", async () => {
+        // Its own open Visit: a closed one refuses every photo, which would
+        // hide what this test is about.
+        const open = await prismaUnscoped.visit.create({
+          data: {
+            workshopId: workshopA.id,
+            branchId: made.A.branch,
+            carId: made.A.car,
+            number: 1099,
+            openedByStaffId: staffA.id,
+            openedByName: "x",
+            mileageKm: 1,
+            symptom: "x",
+            chargedName: "x",
+          },
+        });
+        const photo = {
+          workshopId: workshopA.id,
+          branchId: made.A.branch,
+          visitId: open.id,
+          addedByStaffId: staffA.id,
+          addedByName: "x",
+          image: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+          width: 1,
+          height: 1,
+        };
+        for (const wrong of [{ branchId: made.B.branch }, { visitId: made.B.visit }, { addedByStaffId: staffB.id }]) {
+          await expect(prismaUnscoped.visitPhoto.create({ data: { ...photo, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+        }
+        const made1 = await forWorkshop(workshopA.id).visitPhoto.create({ data: photo });
+        expect((await forWorkshop(workshopB.id).visitPhoto.findMany({})).map((p) => p.id)).not.toContain(made1.id);
+        await prismaUnscoped.visitPhoto.delete({ where: { id: made1.id } });
+        await prismaUnscoped.visit.delete({ where: { id: open.id } });
       });
     });
   });

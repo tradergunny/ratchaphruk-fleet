@@ -88,6 +88,7 @@ export async function createFixture(run: string) {
     await prismaUnscoped.$transaction([
       prismaUnscoped.$executeRaw`SELECT set_config('fleet.purging_workshop', ${workshopId}, true)`,
       prismaUnscoped.partCharge.deleteMany({ where: { workshopId } }),
+      prismaUnscoped.visitPhoto.deleteMany({ where: { workshopId } }),
       prismaUnscoped.requisitionLine.deleteMany({ where: { workshopId } }),
       prismaUnscoped.partsRequisition.deleteMany({ where: { workshopId } }),
     ]);

@@ -35,7 +35,8 @@ import { Prisma } from "@/lib/generated/prisma/client";
  * RepairType→RepairGroup, WorkItem→{Branch, Visit, RepairType, Staff},
  * PartsRequisition→{Branch, Visit, WorkItem, Staff}, RequisitionLine→{Branch,
  * PartsRequisition, Part}, PartCharge→{Branch, Visit, WorkItem, RequisitionLine},
- * VisitReopening→{Branch, Visit, Staff}, Visit→Staff (closed by),
+ * VisitReopening→{Branch, Visit, Staff}, VisitPhoto→{Branch, Visit, Staff},
+ * Visit→Staff (closed by),
  * WorkItem→Staff (price changed by)).
  * The database then rejects any link across Workshops that a nested write
  * could attempt. Keep that rule when adding a model, and prove it in
@@ -69,6 +70,7 @@ const TENANT_OWNED = [
   "RequisitionLine",
   "PartCharge",
   "VisitReopening",
+  "VisitPhoto",
 ] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */

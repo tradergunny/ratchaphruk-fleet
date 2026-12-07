@@ -52,6 +52,7 @@ const rows = {
   ...{ visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "", part: "" },
   ...{ requisitionA: "", requisitionB: "", lineA: "", lineB: "" },
   ...{ chargeA: "", chargeB: "", reopeningA: "", reopeningB: "" },
+  ...{ photoA: "", photoB: "" },
 };
 
 beforeAll(async () => {
@@ -114,6 +115,19 @@ beforeAll(async () => {
     });
     rows[`charge${key}`] = charge.id;
     rows[`reopening${key}`] = reopening.id;
+    const photo = await prismaUnscoped.visitPhoto.create({
+      data: {
+        workshopId,
+        branchId,
+        visitId: visit.id,
+        addedByStaffId: clerkId,
+        addedByName: "x",
+        image: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        width: 1,
+        height: 1,
+      },
+    });
+    rows[`photo${key}`] = photo.id;
   }
 });
 
@@ -292,6 +306,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     RequisitionLine: { inA: rows.lineA, inB: rows.lineB, reader: f.storekeeperA },
     PartCharge: { inA: rows.chargeA, inB: rows.chargeB, reader: f.clerkA },
     VisitReopening: { inA: rows.reopeningA, inB: rows.reopeningB, reader: f.clerkA },
+    VisitPhoto: { inA: rows.photoA, inB: rows.photoB, reader: f.mechanicA },
   });
 
   it("every Branch-scoped table has a case here", () => {

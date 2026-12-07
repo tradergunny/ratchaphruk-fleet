@@ -17,6 +17,8 @@ import { forWorkshop } from "@/lib/tenant";
  *   that name was copied when the Visit opened, so a Visit keeps the
  *   Contract Holder of its day after the car changes hands.
  * - Prices only for a role that sees prices.
+ * - Photos of the Visits in the person's own Branch, or every Branch for a
+ *   Manager: the same Visits they can open.
  */
 export async function carHistory(actor: Actor, carId: string) {
   if (!can(actor.role, "car.history")) throw new AccessError(`a ${actor.role} cannot open a car's history`);
@@ -28,8 +30,22 @@ export async function carHistory(actor: Actor, carId: string) {
   });
   if (!car) return null;
   const people = can(actor.role, "counter.view") ? await getCar(db, carId) : null;
-  const visits = await everyBranchVisits(actor, carId, people != null);
-  const lastMileageKm = visits.find((visit) => visit.mileageKm != null)?.mileageKm ?? null;
+  const everyVisit = await everyBranchVisits(actor, carId, people != null);
+  const lastMileageKm = everyVisit.find((visit) => visit.mileageKm != null)?.mileageKm ?? null;
+  // Photos (issue 26) through the person's own client: only their Branch's
+  // Visits, so a photo is never shown to someone who could not open it.
+  const reach = everyVisit.filter((visit) => visit.inReach).map((visit) => visit.id);
+  const photos = reach.length
+    ? await db.visitPhoto.findMany({
+        where: { visitId: { in: reach } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, visitId: true, width: true, height: true },
+      })
+    : [];
+  const visits = everyVisit.map((visit) => ({
+    ...visit,
+    photos: photos.filter((photo) => photo.visitId === visit.id),
+  }));
 
   return {
     car,

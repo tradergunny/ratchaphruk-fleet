@@ -13,6 +13,8 @@ import {
   type Closer,
 } from "@/lib/closing";
 import type { Payer } from "@/lib/generated/prisma/enums";
+import { MAX_PHOTO_BYTES } from "@/lib/photo-resize";
+import { addPhoto, removePhoto, type PhotoError, type Photographer } from "@/lib/photos";
 import { requirePermission } from "@/lib/session";
 import { addWork, removeWork, updateWork, type Recorder, type WorkInput } from "@/lib/work";
 
@@ -117,4 +119,41 @@ export async function closeWithoutRepairAction(visitId: string, reason: string):
 /** A Manager reopens a closed Visit. */
 export async function reopenVisitAction(visitId: string, reason: string): Promise<ClosingState> {
   return settled(visitId, await reopenVisit(await closer("visit.reopen"), visitId, reason));
+}
+
+// ------------------------------------------------------------------ photos
+
+/** What a photo action answers. */
+export type PhotoState = { ok?: true; error?: PhotoError };
+
+async function photographer(): Promise<Photographer> {
+  const session = await requirePermission("photo.add");
+  return {
+    workshopId: session.workshopId,
+    branchId: session.branchId,
+    role: session.role,
+    staffId: session.staffId,
+    name: session.name,
+  };
+}
+
+const photoDone = (visitId: string): PhotoState => {
+  revalidatePath(`/visits/${visitId}`);
+  return { ok: true };
+};
+
+/** Add one photo, already made smaller on the device, to the Visit. */
+export async function addPhotoAction(visitId: string, formData: FormData): Promise<PhotoState> {
+  const who = await photographer();
+  const file = formData.get("photo");
+  if (!(file instanceof Blob)) return { error: "photoInvalid" };
+  if (file.size > MAX_PHOTO_BYTES) return { error: "photoTooLarge" };
+  const result = await addPhoto(who, visitId, new Uint8Array(await file.arrayBuffer()));
+  return result.ok ? photoDone(visitId) : { error: result.error };
+}
+
+/** Remove a photo while the Visit is open. */
+export async function removePhotoAction(visitId: string, photoId: string): Promise<PhotoState> {
+  const result = await removePhoto(await photographer(), photoId);
+  return result.ok ? photoDone(visitId) : { error: result.error };
 }
