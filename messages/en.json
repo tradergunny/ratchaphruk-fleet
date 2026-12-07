@@ -619,7 +619,14 @@
     "noCarsDone": "No Visit closed this day yet.",
     "waitingTitle": "Still waiting for handover or signature",
     "waitingHint": "Every requisition still open now, sent on or before this day.",
-    "noWaiting": "Nothing waiting."
+    "noWaiting": "Nothing waiting.",
+    "fileTitle": "Excel of parts handed out",
+    "fileHint": "Every part handed over and signed for in the dates chosen, with prices: a summary sheet and a sheet of handouts.",
+    "from": "From",
+    "to": "To",
+    "allBranches": "All Branches",
+    "download": "Download Excel",
+    "invalidRange": "Those dates do not work: the first may not be after the last, and at most {days} days."
   },
   "closing": {
     "title": "Prices and payers",
@@ -837,5 +844,46 @@
     "types": "Repair Types that are an oil change",
     "typesHint": "Work of these types counts as an oil change. Freely typed work never does.",
     "saveTypes": "Save Repair Types"
+  },
+  "partsFile": {
+    "summarySheet": "Summary",
+    "detailSheet": "Handouts",
+    "title": "Parts handed out · {workshop}",
+    "subtitle": "Branch: {branch}  ·  {period}",
+    "allBranches": "All Branches",
+    "oneDay": "{day}",
+    "days": "{from} to {to}",
+    "footer": "Made {date} {time} · prices from the Parts List at that time",
+    "total": "Total",
+    "none": "No parts were handed out in this period",
+    "workshopUse": "For the workshop",
+    "unpricedLeftOut": "Leaves out {count} without a price",
+    "notes": {
+      "asked": "Asked for {name} × {quantity}",
+      "unpriced": "Not on the Parts List, no price",
+      "handouts": "Handed out {count} times"
+    },
+    "summaryColumns": {
+      "number": "No.",
+      "part": "Part",
+      "quantity": "Handed out (pieces)",
+      "unitPrice": "Unit price (baht)",
+      "amount": "Total (baht)",
+      "note": "Note"
+    },
+    "detailColumns": {
+      "number": "No.",
+      "date": "Date",
+      "branch": "Branch",
+      "plate": "Plate",
+      "work": "Work",
+      "part": "Part",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price (baht)",
+      "amount": "Amount (baht)",
+      "mechanic": "Mechanic who signed",
+      "storekeeper": "Handed over by",
+      "note": "Note"
+    }
   }
 }

@@ -67,6 +67,11 @@ export const PERMISSIONS = {
   /** The Daily Overview: one day at one Branch, with the cost of parts used (issue 20). */
   "overview.view": ["MANAGER"],
   /**
+   * Download every part handed out and signed for in a date range, with
+   * prices, as an Excel file (issue 21, decision 35).
+   */
+  "parts.export": ["MANAGER"],
+  /**
    * Price the work and parts on a Visit, set who pays for each, and close it
    * (issue 23). A closed Visit no longer changes.
    */
