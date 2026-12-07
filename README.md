@@ -46,7 +46,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches, three invented Cooperatives, seven cars (try typing `ทก 12` at the counter), three cars in the workshop, and a drafted Repair Type list (`prisma/repair-types.ts`, not the workshop's own).
+Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches, three invented Cooperatives, seven cars (try typing `ทก 12` at the counter), three cars in the workshop, a drafted Repair Type list (`prisma/repair-types.ts`, not the workshop's own) and a made-up Parts List (อะไหล่, prices for the Manager and Clerk only).
 
 | Login | Password | Role | Branch |
 |---|---|---|---|
@@ -93,6 +93,7 @@ lib/staff-admin.ts      # what a Manager does to Branches, staff, PINs and Table
 lib/cars.ts             # cars, Cooperatives, Contract Holder periods, regular Drivers
 lib/visits.ts           # opening a Visit, open Visits, a car's Visits across Branches
 lib/work.ts             # the work on a Visit, and the Repair Type list
+lib/parts.ts            # the Parts List; its prices are stripped for those who never see one
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time

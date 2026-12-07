@@ -10,6 +10,7 @@ import {
   stripHidden,
 } from "@/lib/access";
 import { prismaUnscoped } from "@/lib/db";
+import { findParts } from "@/lib/parts";
 import { Prisma } from "@/lib/generated/prisma/client";
 import type { StaffRole } from "@/lib/generated/prisma/enums";
 import { can, ROLES } from "@/lib/permissions";
@@ -47,11 +48,14 @@ const delegate = (db: unknown, model: string) =>
 const NO_PRICE_ROLES = ROLES.filter((role) => !can(role, "price.view"));
 
 /** One Visit, Contract Mismatch and piece of work in each Branch, for rule 2. */
-const rows = { visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "" };
+const rows = { visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "", part: "" };
 
 beforeAll(async () => {
   f = await createFixture(run);
   const workshopId = f.workshopId;
+  rows.part = (
+    await prismaUnscoped.part.create({ data: { workshopId, name: "ผ้าเบรกหน้า (ทดสอบ)", priceSatang: 90_000 } })
+  ).id;
   const coop = await prismaUnscoped.cooperative.create({ data: { workshopId, name: `${run} สหกรณ์` } });
   for (const [key, branchId, clerkId, number] of [
     ["A", f.branchA.id, f.clerkA.id, 1001],
@@ -363,10 +367,41 @@ describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales 
 
   /**
    * One case per table that holds a price: how to read its rows as a given
-   * role. None exists yet. Issue 16 (the Parts List) adds the first, and the
-   * test below it then runs against real rows.
+   * role, every way a screen does. A role that may not read the table at all
+   * must be refused instead.
    */
-  const priced: Record<string, (role: StaffRole) => Promise<unknown>> = {};
+  const as = (role: StaffRole) =>
+    forStaff(f.actor({ MECHANIC: f.mechanicA, STOREKEEPER: f.storekeeperA, SALES: f.salesA }[role as "SALES"]));
+  const readable = async (model: keyof typeof POLICY, role: StaffRole, read: () => Promise<unknown>) => {
+    if ((POLICY[model].read as readonly StaffRole[]).includes(role)) return read();
+    await expect(read(), `${model} as ${role}`).rejects.toThrow(AccessError);
+    return null;
+  };
+  const priced: Record<string, (role: StaffRole) => Promise<unknown>> = {
+    // Issue 16: the Parts List, as its search and as raw rows.
+    Part: (role) =>
+      readable("Part", role, async () => [
+        await findParts(as(role), ""),
+        await as(role).part.findMany({}),
+        await as(role).part.findUnique({ where: { id: rows.part } }),
+      ]),
+  };
+
+  it("the Parts List gives a Mechanic or Storekeeper names only; the counter sees prices", async () => {
+    for (const who of [f.mechanicA, f.storekeeperA]) {
+      const found = await findParts(forStaff(f.actor(who)), "ผ้าเบรก");
+      expect(found, who.role).toEqual([{ id: rows.part, name: "ผ้าเบรกหน้า (ทดสอบ)" }]);
+      // Nor can the price be found out by sorting or filtering on it.
+      await expect(forStaff(f.actor(who)).part.findMany({ orderBy: { priceSatang: "asc" } })).rejects.toThrow(AccessError);
+      await expect(forStaff(f.actor(who)).part.count({ where: { priceSatang: { gt: 0 } } })).rejects.toThrow(AccessError);
+    }
+    await expect(findParts(forStaff(f.actor(f.salesA)), "")).rejects.toThrow(AccessError);
+    for (const who of [f.clerkA, f.manager]) {
+      expect(await findParts(forStaff(f.actor(who)), "ผ้าเบรก"), who.role).toEqual([
+        { id: rows.part, name: "ผ้าเบรกหน้า (ทดสอบ)", priceSatang: 90_000 },
+      ]);
+    }
+  });
 
   it("every table with a price column has a case here", () => {
     const withPrices = Object.entries(modelFields())

@@ -52,6 +52,7 @@ model Workshop {
   repairGroups    RepairGroup[]
   repairTypes     RepairType[]
   workItems       WorkItem[]
+  parts           Part[]
 
   @@map("workshops")
 }
@@ -463,4 +464,22 @@ model WorkItem {
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, visitId, createdAt])
   @@map("work_items")
+}
+
+/// One part on the Workshop's Parts List, shared by its Branches (issue 16,
+/// CONTEXT.md: Parts List). Only the Clerk and the Manager ever see its
+/// price: lib/access.ts strips every ...Satang field for everyone else.
+model Part {
+  id          String   @id @default(cuid())
+  workshopId  String   @map("workshop_id")
+  name        String
+  priceSatang Int      @map("price_satang")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, name])
+  @@map("parts")
 }

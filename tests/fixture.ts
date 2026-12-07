@@ -75,6 +75,7 @@ export async function createFixture(run: string) {
   const actor = (who: Person): Actor => ({ workshopId, branchId: who.branchId, role: who.role });
 
   async function cleanup() {
+    await prismaUnscoped.part.deleteMany({ where: { workshopId } });
     await prismaUnscoped.workItem.deleteMany({ where: { workshopId } });
     await prismaUnscoped.repairType.deleteMany({ where: { workshopId } });
     await prismaUnscoped.repairGroup.deleteMany({ where: { workshopId } });

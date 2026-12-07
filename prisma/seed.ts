@@ -14,7 +14,7 @@ import { DRAFT_REPAIR_TYPES } from "./repair-types";
 // signing in can be tried on a fresh clone, and made-up cars with their
 // Cooperatives, Contract Holders and regular Drivers (issue 13), a few
 // Visits (issue 14), and the drafted Repair Type list with some work on the
-// open Visits (issue 15). Idempotent: safe to re-run. The rest is seeded by
+// open Visits (issue 15), and a made-up Parts List (issue 16). Idempotent: safe to re-run. The rest is seeded by
 // the issues that add it.
 
 const WORKSHOP_NAME = "อู่ตัวอย่าง";
@@ -202,6 +202,45 @@ async function main() {
   await seedVisits(workshop.id);
   await seedRepairTypes(workshop.id);
   await seedWork(workshop.id);
+  await seedParts(workshop.id);
+}
+
+// A made-up Parts List: invented names and prices, in baht. The workshop's
+// real list replaces it (issue 16 leaves open where it comes from).
+const PARTS: [string, number][] = [
+  ["น้ำมันเครื่อง 4 ลิตร (ตัวอย่าง)", 650],
+  ["กรองน้ำมันเครื่อง", 120],
+  ["กรองอากาศ", 280],
+  ["ผ้าเบรกหน้า (ชุด)", 900],
+  ["ผ้าเบรกหลัง (ชุด)", 750],
+  ["โช้คอัพหน้า", 1450],
+  ["โช้คอัพหลัง", 1200],
+  ["ลูกหมากปีกนกล่าง", 520],
+  ["บูชปีกนก", 180],
+  ["ยางแท่นเครื่อง", 690],
+  ["สายพานหน้าเครื่อง", 480],
+  ["หม้อน้ำ", 2600],
+  ["น้ำมันเกียร์ 1 ลิตร", 260],
+  ["ยาง 185/65 R15", 1650],
+  ["แบตเตอรี่ 12V", 2100],
+  ["หลอดไฟหน้า H4", 95],
+  ["น้ำยาแอร์ R134a", 450],
+  ["วาล์วแก๊ส LPG", 1350],
+  ["น็อตล้อ", 25],
+  ["ใบปัดน้ำฝน (คู่)", 220],
+];
+
+/** The made-up Parts List. Adds what is missing; never changes a price. */
+async function seedParts(workshopId: string) {
+  const db = forWorkshop(workshopId);
+  for (const [name, baht] of PARTS) {
+    await db.part.upsert({
+      where: { workshopId_name: { workshopId, name } },
+      update: {},
+      create: { workshopId, name, priceSatang: baht * 100 },
+    });
+  }
+  console.log(`parts: ${PARTS.length} made-up`);
 }
 
 /** The drafted Repair Type list (prisma/repair-types.ts). Adds what is missing. */
