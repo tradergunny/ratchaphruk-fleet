@@ -116,8 +116,19 @@ export type BillWork = {
  * Once closed, prices are the ones fixed at closing.
  */
 export async function visitBill(db: Db, visitId: string) {
-  const visit = await db.visit.findUnique({
-    where: { id: visitId },
+  return (await visitBills(db, [visitId])).get(visitId) ?? null;
+}
+
+/**
+ * The bills of several Visits at once, by Visit id, in a fixed number of
+ * queries however many Visits there are (a car's history, issue 25). A
+ * Visit not found is missing from the answer.
+ */
+export async function visitBills(db: Db, visitIds: string[]) {
+  const ids = [...new Set(visitIds)];
+  if (ids.length === 0) return new Map<string, ReturnType<typeof billOf>>();
+  const visits = await db.visit.findMany({
+    where: { id: { in: ids } },
     select: {
       id: true,
       closedAt: true,
@@ -127,15 +138,16 @@ export async function visitBill(db: Db, visitId: string) {
       chargedName: true,
     },
   });
-  if (!visit) return null;
-  const closed = visit.closedAt != null;
+  if (visits.length === 0) return new Map<string, ReturnType<typeof billOf>>();
+  const found = visits.map((visit) => visit.id);
 
   // One after another: the local dev database mixes up simultaneous queries.
   const work = await db.workItem.findMany({
-    where: { visitId },
+    where: { visitId: { in: found } },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
+      visitId: true,
       title: true,
       payer: true,
       priceSatang: true,
@@ -146,9 +158,9 @@ export async function visitBill(db: Db, visitId: string) {
     },
   });
   const requisitions = await db.partsRequisition.findMany({
-    where: { visitId },
+    where: { visitId: { in: found } },
     orderBy: { createdAt: "asc" },
-    select: { id: true, status: true, workItemId: true },
+    select: { id: true, visitId: true, status: true, workItemId: true },
   });
   const signed = requisitions.filter((requisition) => requisition.status === "SIGNED");
   // Only what was handed over and signed for is used (decision 26).
@@ -160,25 +172,73 @@ export async function visitBill(db: Db, visitId: string) {
       })
     : [];
   const charges = await db.partCharge.findMany({
-    where: { visitId },
+    where: { visitId: { in: found } },
     select: { requisitionLineId: true, payer: true, unitPriceSatang: true },
   });
-  // A closed bill holds the parts it was closed with. A requisition signed
-  // after a "close anyway" joins the bill only if the Visit is reopened.
-  const frozen = new Set(charges.map((charge) => charge.requisitionLineId));
-  const billed = closed ? lines.filter((line) => frozen.has(line.id)) : lines;
-  const partIds = [...new Set(billed.flatMap((line) => (line.givenPartId ? [line.givenPartId] : [])))];
-  const prices = !closed && partIds.length
+  // Live Parts List prices are only needed for the parts of open Visits.
+  const openIds = new Set(visits.filter((visit) => visit.closedAt == null).map((visit) => visit.id));
+  const visitOfRequisition = new Map(signed.map((requisition) => [requisition.id, requisition.visitId]));
+  const partIds = [
+    ...new Set(
+      lines.flatMap((line) =>
+        line.givenPartId && openIds.has(visitOfRequisition.get(line.requisitionId) ?? "") ? [line.givenPartId] : [],
+      ),
+    ),
+  ];
+  const prices = partIds.length
     ? await db.part.findMany({ where: { id: { in: partIds } }, select: { id: true, priceSatang: true } })
     : [];
 
   const priceOf = new Map(prices.map((part) => [part.id, part.priceSatang as number]));
   const chargeOf = new Map(charges.map((charge) => [charge.requisitionLineId, charge]));
+  return new Map(
+    visits.map((visit) => {
+      const own = new Set(signed.filter((requisition) => requisition.visitId === visit.id).map((requisition) => requisition.id));
+      return [
+        visit.id,
+        billOf({
+          visit,
+          work: work.filter((item) => item.visitId === visit.id),
+          requisitions: requisitions.filter((requisition) => requisition.visitId === visit.id),
+          lines: lines.filter((line) => own.has(line.requisitionId)),
+          chargeOf,
+          priceOf,
+        }),
+      ] as const;
+    }),
+  );
+}
+
+type BillRows = {
+  visit: { id: string; closedAt: Date | null; closedByName: string | null; noRepairReason: string | null; totalSatang: unknown; chargedName: string };
+  work: {
+    id: string;
+    title: string;
+    payer: Payer;
+    priceSatang?: unknown;
+    priceChangedByName: string | null;
+    priceChangedFromSatang?: unknown;
+    priceChangedAt: Date | null;
+    repairType: { suggestedPriceSatang?: unknown } | null;
+  }[];
+  requisitions: { id: string; status: RequisitionStatus; workItemId: string | null }[];
+  lines: { id: string; requisitionId: string; givenPartId: string | null; givenName: string | null; givenQuantity: number | null }[];
+  chargeOf: Map<string, { payer: Payer | null; unitPriceSatang?: unknown }>;
+  priceOf: Map<string, number>;
+};
+
+/** One Visit's bill, from its rows. */
+function billOf({ visit, work, requisitions, lines, chargeOf, priceOf }: BillRows) {
+  const closed = visit.closedAt != null;
+  const signed = requisitions.filter((requisition) => requisition.status === "SIGNED");
+  // A closed bill holds the parts it was closed with. A requisition signed
+  // after a "close anyway" joins the bill only if the Visit is reopened.
+  const billed = closed ? lines.filter((line) => chargeOf.has(line.id)) : lines;
   const workOf = new Map(signed.map((requisition) => [requisition.id, requisition.workItemId]));
 
   const items: BillWork[] = work.map((item) => {
     const suggestion = item.repairType?.suggestedPriceSatang as number | null | undefined;
-    const set = item.priceSatang as number | null;
+    const set = (item.priceSatang ?? null) as number | null;
     const priceSatang = set ?? (closed ? null : (suggestion ?? null));
     const parts = billed
       .filter((line) => workOf.get(line.requisitionId) === item.id)
@@ -210,7 +270,7 @@ export async function visitBill(db: Db, visitId: string) {
         item.priceChangedByName && item.priceChangedAt
           ? {
               byName: item.priceChangedByName,
-              fromSatang: item.priceChangedFromSatang as number | null,
+              fromSatang: (item.priceChangedFromSatang ?? null) as number | null,
               at: item.priceChangedAt,
             }
           : null,

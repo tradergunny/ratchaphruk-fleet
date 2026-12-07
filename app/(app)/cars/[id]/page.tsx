@@ -1,0 +1,208 @@
+import { ArrowLeft, ArrowRight, Gauge } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { PlateChip } from "@/components/blocks/plate-chip";
+import { isLocale } from "@/i18n/config";
+import { carHistory, type HistoryVisit } from "@/lib/car-history";
+import { formatDate, type DateLocale } from "@/lib/dates";
+import { formatBaht } from "@/lib/money";
+import { actorOf, tenantContext } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { formatVisitNumber } from "@/lib/visit-number";
+
+// The car's page (issue 25): one history across Contract Holders and
+// Branches. The counter sees its people and prices; a Mechanic sees the work
+// and parts, with no price and no names.
+export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
+  const { session } = await tenantContext("car.history");
+  const { id } = await params;
+  const history = await carHistory(actorOf(session), id);
+  if (!history) notFound();
+
+  const [t, tCars, rawLocale] = await Promise.all([
+    getTranslations("carHistory"),
+    getTranslations("cars"),
+    getLocale(),
+  ]);
+  const locale = isLocale(rawLocale) ? rawLocale : "th";
+  const { car, contract, regularDrivers, lastMileageKm, visits } = history;
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
+      <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/"
+            aria-label={t("back")}
+            className="grid size-12 flex-none place-items-center rounded-full bg-muted hover:bg-ground"
+          >
+            <ArrowLeft className="size-6" aria-hidden />
+          </Link>
+          <h1 className="flex flex-wrap items-center gap-3">
+            <PlateChip plate={car.plate} size="xl" />
+            <span className="sr-only">{t("title")}</span>
+          </h1>
+          <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
+            {car.cooperative.name}
+          </span>
+        </div>
+        {car.province && <p className="text-muted-foreground">{car.province}</p>}
+        <p className="flex items-center gap-2 text-lg">
+          <Gauge className="size-5 text-muted-foreground" aria-hidden />
+          {lastMileageKm != null ? t("lastMileage", { km: lastMileageKm.toLocaleString("en-US") }) : t("noMileage")}
+        </p>
+
+        {regularDrivers && (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="mb-1 text-sm font-semibold text-muted-foreground">{tCars("contractHolder")}</dt>
+              <dd>
+                {contract ? (
+                  <>
+                    <span className="block font-semibold">{contract.driver.name}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {tCars("since", { date: formatDate(contract.startsOn, locale) })}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">{tCars("noContractHolder")}</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="mb-1 text-sm font-semibold text-muted-foreground">{tCars("regularDrivers")}</dt>
+              <dd>
+                {regularDrivers.length === 0 ? (
+                  <span className="text-muted-foreground">{tCars("noRegularDrivers")}</span>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {regularDrivers.map((regular) => (
+                      <li key={regular.id} className="font-semibold">
+                        {regular.driver.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold">{t("visitsTitle", { count: visits.length })}</h2>
+          <p className="text-muted-foreground">{t("visitsHint")}</p>
+        </div>
+        {visits.length === 0 ? (
+          <p className="rounded-[16px] bg-muted px-4 py-4 text-muted-foreground">{t("noVisits")}</p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {visits.map((visit) => (
+              <li key={visit.id}>
+                <VisitEntry visit={visit} locale={locale} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </div>
+  );
+}
+
+async function VisitEntry({ visit, locale }: { visit: HistoryVisit; locale: DateLocale }) {
+  const t = await getTranslations("carHistory");
+  const tVisits = await getTranslations("visits");
+  const open = visit.closedAt == null;
+  const coop = (payer: string) => payer === "COOPERATIVE";
+  // Prices are absent, not zero, for a role that does not see them.
+  const price = (satang: number | null | undefined) => (satang == null ? null : formatBaht(satang));
+
+  return (
+    <article className="flex flex-col gap-3 rounded-[16px] border border-border px-4 py-4">
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-lg font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
+        <span className="font-medium">{visit.branchName}</span>
+        <span className="text-muted-foreground">
+          {t("openedOn", { date: formatDate(visit.openedAt, locale) })}
+          {visit.closedAt && ` · ${t("closedOn", { date: formatDate(visit.closedAt, locale) })}`}
+        </span>
+        {open && (
+          <span className="ml-auto rounded-full bg-ok/10 px-3 py-0.5 text-sm font-medium text-ok">{t("stillOpen")}</span>
+        )}
+      </header>
+
+      <p className="text-sm text-muted-foreground">
+        {[
+          visit.mileageKm != null
+            ? t("mileage", { km: visit.mileageKm.toLocaleString("en-US") })
+            : visit.mileageMissingReason && tVisits(`reasons.${visit.mileageMissingReason}`),
+          visit.chargedName && t("charged", { name: visit.chargedName }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      <p className="font-medium">{visit.symptom}</p>
+
+      {visit.noRepairReason ? (
+        <p className="text-muted-foreground">{t("noRepair", { reason: visit.noRepairReason })}</p>
+      ) : visit.work.length === 0 ? (
+        <p className="text-muted-foreground">{t("noWork")}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {visit.work.map((item) => (
+            <li key={item.id} className="flex flex-col gap-0.5">
+              <span className="flex flex-wrap items-baseline gap-2">
+                <span className="flex-1 font-semibold">{item.title}</span>
+                {coop(item.payer) && <CoopMark label={t("cooperativePays")} />}
+                {price(item.priceSatang) && (
+                  <span className={cn("tabular-nums", coop(item.payer) && "text-muted-foreground")}>
+                    {price(item.priceSatang)}
+                  </span>
+                )}
+              </span>
+              {item.parts.map((part) => (
+                <span key={part.lineId} className="flex flex-wrap items-baseline gap-2 pl-4 text-sm">
+                  <span className="flex-1">
+                    {t("part")}: {t("partLine", { name: part.name, quantity: part.quantity })}
+                  </span>
+                  {coop(part.payer) && !coop(item.payer) && <CoopMark label={t("cooperativePays")} />}
+                  {price(part.totalSatang) && (
+                    <span className={cn("tabular-nums", coop(part.payer) && "text-muted-foreground")}>
+                      {price(part.totalSatang)}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {(visit.owedSatang != null || visit.inReach) && (
+        <footer className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+          {price(visit.owedSatang) && (
+            <span className="font-semibold">{t("owed", { amount: price(visit.owedSatang)! })}</span>
+          )}
+          {visit.inReach && (
+            <Link
+              href={`/visits/${visit.id}`}
+              className="ml-auto flex items-center gap-1 font-medium text-primary hover:underline"
+            >
+              {t("openVisit")}
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          )}
+        </footer>
+      )}
+      {!visit.inReach && <p className="text-sm text-muted-foreground">{t("otherBranch")}</p>}
+    </article>
+  );
+}
+
+function CoopMark({ label }: { label: string }) {
+  return (
+    <span className="rounded-full border border-border px-2 text-xs font-medium whitespace-nowrap">{label}</span>
+  );
+}

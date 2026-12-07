@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, History } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -113,6 +113,7 @@ export async function CarCard({
 }) {
   const t = await getTranslations("cars");
   const tVisits = await getTranslations("visits");
+  const tHistory = await getTranslations("carHistory");
   const holder = car.contract;
 
   return (
@@ -123,6 +124,13 @@ export async function CarCard({
         <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
           {car.cooperative.name}
         </span>
+        <Link
+          href={`/cars/${car.id}`}
+          className="flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium hover:bg-ground"
+        >
+          <History className="size-4" aria-hidden />
+          {tHistory("link")}
+        </Link>
       </header>
 
       {openVisit ? (

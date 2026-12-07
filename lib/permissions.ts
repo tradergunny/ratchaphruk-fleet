@@ -75,6 +75,11 @@ export const PERMISSIONS = {
   "bill.print": ["MANAGER", "CLERK"],
   /** Reopen a closed Visit, with a recorded reason (issue 23). */
   "visit.reopen": ["MANAGER"],
+  /**
+   * The car's page: one history across Contract Holders and Branches (issue
+   * 25). Prices on it only for those who see prices.
+   */
+  "car.history": ["MANAGER", "CLERK", "MECHANIC"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

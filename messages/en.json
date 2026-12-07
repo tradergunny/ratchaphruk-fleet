@@ -525,5 +525,28 @@
     "back": "Back to the Visit",
     "open": "Print the Repair Bill",
     "optional": "The Contract Holder owes nothing: printing is optional"
+  },
+  "carHistory": {
+    "back": "Back",
+    "title": "Car history",
+    "lastMileage": "Last mileage {km} km",
+    "noMileage": "No mileage yet",
+    "visitsTitle": "{count, plural, =0 {No visits yet} one {# visit} other {# visits}}",
+    "visitsHint": "Every time this car came in, at every Branch, newest first",
+    "noVisits": "This car has not been in for repair yet",
+    "openedOn": "In {date}",
+    "closedOn": "Closed {date}",
+    "stillOpen": "In the workshop now",
+    "noRepair": "Not repaired: {reason}",
+    "charged": "Charged to {name}",
+    "mileage": "Mileage {km} km",
+    "noWork": "No work recorded",
+    "part": "Part",
+    "partLine": "{name} × {quantity}",
+    "cooperativePays": "Cooperative pays",
+    "owed": "Contract Holder's share {amount}",
+    "openVisit": "Open visit",
+    "otherBranch": "Repaired at another Branch",
+    "link": "Car history"
   }
 }
