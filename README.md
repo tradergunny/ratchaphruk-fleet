@@ -10,7 +10,7 @@ The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fle
 - Managers, Clerks and Sales sign in with email and password. Mechanics and Storekeepers tap their name on a Branch's Tablet and type a four-digit PIN.
 - A Manager adds Branches and staff and sets or resets a PIN, under ตั้งค่า.
 - At the counter (Manager, Clerk), typing part of a plate finds the car with its Cooperative, its Contract Holder and its regular Drivers. A car that is not found is added there. Changing the Contract Holder ends the old period and keeps it. A Manager adds Cooperatives under ตั้งค่า.
-- A Mechanic asks the parts room for parts (เบิกอะไหล่), for a piece of work on a car or for the workshop. The Branch's Storekeeper sees each one arrive on their screen within a few seconds, without reloading, and hands the parts over: changing a quantity, swapping a part or marking one unavailable. The Mechanic then signs with a finger and their PIN on the same Tablet. What was asked for stays beside what was received, and a signed requisition cannot be changed, not even directly in the database.
+- A Mechanic asks the parts room for parts (เบิกอะไหล่), for a piece of work on a car or for the workshop. The Branch's Storekeeper sees each one arrive on their screen within a few seconds, without reloading, and hands the parts over: changing a quantity, swapping a part or marking one unavailable. The Mechanic then signs with a finger and their PIN on the same Tablet. What was asked for stays beside what was received, and a signed requisition cannot be changed, not even directly in the database. Signing saves one PDF of it, in Thai and with no prices, which the Storekeeper, Clerk and Manager can open later (เปิด PDF).
 - The other home screens are still empty. The rest of release 1 comes with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
 
 It runs on made-up data only, locally and at the [demo address](#the-demo-address). No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
@@ -98,6 +98,7 @@ lib/parts.ts            # the Parts List; its prices are stripped for those who 
 lib/requisitions.ts     # Parts Requisitions: a Mechanic asks, the parts room's queue
 lib/handover.ts         # the parts room hands over; the Mechanic signs with name, finger and PIN
 lib/signature.ts        # a drawn signature as SVG path data
+lib/requisition-pdf.ts  # the frozen PDF made at signing (fonts in lib/pdf-fonts, OFL)
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time

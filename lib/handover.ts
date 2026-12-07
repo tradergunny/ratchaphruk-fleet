@@ -1,7 +1,8 @@
 import { AccessError, forStaff } from "@/lib/access";
 import { can } from "@/lib/permissions";
 import { verifyPin } from "@/lib/pin";
-import type { Requester } from "@/lib/requisitions";
+import { renderRequisitionPdf } from "@/lib/requisition-pdf";
+import { getRequisition, type Requester } from "@/lib/requisitions";
 import { cleanSignature } from "@/lib/signature";
 import { forWorkshop } from "@/lib/tenant";
 
@@ -192,15 +193,56 @@ export async function signForParts(
   const pin = await verifyPin(forWorkshop(keeper.workshopId), mechanic.id, input.pin);
   if (!pin.ok) return fail(pin.reason === "locked" ? "lockedPin" : pin.reason === "wrong" ? "wrongPin" : "notFound");
 
+  // The frozen PDF (issue 19), from the requisition as it stands now, saved
+  // in the same write as the signature. If the handover changed meanwhile,
+  // the write below finds nothing and the PDF is thrown away.
+  const signedAt = new Date();
+  const pdf = await frozenPdf(db, keeper, requisitionId, { receivedByName: mechanic.name, signedAt, signature });
+  if (!pdf) return fail("changed");
+
   const { count } = await db.partsRequisition.updateMany({
     where: { id: requisitionId, status: "HANDED_OVER", handedOverAt: requisition.handedOverAt },
     data: {
       status: "SIGNED",
       receivedByStaffId: mechanic.id,
       receivedByName: mechanic.name,
-      signedAt: new Date(),
+      signedAt,
       signature,
+      pdf: Buffer.from(pdf),
     },
   });
   return count === 1 ? { ok: true } : fail("changed");
+}
+
+/** The PDF of a requisition about to be signed; null if it is not ready to sign. */
+async function frozenPdf(
+  db: ReturnType<typeof forStaff>,
+  keeper: Requester & { branchId: string },
+  requisitionId: string,
+  signed: { receivedByName: string; signedAt: Date; signature: string },
+) {
+  // One after another: the local dev database mixes up simultaneous queries.
+  const view = await getRequisition(db, requisitionId);
+  const workshop = await db.workshop.findUnique({ where: { id: keeper.workshopId }, select: { name: true } });
+  const branch = await db.branch.findUnique({ where: { id: keeper.branchId }, select: { name: true } });
+  if (!view || !workshop || !branch || !view.handedOverByName || !view.handedOverAt) return null;
+  const lines = view.lines.map((line) =>
+    line.givenName != null && line.givenQuantity != null
+      ? { name: line.name, quantity: line.quantity, givenName: line.givenName, givenQuantity: line.givenQuantity }
+      : null,
+  );
+  if (lines.some((line) => line == null)) return null;
+  return renderRequisitionPdf({
+    workshopName: workshop.name,
+    branchName: branch.name,
+    plate: view.plate,
+    visitNumber: view.visitNumber,
+    workTitle: view.workTitle,
+    requestedByName: view.requestedByName,
+    createdAt: view.createdAt,
+    lines: lines as NonNullable<(typeof lines)[number]>[],
+    handedOverByName: view.handedOverByName,
+    handedOverAt: view.handedOverAt,
+    ...signed,
+  });
 }

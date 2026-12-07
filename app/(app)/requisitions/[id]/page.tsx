@@ -1,4 +1,4 @@
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, FileText, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -141,10 +141,23 @@ export default async function RequisitionPage({ params, searchParams }: PageProp
 
       {requisition.status === "SIGNED" && requisition.signature && requisition.signedAt && (
         <section className="flex flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-          <p className="flex items-center gap-2 font-medium text-ok">
-            <Lock className="size-5" aria-hidden />
-            {t("handover.signedNote")}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex items-center gap-2 font-medium text-ok">
+              <Lock className="size-5" aria-hidden />
+              {t("handover.signedNote")}
+            </p>
+            {can(session.role, "requisition.pdf") && (
+              <a
+                href={`/requisitions/${requisition.id}/pdf`}
+                target="_blank"
+                rel="noopener"
+                className="ml-auto flex h-11 items-center gap-2 rounded-full bg-muted px-4 font-medium hover:bg-border"
+              >
+                <FileText className="size-5" aria-hidden />
+                {t("pdf.open")}
+              </a>
+            )}
+          </div>
           <p className="text-lg">
             {t("handover.receivedBy", {
               name: requisition.receivedByName ?? "",

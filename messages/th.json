@@ -390,5 +390,22 @@
     "signedNote": "เซ็นรับแล้ว ใบเบิกนี้แก้ไขไม่ได้อีก",
     "receivedBy": "รับของโดย {name} · {date} {time}",
     "signatureOf": "ลายเซ็นของ {name}"
+  },
+  "pdf": {
+    "title": "ใบเบิกอะไหล่",
+    "for": "สำหรับ",
+    "work": "งาน",
+    "workshopUse": "ของใช้ในอู่",
+    "askedBy": "ขอโดย",
+    "part": "อะไหล่",
+    "asked": "ขอ",
+    "given": "จ่าย",
+    "unavailable": "ไม่มีของ",
+    "askedAs": "ขอ: {name}",
+    "handedOverBy": "จ่ายของโดย",
+    "receivedBy": "รับของโดย",
+    "signatureOf": "ลายเซ็นของ {name}",
+    "frozen": "บันทึกเมื่อเซ็นรับ เอกสารนี้ไม่เปลี่ยนแปลงอีก ไม่ต้องพิมพ์",
+    "open": "เปิด PDF"
   }
 }
