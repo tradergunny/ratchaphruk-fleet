@@ -412,7 +412,7 @@
       "back": "Back",
       "hint": "Read-only: sends nothing to anyone, and never shows the token or the secret.",
       "ready": "Connected: Appointment invitations can go out on LINE.",
-      "notReady": "Not fully connected: nothing can go out on LINE yet.",
+      "notReady": "Not fully connected: fix the lines not yet passed below. Until then invitations may still go out, but drivers' answers may not come back.",
       "pass": "Passed",
       "fail": "Not yet",
       "check_basicId": "LINE_OA_BASIC_ID",
