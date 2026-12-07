@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/blocks/action-form";
+import { createCooperative } from "@/lib/cars";
 import { tenantContext } from "@/lib/session";
 import {
   createBranch,
@@ -89,4 +90,12 @@ export async function revokeTabletAction(_prev: FormState, formData: FormData): 
   const result = await revokeTablet(db, text(formData, "tabletId"));
   if (result.ok) revalidatePath("/tablet-setup");
   return done(result);
+}
+
+export async function addCooperative(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { session, db } = await tenantContext("cooperative.manage");
+  const result = await createCooperative(db, session.workshopId, text(formData, "name"));
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/settings");
+  return { ok: true };
 }

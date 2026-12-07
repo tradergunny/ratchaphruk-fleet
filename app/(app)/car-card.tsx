@@ -1,0 +1,186 @@
+import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { ActionForm, Field } from "@/components/blocks/action-form";
+import { PlateChip } from "@/components/blocks/plate-chip";
+import type { CarSummary } from "@/lib/cars";
+import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
+import { formatPhone } from "@/lib/normalize";
+import { INPUT_CLASS } from "@/lib/ui";
+import {
+  addRegularDriverAction,
+  changeContractHolderAction,
+  removeRegularDriverAction,
+} from "./cars/actions";
+
+type Person = { id: string; name: string; phone: string | null; lineContact?: string | null };
+
+/** Name, phone and LINE of one person, as the counter reads them. */
+async function PersonLine({ person }: { person: Person }) {
+  const t = await getTranslations("cars");
+  return (
+    <>
+      <span className="block font-semibold">{person.name}</span>
+      {(person.phone || person.lineContact) && (
+        <span className="block text-sm text-muted-foreground">
+          {person.phone && (
+            <>
+              {t("phone")} <a href={`tel:${person.phone}`} className="tabular-nums hover:underline">{formatPhone(person.phone)}</a>
+            </>
+          )}
+          {person.phone && person.lineContact && " · "}
+          {person.lineContact && `${t("line")} ${person.lineContact}`}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * Pick someone already known, or type a new person. A phone is not an
+ * identity, so nothing is matched by it: the counter decides.
+ */
+async function PersonFields({ drivers }: { drivers: Person[] }) {
+  const t = await getTranslations("cars");
+  return (
+    <>
+      {drivers.length > 0 && (
+        <Field label={t("existingPerson")} className="basis-full">
+          <select name="driverId" defaultValue="" className={INPUT_CLASS}>
+            <option value="">{t("newPersonOption")}</option>
+            {drivers.map((driver) => (
+              <option key={driver.id} value={driver.id}>
+                {driver.phone ? `${driver.name} · ${formatPhone(driver.phone)}` : driver.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {drivers.length > 0 && (
+        <p className="basis-full text-sm font-medium text-muted-foreground">{t("orNewPerson")}</p>
+      )}
+      <Field label={t("personName")}>
+        <input name="name" maxLength={80} autoComplete="off" className={INPUT_CLASS} />
+      </Field>
+      <Field label={t("personPhone")}>
+        <input name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="off" className={INPUT_CLASS} />
+      </Field>
+      <Field label={t("personLine")}>
+        <input name="lineContact" maxLength={50} autoComplete="off" className={INPUT_CLASS} />
+      </Field>
+    </>
+  );
+}
+
+function Disclosure({ summary, hint, children }: { summary: string; hint: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-[16px] bg-muted/60 open:bg-muted">
+      <summary className="cursor-pointer list-none rounded-[16px] px-4 py-2.5 font-medium text-primary marker:hidden hover:bg-muted">
+        {summary}
+      </summary>
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        <p className="text-sm text-muted-foreground">{hint}</p>
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/**
+ * One car as the plate search shows it: plate, Cooperative, Contract Holder
+ * and regular Drivers, and the counter's changes to them.
+ */
+export async function CarCard({
+  car,
+  drivers,
+  locale,
+  canManage,
+}: {
+  car: CarSummary;
+  drivers: Person[];
+  locale: DateLocale;
+  canManage: boolean;
+}) {
+  const t = await getTranslations("cars");
+  const holder = car.contract;
+
+  return (
+    <article className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <PlateChip plate={car.plate} size="xl" />
+        {car.province && <span className="text-muted-foreground">{car.province}</span>}
+        <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
+          {car.cooperative.name}
+        </span>
+      </header>
+
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <dt className="mb-1 text-sm font-semibold text-muted-foreground">{t("contractHolder")}</dt>
+          <dd>
+            {holder ? (
+              <>
+                <PersonLine person={holder.driver} />
+                <span className="block text-sm text-muted-foreground">
+                  {t("since", { date: formatDate(holder.startsOn, locale) })}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">{t("noContractHolder")}</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="mb-1 text-sm font-semibold text-muted-foreground">{t("regularDrivers")}</dt>
+          <dd>
+            {car.regularDrivers.length === 0 ? (
+              <span className="text-muted-foreground">{t("noRegularDrivers")}</span>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {car.regularDrivers.map((regular) => (
+                  <li key={regular.id} className="flex items-start gap-3">
+                    <span className="min-w-0 flex-1">
+                      <PersonLine person={regular.driver} />
+                    </span>
+                    {canManage && (
+                      <ActionForm
+                        action={removeRegularDriverAction}
+                        submitLabel={t("removeRegularDriver")}
+                        variant="outline"
+                        className="flex-none"
+                      >
+                        <input type="hidden" name="regularDriverId" value={regular.id} />
+                      </ActionForm>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      {canManage && (
+        <div className="flex flex-col gap-2">
+          <Disclosure
+            summary={holder ? t("changeContractHolder") : t("setContractHolder")}
+            hint={t("changeContractHolderHint")}
+          >
+            <ActionForm action={changeContractHolderAction} submitLabel={holder ? t("changeContractHolder") : t("setContractHolder")}>
+              <input type="hidden" name="carId" value={car.id} />
+              <PersonFields drivers={drivers.filter((d) => d.id !== holder?.driver.id)} />
+              <Field label={t("startsOn")} className="max-w-48">
+                <input name="startsOn" type="date" required defaultValue={todayInput()} className={INPUT_CLASS} />
+              </Field>
+            </ActionForm>
+          </Disclosure>
+          <Disclosure summary={t("addRegularDriver")} hint={t("addRegularDriverHint")}>
+            <ActionForm action={addRegularDriverAction} submitLabel={t("addRegularDriver")}>
+              <input type="hidden" name="carId" value={car.id} />
+              <PersonFields drivers={drivers} />
+            </ActionForm>
+          </Disclosure>
+        </div>
+      )}
+    </article>
+  );
+}

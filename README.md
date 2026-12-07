@@ -4,12 +4,13 @@ A repair record for each car in an in-house taxi fleet workshop, built first wit
 
 ## Where it stands
 
-The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11)) and knows who is who ([issue 12](https://github.com/tradergunny/ratchaphruk-fleet/issues/12)):
+The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fleet/issues/11)), knows who is who ([issue 12](https://github.com/tradergunny/ratchaphruk-fleet/issues/12)) and knows the cars ([issue 13](https://github.com/tradergunny/ratchaphruk-fleet/issues/13)):
 
 - Five roles: Manager, Clerk, Mechanic, Storekeeper and Sales. Everyone but the Manager belongs to one Branch.
 - Managers, Clerks and Sales sign in with email and password. Mechanics and Storekeepers tap their name on a Branch's Tablet and type a four-digit PIN.
 - A Manager adds Branches and staff and sets or resets a PIN, under ตั้งค่า.
-- Each role lands on its own home screen, still empty. Cars, Visits and Parts Requisitions come with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
+- At the counter (Manager, Clerk), typing part of a plate finds the car with its Cooperative, its Contract Holder and its regular Drivers. A car that is not found is added there. Changing the Contract Holder ends the old period and keeps it. A Manager adds Cooperatives under ตั้งค่า.
+- The other home screens are still empty. Visits and Parts Requisitions come with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
 
 It runs on made-up data only, locally and at the [demo address](#the-demo-address). No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
 
@@ -45,7 +46,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches.
+Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches, three invented Cooperatives and seven cars (try typing `ทก 12` at the counter).
 
 | Login | Password | Role | Branch |
 |---|---|---|---|
@@ -89,6 +90,7 @@ lib/permissions.ts      # which role may open which screen: can()
 lib/sign-in.ts          # email and password; name and PIN; is a session still good
 lib/pin.ts, tablet.ts   # the four-digit PIN and its lock; a Branch's Tablet
 lib/staff-admin.ts      # what a Manager does to Branches, staff, PINs and Tablets
+lib/cars.ts             # cars, Cooperatives, Contract Holder periods, regular Drivers
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time

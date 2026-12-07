@@ -2,7 +2,8 @@
 //
 // Issue 11: Workshop, Staff, User (login and tenancy). Issue 12: Branch,
 // Tablet, the five roles on Staff, and the PIN a Mechanic or Storekeeper signs
-// in with. The other fleet tables (cars, Visit, Parts Requisition, ...) arrive
+// in with. Issue 13: Car, Cooperative, Driver, ContractPeriod, RegularDriver.
+// The other fleet tables (Visit, Parts Requisition, ...) arrive
 // with their own issues and are new to this product (decision 39 in
 // docs/milestones/M9-fleet-repair-trial.md); none of AutomotiveOA's garage
 // tables come over.
@@ -39,6 +40,12 @@ model Workshop {
   staff    Staff[]
   users    User[]
   tablets  Tablet[]
+
+  cooperatives    Cooperative[]
+  cars            Car[]
+  drivers         Driver[]
+  contractPeriods ContractPeriod[]
+  regularDrivers  RegularDriver[]
 
   @@map("workshops")
 }
@@ -146,6 +153,116 @@ model Tablet {
 
   @@index([workshopId, branchId])
   @@map("tablets")
+}
+
+/// The organisation a car belongs to, such as Ratchaphruk or Boworn, shown
+/// as a label on the car (CONTEXT.md: Cooperative). Never a single person.
+model Cooperative {
+  id         String   @id @default(cuid())
+  workshopId String   @map("workshop_id")
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  cars     Car[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, name])
+  @@map("cooperatives")
+}
+
+/// A car the Workshop serves, found by its plate. Workshop-wide, not
+/// Branch-scoped: a car can come to any Branch (CONTEXT.md: Branch).
+model Car {
+  id            String   @id @default(cuid())
+  workshopId    String   @map("workshop_id")
+  /// normalizePlate() form, on every write and lookup (lib/normalize.ts).
+  /// Unique in one Workshop, ignoring province.
+  plate         String
+  /// The province on the plate, as written. Shown, never part of the match.
+  province      String?
+  cooperativeId String   @map("cooperative_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  workshop        Workshop         @relation(fields: [workshopId], references: [id])
+  cooperative     Cooperative      @relation(fields: [workshopId, cooperativeId], references: [workshopId, id])
+  contractPeriods ContractPeriod[]
+  regularDrivers  RegularDriver[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, plate])
+  @@index([workshopId, cooperativeId])
+  @@map("cars")
+}
+
+/// A person who drives a taxi or brings one in (CONTEXT.md: Driver). A
+/// Contract Holder is a Driver too. Phone is NOT an identity key: the
+/// workshop's data may lack phones, and drivers share them. The LINE contact
+/// belongs to the person, not to the car.
+model Driver {
+  id          String   @id @default(cuid())
+  workshopId  String   @map("workshop_id")
+  name        String
+  /// normalizePhone() form, or null.
+  phone       String?
+  /// A LINE ID as the person gave it, or null. Linking a person's LINE
+  /// account to a car is issue 28.
+  lineContact String?  @map("line_contact")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workshop        Workshop         @relation(fields: [workshopId], references: [id])
+  contractPeriods ContractPeriod[]
+  regularCars     RegularDriver[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId, name])
+  @@map("drivers")
+}
+
+/// One Driver holding one car's contract for a stated period (CONTEXT.md:
+/// Contract Holder). The period runs from startsOn up to, not including,
+/// endsOn; an open period (endsOn null) is the car's current Contract Holder.
+/// A car has at most one open period: a partial unique index in the
+/// migration holds this. Changing the Contract Holder ends the open period
+/// and starts a new one (lib/cars.ts); old periods are never deleted.
+model ContractPeriod {
+  id         String    @id @default(cuid())
+  workshopId String    @map("workshop_id")
+  carId      String    @map("car_id")
+  driverId   String    @map("driver_id")
+  startsOn   DateTime  @map("starts_on") @db.Date
+  endsOn     DateTime? @map("ends_on") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  car      Car      @relation(fields: [workshopId, carId], references: [workshopId, id])
+  driver   Driver   @relation(fields: [workshopId, driverId], references: [workshopId, id])
+
+  @@index([workshopId, carId])
+  @@index([workshopId, driverId])
+  @@map("contract_periods")
+}
+
+/// A Driver who regularly drives a car without holding its contract, such
+/// as a second-shift driver (CONTEXT.md: Driver).
+model RegularDriver {
+  id         String   @id @default(cuid())
+  workshopId String   @map("workshop_id")
+  carId      String   @map("car_id")
+  driverId   String   @map("driver_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id])
+  car      Car      @relation(fields: [workshopId, carId], references: [workshopId, id])
+  driver   Driver   @relation(fields: [workshopId, driverId], references: [workshopId, id])
+
+  @@unique([workshopId, carId, driverId])
+  @@index([workshopId, driverId])
+  @@map("regular_drivers")
 }
 
 /// The five roles (decision 29). Mechanic, Storekeeper and Sales never see a

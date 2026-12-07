@@ -51,6 +51,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
+  const inThem = { where: { workshopId: { in: workshopIds } } };
+  await prismaUnscoped.regularDriver.deleteMany(inThem);
+  await prismaUnscoped.contractPeriod.deleteMany(inThem);
+  await prismaUnscoped.car.deleteMany(inThem);
+  await prismaUnscoped.driver.deleteMany(inThem);
+  await prismaUnscoped.cooperative.deleteMany(inThem);
   await prismaUnscoped.tablet.deleteMany({ where: { workshopId: { in: workshopIds } } });
   await prismaUnscoped.user.deleteMany({ where: { workshopId: { in: workshopIds } } });
   await prismaUnscoped.staff.deleteMany({ where: { workshopId: { in: workshopIds } } });
@@ -441,5 +447,92 @@ describe("issue 12 models are scoped (Branch, Tablet) and pinned to their Worksh
       data: { workshopId: workshopA.id, branchId: branchA.id, name: `${run} clerk`, role: "CLERK" },
     });
     await prismaUnscoped.staff.delete({ where: { id: ok.id } });
+  });
+});
+
+describe("issue 13 models are scoped (cars and their people) and pinned to their Workshop", () => {
+  const ids = {} as Record<"coopA" | "coopB" | "carA" | "carB" | "driverA" | "driverB", string>;
+
+  beforeAll(async () => {
+    for (const [key, workshopId] of [
+      ["A", workshopA.id],
+      ["B", workshopB.id],
+    ] as const) {
+      const coop = await prismaUnscoped.cooperative.create({
+        data: { workshopId, name: `${run} สหกรณ์` },
+      });
+      // The SAME plate in both Workshops on purpose: plates are per Workshop.
+      const car = await prismaUnscoped.car.create({
+        data: { workshopId, plate: "9ทก9999", cooperativeId: coop.id },
+      });
+      const driver = await prismaUnscoped.driver.create({
+        data: { workshopId, name: `${run} คนขับ ${key}` },
+      });
+      await prismaUnscoped.contractPeriod.create({
+        data: { workshopId, carId: car.id, driverId: driver.id, startsOn: new Date("2026-01-01") },
+      });
+      await prismaUnscoped.regularDriver.create({
+        data: { workshopId, carId: car.id, driverId: driver.id },
+      });
+      ids[`coop${key}`] = coop.id;
+      ids[`car${key}`] = car.id;
+      ids[`driver${key}`] = driver.id;
+    }
+  });
+
+  it("each Workshop sees only its own cars, Cooperatives and people", async () => {
+    const db = forWorkshop(workshopA.id);
+    expect((await db.car.findMany({ where: { plate: "9ทก9999" } })).map((c) => c.id)).toEqual([ids.carA]);
+    expect((await db.cooperative.findMany({})).map((c) => c.id)).toEqual([ids.coopA]);
+    expect((await db.driver.findMany({})).map((d) => d.id)).toEqual([ids.driverA]);
+    expect((await db.contractPeriod.findMany({})).map((p) => p.carId)).toEqual([ids.carA]);
+    expect((await db.regularDriver.findMany({})).map((r) => r.carId)).toEqual([ids.carA]);
+    expect(await db.car.findUnique({ where: { id: ids.carB } })).toBeNull();
+    await expect(
+      db.driver.update({ where: { id: ids.driverB }, data: { name: "x" } }),
+    ).rejects.toThrow(TenantGuardError);
+  });
+
+  it("a plate is unique in one Workshop only", async () => {
+    await expect(
+      prismaUnscoped.car.create({
+        data: { workshopId: workshopA.id, plate: "9ทก9999", cooperativeId: ids.coopA },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("the database refuses a plate that was not normalized", async () => {
+    for (const plate of ["9ทก 1", "9ทก-1", "9ทก.1", "9ab1", ""]) {
+      await expect(
+        prismaUnscoped.car.create({
+          data: { workshopId: workshopA.id, plate, cooperativeId: ids.coopA },
+        }),
+        plate,
+      ).rejects.toThrow();
+    }
+  });
+
+  it("the composite FKs reject a link to another Workshop's Cooperative, car or Driver", async () => {
+    await expect(
+      prismaUnscoped.car.create({
+        data: { workshopId: workshopA.id, plate: "9ทก1", cooperativeId: ids.coopB },
+      }),
+    ).rejects.toThrow();
+    const start = new Date("2026-02-01");
+    for (const [carId, driverId] of [
+      [ids.carB, ids.driverA],
+      [ids.carA, ids.driverB],
+    ]) {
+      await expect(
+        prismaUnscoped.contractPeriod.create({
+          data: { workshopId: workshopA.id, carId: carId!, driverId: driverId!, startsOn: start, endsOn: start },
+        }),
+      ).rejects.toThrow();
+      await expect(
+        prismaUnscoped.regularDriver.create({
+          data: { workshopId: workshopA.id, carId: carId!, driverId: driverId! },
+        }),
+      ).rejects.toThrow();
+    }
   });
 });

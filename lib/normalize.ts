@@ -46,3 +46,14 @@ export function formatPhone(normalized: string): string {
 export function normalizePlate(input: string): string {
   return input.replace(/[\s\-.]+/g, "").toUpperCase();
 }
+
+/**
+ * A stored plate split for display, the way it is painted: the letters (and
+ * any leading digit) apart from the final number ("ทก1234" → "ทก" + "1234",
+ * "1กข5201" → "1กข" + "5201"). Anything else is shown whole, as the number.
+ */
+export function splitPlate(plate: string): { prefix: string; number: string } {
+  const match = /^(.*?)(\d+)$/.exec(plate);
+  if (!match || !match[1]) return { prefix: "", number: plate };
+  return { prefix: match[1], number: match[2]! };
+}

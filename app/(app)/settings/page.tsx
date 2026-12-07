@@ -4,16 +4,20 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { INPUT_CLASS } from "@/lib/ui";
 import { tenantContext } from "@/lib/session";
-import { addBranch } from "./actions";
+import { addBranch, addCooperative } from "./actions";
 
-// The Manager's settings: the Workshop's Branches. Staff, PINs and Tablets
-// are on each Branch's own page.
+// The Manager's settings: the Workshop's Branches and Cooperatives. Staff,
+// PINs and Tablets are on each Branch's own page.
 export default async function SettingsPage() {
   const { db } = await tenantContext("branch.manage");
   const t = await getTranslations("settings");
   const branches = await db.branch.findMany({
     orderBy: [{ active: "desc" }, { name: "asc" }],
     select: { id: true, name: true, active: true, _count: { select: { staff: true } } },
+  });
+  const cooperatives = await db.cooperative.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, _count: { select: { cars: true } } },
   });
 
   return (
@@ -66,6 +70,38 @@ export default async function SettingsPage() {
             />
           </Field>
         </ActionForm>
+      </section>
+
+      <section className="rounded-card bg-card p-2 shadow-card">
+        <h2 className="px-4 pt-3 text-sm font-semibold text-muted-foreground">{t("cooperatives")}</h2>
+        <p className="px-4 pb-2 text-sm text-muted-foreground">{t("cooperativesHint")}</p>
+        {cooperatives.length === 0 ? (
+          <p className="px-4 pb-4 text-muted-foreground">{t("cooperativesEmpty")}</p>
+        ) : (
+          <ul className="divide-y">
+            {cooperatives.map((cooperative) => (
+              <li key={cooperative.id} className="flex items-baseline gap-3 px-4 py-3.5">
+                <span className="min-w-0 flex-1 truncate text-base font-semibold">{cooperative.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("carCount", { count: cooperative._count.cars })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="px-4 pt-2 pb-4">
+          <ActionForm action={addCooperative} submitLabel={t("addCooperative")}>
+            <Field label={t("cooperativeName")}>
+              <input
+                name="name"
+                required
+                maxLength={80}
+                placeholder={t("cooperativeNamePlaceholder")}
+                className={INPUT_CLASS}
+              />
+            </Field>
+          </ActionForm>
+        </div>
       </section>
     </div>
   );

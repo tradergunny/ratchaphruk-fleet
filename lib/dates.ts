@@ -52,3 +52,30 @@ export function formatTime(date: Date): string {
 export function formatWeekday(date: Date, locale: DateLocale): string {
   return parts(date, locale, { weekday: "long" }).pick("weekday");
 }
+
+/**
+ * A calendar date with no time, such as the first day of a Contract Holder's
+ * period, is stored as midnight UTC of that day (a Postgres DATE). These two
+ * turn one into the "YYYY-MM-DD" a date input uses, and back.
+ */
+export function toDateInput(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** "2026-12-07" → that day at midnight UTC, or null if it is not a real date. */
+export function parseDateInput(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || toDateInput(date) !== value ? null : date;
+}
+
+/** Today in Bangkok, as a date input value. The server may run in UTC. */
+export function todayInput(now: Date = new Date()): string {
+  // en-CA writes ISO order, Gregorian, "2026-12-07".
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: WORKSHOP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
