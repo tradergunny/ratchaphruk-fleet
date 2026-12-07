@@ -59,6 +59,7 @@ model Workshop {
   reopenings       VisitReopening[]
   visitPhotos      VisitPhoto[]
   lineLinks        LineLink[]
+  appointments     Appointment[]
 
   @@map("workshops")
 }
@@ -84,6 +85,7 @@ model Branch {
   partCharges      PartCharge[]
   reopenings       VisitReopening[]
   visitPhotos      VisitPhoto[]
+  appointments     Appointment[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -130,6 +132,7 @@ model Staff {
   reopenings    VisitReopening[]
   addedPhotos   VisitPhoto[]
   lineLinks     LineLink[]
+  appointments  Appointment[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -224,6 +227,7 @@ model Car {
   visits          Visit[]
   mismatches      ContractMismatch[]
   lineLinks       LineLink[]
+  appointments    Appointment[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, plate])
@@ -253,6 +257,7 @@ model Driver {
   chargedVisits   Visit[]
   mismatches      ContractMismatch[]
   lineLinks       LineLink[]
+  invitations     Appointment[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, name])
@@ -354,6 +359,7 @@ model Visit {
   partCharges   PartCharge[]
   reopenings    VisitReopening[]
   photos        VisitPhoto[]
+  appointment   Appointment?
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, number])
@@ -459,9 +465,10 @@ model RepairType {
   createdAt            DateTime @default(now()) @map("created_at")
   updatedAt            DateTime @updatedAt @map("updated_at")
 
-  workshop  Workshop    @relation(fields: [workshopId], references: [id])
-  group     RepairGroup @relation(fields: [workshopId, groupId], references: [workshopId, id])
-  workItems WorkItem[]
+  workshop     Workshop      @relation(fields: [workshopId], references: [id])
+  group        RepairGroup   @relation(fields: [workshopId, groupId], references: [workshopId, id])
+  workItems    WorkItem[]
+  appointments Appointment[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -750,4 +757,87 @@ model LineLink {
   @@index([workshopId, carId])
   @@index([workshopId, lineUserId])
   @@map("line_links")
+}
+
+/// Whether the driver has said yes to an Appointment's day (issue 29). It is
+/// arrived once a Visit is opened for it (visitId), and missed when its
+/// half-day passes without the car: both are read from the row, never stored
+/// (lib/appointments.ts).
+enum AppointmentAnswer {
+  WAITING
+  CONFIRMED
+}
+
+/// The morning or the afternoon: an Appointment names no hour.
+enum HalfDay {
+  MORNING
+  AFTERNOON
+}
+
+/// How the invitation reached the Contract Holder, or how their answer came.
+enum AppointmentChannel {
+  LINE
+  PHONE
+}
+
+/// A planned day for a car to come to a Branch, with the work expected
+/// (issue 29, decision 33; CONTEXT.md: Appointment). Sales or the Clerk makes
+/// it; the invitation goes to the car's Contract Holder at that time, on LINE
+/// if linked, or the Clerk phones. The driver accepts or asks for another
+/// day. It is not a Visit: opening a Visit for it marks it arrived.
+///
+/// The database holds the rules that overlapping requests could break
+/// (prisma/migrations/*_appointments): a car has at most one Appointment
+/// still to come, a Visit stands for at most one Appointment and only one of
+/// the same car, and an arrived or cancelled Appointment no longer changes.
+model Appointment {
+  id                   String              @id @default(cuid())
+  workshopId           String              @map("workshop_id")
+  branchId             String              @map("branch_id")
+  carId                String              @map("car_id")
+  /// The day, a Postgres DATE (lib/dates.ts), and its half.
+  day                  DateTime            @db.Date
+  half                 HalfDay
+  /// The work expected: a Repair Type's name when one was picked, or typed.
+  work                 String
+  repairTypeId         String?             @map("repair_type_id")
+  /// The problem the driver reports, as Sales or the Clerk wrote it down.
+  problem              String?
+  status               AppointmentAnswer   @default(WAITING)
+  /// Goes up each time the day changes, so a button on an older invitation
+  /// in LINE can no longer answer for the new day.
+  revision             Int                 @default(1)
+  /// The Contract Holder when it was made or last rebooked, copied.
+  inviteeDriverId      String?             @map("invitee_driver_id")
+  inviteeName          String?             @map("invitee_name")
+  /// LINE when the invitation was sent there; PHONE when the Clerk calls.
+  invitedVia           AppointmentChannel  @map("invited_via")
+  invitedAt            DateTime            @map("invited_at")
+  answeredAt           DateTime?           @map("answered_at")
+  answeredVia          AppointmentChannel? @map("answered_via")
+  /// Who wrote down an answer given on the phone.
+  answerRecordedByName String?             @map("answer_recorded_by_name")
+  /// The Visit opened for it: it has arrived. Set once, never changed.
+  visitId              String?             @map("visit_id")
+  cancelledAt          DateTime?           @map("cancelled_at")
+  cancelledByName      String?             @map("cancelled_by_name")
+  createdByStaffId     String              @map("created_by_staff_id")
+  /// Who made it, copied, so it reads the same after a rename.
+  createdByName        String              @map("created_by_name")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  workshop   Workshop    @relation(fields: [workshopId], references: [id])
+  branch     Branch      @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  car        Car         @relation(fields: [workshopId, carId], references: [workshopId, id])
+  repairType RepairType? @relation(fields: [workshopId, repairTypeId], references: [workshopId, id])
+  invitee    Driver?     @relation(fields: [workshopId, inviteeDriverId], references: [workshopId, id])
+  visit      Visit?      @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  createdBy  Staff       @relation(fields: [workshopId, createdByStaffId], references: [workshopId, id])
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, visitId])
+  @@index([workshopId, branchId, day])
+  @@index([workshopId, carId])
+  @@map("appointments")
 }

@@ -283,3 +283,22 @@ export function tokenInMessage(text: string): string | null {
   const match = /#([A-Za-z0-9_-]{24})(?![A-Za-z0-9_-])/.exec(text);
   return match ? match[1]! : null;
 }
+
+/**
+ * The LINE user who stands for this person on this car now, or null: a
+ * standing link, and the person is still the car's Contract Holder or one of
+ * its regular Drivers. For sending an Appointment's invitation (issue 29).
+ *
+ * The Workshop-wide client on purpose: the LINE user is a secret that
+ * forStaff() removes from every answer, and only the sending needs it.
+ */
+export async function lineUserFor(workshopId: string, carId: string, driverId: string): Promise<string | null> {
+  const db = forWorkshop(workshopId);
+  const link = await db.lineLink.findFirst({
+    where: { carId, driverId, ...STANDING, lineUserId: { not: null } },
+    orderBy: { usedAt: "desc" },
+    select: { lineUserId: true },
+  });
+  if (!link?.lineUserId) return null;
+  return (await mayBeLinked(db, carId, driverId)) ? link.lineUserId : null;
+}

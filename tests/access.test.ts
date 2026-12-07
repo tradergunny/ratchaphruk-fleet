@@ -53,6 +53,7 @@ const rows = {
   ...{ requisitionA: "", requisitionB: "", lineA: "", lineB: "" },
   ...{ chargeA: "", chargeB: "", reopeningA: "", reopeningB: "" },
   ...{ photoA: "", photoB: "" },
+  ...{ appointmentA: "", appointmentB: "" },
 };
 
 beforeAll(async () => {
@@ -128,6 +129,21 @@ beforeAll(async () => {
       },
     });
     rows[`photo${key}`] = photo.id;
+    const appointment = await prismaUnscoped.appointment.create({
+      data: {
+        workshopId,
+        branchId,
+        carId: car.id,
+        day: new Date("2030-01-07"),
+        half: "MORNING",
+        work: "x",
+        invitedVia: "PHONE",
+        invitedAt: new Date(),
+        createdByStaffId: clerkId,
+        createdByName: "x",
+      },
+    });
+    rows[`appointment${key}`] = appointment.id;
   }
 });
 
@@ -296,6 +312,27 @@ describe("a person's LINE linked to a car (issue 28)", () => {
   });
 });
 
+describe("Appointments (issue 29)", () => {
+  it("belong to a Branch; Sales and the counter read and write them, and nobody else", () => {
+    expect(BRANCH_SCOPED_MODELS).toContain("Appointment");
+    expect([...POLICY.Appointment.read].sort()).toEqual(["CLERK", "MANAGER", "SALES"]);
+    expect([...POLICY.Appointment.write].sort()).toEqual(["CLERK", "MANAGER", "SALES"]);
+  });
+
+  it("carry no price, so Sales reads all of one", async () => {
+    const fields = modelFields().Appointment!.map((field) => field.name);
+    expect(fields.filter(isPriceKey)).toEqual([]);
+  });
+
+  it("a Mechanic or Storekeeper cannot read one, even through the car", async () => {
+    for (const who of [f.mechanicA, f.storekeeperA]) {
+      const db = forStaff(f.actor(who));
+      await expect(db.appointment.findMany({})).rejects.toThrow(AccessError);
+      await expect(db.car.findMany({ include: { appointments: true } })).rejects.toThrow(AccessError);
+    }
+  });
+});
+
 describe("the Repair Type list and the work on a Visit (issue 15)", () => {
   it("the list is Workshop-wide: everyone reads it, only a Manager changes it", () => {
     for (const model of ["RepairGroup", "RepairType"] as const) {
@@ -330,6 +367,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     PartCharge: { inA: rows.chargeA, inB: rows.chargeB, reader: f.clerkA },
     VisitReopening: { inA: rows.reopeningA, inB: rows.reopeningB, reader: f.clerkA },
     VisitPhoto: { inA: rows.photoA, inB: rows.photoB, reader: f.mechanicA },
+    Appointment: { inA: rows.appointmentA, inB: rows.appointmentB, reader: f.salesA },
   });
 
   it("every Branch-scoped table has a case here", () => {

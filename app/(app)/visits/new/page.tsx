@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
+import { appointmentOfCar } from "@/lib/appointments";
 import { getCar } from "@/lib/cars";
 import { formatDate } from "@/lib/dates";
 import { tenantContext } from "@/lib/session";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { visitsOfCar } from "@/lib/visits";
+import { whenLabel } from "../../appointments/appointment-row";
 import { OpenVisitForm } from "./open-visit-form";
 
 // Opening a Visit takes one screen (issue 14): the car, who it charges, the
@@ -31,6 +33,9 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/visits/
   const branches = session.branchId
     ? null
     : await db.branch.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  // The car's Appointment at this Branch, if it has one to come (issue 29):
+  // the form offers to do its planned work.
+  const appointment = await appointmentOfCar(db, car.id, session.branchId);
 
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-[18px] lg:grid-cols-[1fr_320px]">
@@ -70,6 +75,15 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/visits/
             }
             lastMileageKm={history.lastMileageKm}
             branches={branches}
+            appointment={
+              appointment && {
+                id: appointment.id,
+                branchId: appointment.branchId,
+                when: await whenLabel(appointment.day, appointment.half, locale),
+                work: appointment.work,
+                problem: appointment.problem,
+              }
+            }
           />
         )}
       </section>

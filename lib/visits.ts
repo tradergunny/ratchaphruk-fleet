@@ -1,4 +1,5 @@
 import { AccessError, forStaff, type Actor, type StaffDb } from "@/lib/access";
+import { AppointmentGone, appointmentOfCar, arriveWithVisit } from "@/lib/appointments";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { MileageMissingReason } from "@/lib/generated/prisma/enums";
 import { can } from "@/lib/permissions";
@@ -36,7 +37,8 @@ export type VisitError =
   | "symptomTooLong"
   | "chargedNameRequired"
   | "nameTooLong"
-  | "alreadyOpen";
+  | "alreadyOpen"
+  | "appointmentGone";
 
 export type OpenVisitResult =
   | { ok: true; id: string; number: number }
@@ -137,6 +139,11 @@ export type OpenVisitInput = {
   chargedName?: string;
   /** The Clerk has seen that the mileage is below the last one and keeps it. */
   confirmLowMileage?: boolean;
+  /**
+   * The car's Appointment, when the Clerk does its planned work on this
+   * Visit (issue 29): it has arrived, and its work goes on the Visit.
+   */
+  appointmentId?: string;
 };
 
 /**
@@ -200,6 +207,13 @@ export async function openVisit(opener: Opener, input: OpenVisitInput): Promise<
   }
   const mismatch = charged.driverId == null;
 
+  // The Appointment, read through the Clerk's own client: theirs to see,
+  // for this car, and at the Branch the Visit opens at.
+  if (input.appointmentId) {
+    const appointment = await appointmentOfCar(db, car.id, branchId);
+    if (appointment?.id !== input.appointmentId) return fail("appointmentGone");
+  }
+
   const history = await visitsOfCar(opener.workshopId, car.id);
   if (history.open) return fail("alreadyOpen");
   if (
@@ -247,9 +261,14 @@ export async function openVisit(opener: Opener, input: OpenVisitInput): Promise<
           },
         });
       }
+      if (input.appointmentId) {
+        await arriveWithVisit(tx, opener, input.appointmentId, { id: visit.id, carId: car.id, branchId });
+      }
       return { ok: true as const, id: visit.id, number: visit.number };
     });
   } catch (error) {
+    // Its Appointment arrived with another Visit, or was cancelled, meanwhile.
+    if (error instanceof AppointmentGone) return fail("appointmentGone");
     // Someone opened a Visit for this car a moment ago.
     if (isUniqueViolation(error)) return fail("alreadyOpen");
     throw error;

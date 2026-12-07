@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CalendarCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { Field } from "@/components/blocks/action-form";
@@ -22,6 +22,7 @@ export function OpenVisitForm({
   holder,
   lastMileageKm,
   branches,
+  appointment,
 }: {
   carId: string;
   /** The car's recorded Contract Holder, already formatted. */
@@ -29,6 +30,8 @@ export function OpenVisitForm({
   lastMileageKm: number | null;
   /** For a Manager, who chooses the Branch. Null for everyone else. */
   branches: { id: string; name: string }[] | null;
+  /** The car's Appointment to come at this Branch, already formatted (issue 29). */
+  appointment: { id: string; branchId: string; when: string; work: string; problem: string | null } | null;
 }) {
   const t = useTranslations();
   const [state, action, pending] = useActionState<OpenVisitState, FormData>(openVisitAction, {});
@@ -38,9 +41,10 @@ export function OpenVisitForm({
   const [mileage, setMileage] = useState("");
   const [reason, setReason] = useState("");
   const [confirmLow, setConfirmLow] = useState(false);
-  const [symptom, setSymptom] = useState("");
+  const [planned, setPlanned] = useState(appointment != null);
+  const [symptom, setSymptom] = useState(appointment?.problem ?? "");
   const [broughtBy, setBroughtBy] = useState("");
-  const [branchId, setBranchId] = useState(branches?.length === 1 ? branches[0]!.id : "");
+  const [branchId, setBranchId] = useState(appointment?.branchId ?? (branches?.length === 1 ? branches[0]!.id : ""));
 
   const typedKm = /^\d+$/.test(digits(mileage)) ? Number(digits(mileage)) : null;
   const last = state.lastMileageKm ?? lastMileageKm;
@@ -49,6 +53,31 @@ export function OpenVisitForm({
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="carId" value={carId} />
+
+      {appointment && (
+        <label className="flex items-start gap-3 rounded-[16px] bg-primary/10 px-4 py-3">
+          <input
+            type="checkbox"
+            name="appointmentId"
+            value={appointment.id}
+            checked={planned}
+            onChange={(event) => setPlanned(event.target.checked)}
+            className="mt-1 size-5 flex-none"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 font-semibold">
+              <CalendarCheck className="size-4" aria-hidden />
+              {t("appointments.planned")}
+            </span>
+            <span className="block">{t("appointments.plannedHint", { when: appointment.when, work: appointment.work })}</span>
+            {appointment.problem && (
+              <span className="block text-sm text-muted-foreground">
+                {t("appointments.plannedProblem", { problem: appointment.problem })}
+              </span>
+            )}
+          </span>
+        </label>
+      )}
 
       {editingHolder ? (
         <div className="flex flex-col gap-2">
