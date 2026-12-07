@@ -178,6 +178,12 @@ describe("Done when: an opening count of 10, 3 received and 4 signed for shows 9
       recordedByName: "x",
     };
     await expect(prismaUnscoped.stockEntry.create({ data: { ...entry, kind: "OPENING", quantity: 1 } })).rejects.toThrow();
+    // Two first entries at the same moment cannot both be saved: each waits
+    // for the other (the trigger's lock), and one opening count per Branch
+    // and part is a unique index besides.
+    const [index] = await prismaUnscoped.$queryRaw<{ indexdef: string }[]>`
+      SELECT indexdef FROM pg_indexes WHERE indexname = 'stock_entries_one_opening'`;
+    expect(index?.indexdef).toMatch(/UNIQUE INDEX .* WHERE \(kind = 'OPENING'::"StockEntryKind"\)/);
     // Received is above zero; no entry is zero; a day still to come is refused.
     for (const quantity of ["-3", "0", "1.5", "สาม"]) {
       expect(await record(f.storekeeperA, { partId: tyreEv, quantity }), quantity).toEqual({

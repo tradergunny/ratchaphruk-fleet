@@ -62,6 +62,10 @@ BEGIN
     IF TG_OP <> 'INSERT' THEN
         RAISE EXCEPTION 'a stock entry cannot be changed or deleted' USING ERRCODE = 'check_violation';
     END IF;
+    -- One entry at a time per Branch and part, so two first entries made at
+    -- the same moment cannot both pass the opening-count check below.
+    PERFORM pg_advisory_xact_lock(hashtextextended(
+        'stock_entries:' || NEW."workshop_id" || ':' || NEW."branch_id" || ':' || NEW."part_id", 0));
     IF NOT EXISTS (
         SELECT 1 FROM "parts"
         WHERE "workshop_id" = NEW."workshop_id" AND "id" = NEW."part_id" AND "counted"
@@ -81,3 +85,7 @@ $$;
 CREATE TRIGGER "stock_entries_guard"
     BEFORE INSERT OR UPDATE OR DELETE ON "stock_entries"
     FOR EACH ROW EXECUTE FUNCTION "guard_stock_entry"();
+
+-- And at most one opening count per Branch and part, whatever happens above.
+CREATE UNIQUE INDEX "stock_entries_one_opening" ON "stock_entries"("workshop_id", "branch_id", "part_id")
+  WHERE "kind" = 'OPENING';

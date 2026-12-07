@@ -1,5 +1,5 @@
 import { AccessError, forStaff, type Actor, type StaffDb } from "@/lib/access";
-import { isCheckViolation } from "@/lib/db-errors";
+import { isCheckViolation, isUniqueViolation } from "@/lib/db-errors";
 import { parseDateInput, todayInput } from "@/lib/dates";
 import type { StockEntryKind } from "@/lib/generated/prisma/enums";
 import { can } from "@/lib/permissions";
@@ -122,9 +122,13 @@ export async function recordStock(
     });
     return { ok: true, id: row.id };
   } catch (error) {
-    // The database holds the same rules; a part un-counted or an opening
-    // count recorded a moment ago by someone else lands here.
-    if (isCheckViolation(error)) return fail("notCounted");
+    // An opening count recorded a moment ago by someone else.
+    if (isUniqueViolation(error)) return fail("openingNotFirst");
+    // The database holds the same rules; someone changed things a moment ago.
+    if (isCheckViolation(error)) {
+      const now = await db.part.findUnique({ where: { id: input.partId }, select: { counted: true } });
+      return fail(now?.counted ? "openingNotFirst" : "notCounted");
+    }
     throw error;
   }
 }
