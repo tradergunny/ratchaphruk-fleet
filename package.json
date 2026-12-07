@@ -16,7 +16,8 @@
     "db:seed": "prisma db seed",
     "test": "vitest run",
     "test:watch": "vitest",
-    "mockup": "node docs/design/fleet-mockup/build.mjs"
+    "mockup": "node docs/design/fleet-mockup/build.mjs",
+    "fleet:import": "tsx --env-file-if-exists=.env scripts/fleet-import.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
