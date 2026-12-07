@@ -30,6 +30,14 @@ export function PlateSearch({ initial, path = "/" }: { initial: string; /** The 
     return () => clearTimeout(timer);
   }, [value, router, path]);
 
+  // A link elsewhere on the page (an Appointment's row) can choose the plate.
+  // The box follows it; its own typing, already sent, is left alone.
+  useEffect(() => {
+    if (initial.trim() === shown.current.trim()) return;
+    shown.current = initial;
+    setValue(initial);
+  }, [initial]);
+
   return (
     <Form action={path} className="relative" role="search">
       <label htmlFor="plate" className="sr-only">
