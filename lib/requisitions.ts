@@ -153,6 +153,7 @@ export type RequisitionHead = {
   createdAt: Date;
   handedOverByName: string | null;
   handedOverAt: Date | null;
+  receivedByStaffId: string | null;
   receivedByName: string | null;
   signedAt: Date | null;
 };
@@ -167,6 +168,7 @@ export const HEAD = {
   createdAt: true,
   handedOverByName: true,
   handedOverAt: true,
+  receivedByStaffId: true,
   receivedByName: true,
   signedAt: true,
 } as const;

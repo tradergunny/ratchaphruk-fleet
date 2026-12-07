@@ -188,3 +188,37 @@ describe("only the Manager opens it", () => {
     expect(bangkokDay("2026-02-30")).toBeNull();
   });
 });
+
+describe("two Mechanics with the same name", () => {
+  it("are counted apart, by who signed, not merged by name", async () => {
+    // Staff names need not be unique. Copy mechanicA's name and PIN.
+    const source = await prismaUnscoped.staff.findUniqueOrThrow({ where: { id: f.mechanicA.id } });
+    const twin = await prismaUnscoped.staff.create({
+      data: {
+        workshopId: f.workshopId,
+        branchId: f.branchA.id,
+        name: f.mechanicA.name,
+        role: "MECHANIC",
+        pinHash: source.pinHash,
+        pinSetAt: new Date(),
+      },
+    });
+    const sent = await createRequisition(as(f.mechanicA), { workItemId, lines: [{ partId: oil, quantity: 1 }] });
+    if (!sent.ok) throw new Error(sent.error);
+    const [line] = await prismaUnscoped.requisitionLine.findMany({ where: { requisitionId: sent.id } });
+    const handed = await handOver(as(f.storekeeperA), sent.id, [{ lineId: line!.id, quantity: 1 }]);
+    if (!handed.ok) throw new Error(handed.error);
+    const head = await prismaUnscoped.partsRequisition.findUniqueOrThrow({ where: { id: sent.id } });
+    const signed = await signForParts(as(f.storekeeperA), sent.id, {
+      mechanicId: twin.id,
+      pin: TEST_PIN,
+      signature: SIGNED,
+      seen: head.handedOverAt!.toISOString(),
+    });
+    if (!signed.ok) throw new Error(signed.error);
+
+    const overview = (await dailyOverview(f.actor(f.manager), f.branchA.id, today))!;
+    expect(overview.byMechanic.map((g) => g.label)).toEqual([f.mechanicA.name, f.mechanicA.name]);
+    expect(overview.byMechanic.find((g) => g.key === twin.id)).toMatchObject({ quantity: 1, totalSatang: 18050 });
+  });
+});

@@ -32,6 +32,8 @@ export type UsedPart = {
   plate: string | null;
   visitNumber: number | null;
   workTitle: string | null;
+  /** Who signed for it; two Mechanics may share a name. */
+  mechanicId: string;
   mechanicName: string;
   partId: string | null;
   partName: string;
@@ -117,6 +119,7 @@ export async function dailyOverview(manager: Actor, branchId: string, day: strin
           plate: requisition.plate,
           visitNumber: requisition.visitNumber,
           workTitle: requisition.workTitle,
+          mechanicId: requisition.receivedByStaffId ?? "",
           mechanicName: requisition.receivedByName ?? "",
           partId: line.givenPartId,
           partName: line.givenName,
@@ -150,7 +153,7 @@ export async function dailyOverview(manager: Actor, branchId: string, day: strin
     ),
     byMechanic: group(
       parts,
-      (row) => row.mechanicName,
+      (row) => row.mechanicId,
       (row) => row.mechanicName,
     ),
     waiting,
