@@ -11,9 +11,10 @@ import {
   type CarResult,
   type PersonInput,
 } from "@/lib/cars";
+import { flagAbandoned } from "@/lib/abandoned-cars";
 import { parseDateInput } from "@/lib/dates";
 import { normalizePlate } from "@/lib/normalize";
-import { tenantContext } from "@/lib/session";
+import { actorOf, requirePermission, tenantContext } from "@/lib/session";
 
 // The counter's changes to a car (issue 13). Each action checks the
 // permission first; the database client it gets back (lib/access.ts) would
@@ -83,4 +84,21 @@ export async function removeRegularDriverAction(
 ): Promise<FormState> {
   const { db } = await tenantContext("car.manage");
   return done(await removeRegularDriver(db, text(formData, "regularDriverId")));
+}
+
+/**
+ * A driver seems to have left this car (issue 33): flag it to the office.
+ * It changes nothing in the contract records.
+ */
+export async function flagAbandonedAction(carId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requirePermission("car.flagAbandoned");
+  const result = await flagAbandoned(
+    { ...actorOf(session), staffId: session.staffId, name: session.name },
+    carId,
+    { note: text(formData, "note") },
+  );
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/cars/${carId}`);
+  revalidatePath("/office");
+  return { ok: true };
 }

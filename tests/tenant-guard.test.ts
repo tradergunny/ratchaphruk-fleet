@@ -66,6 +66,7 @@ afterAll(async () => {
   await prismaUnscoped.contractMismatch.deleteMany(inThem);
   await prismaUnscoped.visit.deleteMany(inThem);
   await prismaUnscoped.lineLink.deleteMany(inThem);
+  await prismaUnscoped.abandonedCarFlag.deleteMany(inThem);
   await prismaUnscoped.regularDriver.deleteMany(inThem);
   await prismaUnscoped.contractPeriod.deleteMany(inThem);
   await prismaUnscoped.car.deleteMany(inThem);
@@ -569,6 +570,29 @@ describe("issue 13 models are scoped (cars and their people) and pinned to their
       forWorkshop(workshopB.id).lineLink.update({ where: { id: made.id }, data: { createdByName: "y" } }),
     ).rejects.toThrow(TenantGuardError);
     await prismaUnscoped.lineLink.delete({ where: { id: made.id } });
+  });
+
+  it("issue 33: a flag on an abandoned car points only into the same Workshop", async () => {
+    const flag = {
+      workshopId: workshopA.id,
+      carId: ids.carA!,
+      flaggedByStaffId: staffA.id,
+      flaggedByName: "x",
+    };
+    for (const wrong of [{ carId: ids.carB! }, { flaggedByStaffId: staffB.id }]) {
+      await expect(prismaUnscoped.abandonedCarFlag.create({ data: { ...flag, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+    }
+    await expect(
+      prismaUnscoped.abandonedCarFlag.create({
+        data: { ...flag, clearedAt: new Date(), clearedByStaffId: staffB.id, clearedByName: "x" },
+      }),
+    ).rejects.toThrow();
+    const made = await forWorkshop(workshopA.id).abandonedCarFlag.create({ data: flag });
+    expect((await forWorkshop(workshopB.id).abandonedCarFlag.findMany({})).map((r) => r.id)).not.toContain(made.id);
+    await expect(
+      forWorkshop(workshopB.id).abandonedCarFlag.update({ where: { id: made.id }, data: { note: "y" } }),
+    ).rejects.toThrow(TenantGuardError);
+    await prismaUnscoped.abandonedCarFlag.delete({ where: { id: made.id } });
   });
 });
 

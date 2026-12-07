@@ -1,17 +1,21 @@
-import { ArrowLeft, ArrowRight, Gauge, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CarFront, Gauge, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ActionForm, Field } from "@/components/blocks/action-form";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
+import { NOTE_MAX, openFlag } from "@/lib/abandoned-cars";
 import { carHistory, type HistoryVisit } from "@/lib/car-history";
 import { formatDate, type DateLocale } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { can } from "@/lib/permissions";
 import { actorOf, tenantContext } from "@/lib/session";
+import { INPUT_CLASS } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
+import { flagAbandonedAction } from "../actions";
 
 // The car's page (issue 25): one history across Contract Holders and
 // Branches. The counter sees its people and prices; a Mechanic sees the work
@@ -21,11 +25,16 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
   const { id } = await params;
   const history = await carHistory(actorOf(session), id);
   if (!history) notFound();
+  // Issue 33: whether the counter has told the office the driver seems to
+  // have left this car. Null for anyone who may not flag one.
+  const flag = await openFlag(actorOf(session), id);
+  const mayFlag = can(session.role, "car.flagAbandoned");
 
-  const [t, tCars, tLine, rawLocale] = await Promise.all([
+  const [t, tCars, tLine, tFlag, rawLocale] = await Promise.all([
     getTranslations("carHistory"),
     getTranslations("cars"),
     getTranslations("lineLink"),
+    getTranslations("abandoned"),
     getLocale(),
   ]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
@@ -105,6 +114,38 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
           </Link>
         )}
       </section>
+
+      {mayFlag &&
+        (flag ? (
+          <section role="status" className="flex flex-col gap-1 rounded-card bg-warn/10 px-5 py-4 text-warn sm:px-8">
+            <p className="flex items-center gap-2 font-semibold">
+              <CarFront className="size-5 flex-none" aria-hidden />
+              {tFlag("flagged")}
+            </p>
+            <p className="text-sm">
+              {tFlag("flaggedBy", { name: flag.flaggedByName, date: formatDate(flag.createdAt, locale, "short") })}
+            </p>
+            {flag.note && <p className="text-foreground">{flag.note}</p>}
+          </section>
+        ) : (
+          <section className="flex flex-col gap-2 rounded-card bg-card px-5 py-4 shadow-card sm:px-8">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <CarFront className="size-5 text-muted-foreground" aria-hidden />
+              {tFlag("title")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{tFlag("hint")}</p>
+            <ActionForm action={flagAbandonedAction.bind(null, car.id)} submitLabel={tFlag("flag")} variant="outline">
+              <Field label={tFlag("note")}>
+                <input
+                  name="note"
+                  maxLength={NOTE_MAX}
+                  placeholder={tFlag("notePlaceholder")}
+                  className={`${INPUT_CLASS} h-10 font-normal`}
+                />
+              </Field>
+            </ActionForm>
+          </section>
+        ))}
 
       <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
         <div className="flex flex-col gap-1">

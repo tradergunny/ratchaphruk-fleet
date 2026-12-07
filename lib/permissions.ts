@@ -106,6 +106,12 @@ export const PERMISSIONS = {
    * entering charges into the instalment program (issue 27, decision 7).
    */
   "office.export": ["MANAGER"],
+  /**
+   * Mark that a driver seems to have left a car, so the office hears of it
+   * (issue 33, ruled 2026-12-08). Listing and clearing flags is the
+   * Manager's, under "office.lists". Nothing changes the contract record.
+   */
+  "car.flagAbandoned": ["MANAGER", "CLERK"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

@@ -551,7 +551,8 @@
     "invalidInterval": "Type the interval as a whole number of km, between 500 and 100,000.",
     "futureDay": "That day has not come yet",
     "notCounted": "This part’s stock is not counted",
-    "openingNotFirst": "An opening count is only the Branch’s first entry. Use received or a correction."
+    "openingNotFirst": "An opening count is only the Branch’s first entry. Use received or a correction.",
+    "alreadyFlagged": "Someone has already flagged this car for the office"
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",
@@ -772,7 +773,13 @@
     "noPrices": "No price has been changed.",
     "noPrice": "No price",
     "changedBy": "changed by {name}",
-    "limited": "Showing the first {count}."
+    "limited": "Showing the first {count}.",
+    "abandonedTitle": "Cars a driver seems to have left ({count})",
+    "abandonedHint": "Flagged by the counter. Check each in the cooperative's contract program, then mark it here. Nothing here changes who holds a contract.",
+    "noAbandoned": "No car is flagged.",
+    "holderInRecords": "Contract Holder in the records: {name}",
+    "flaggedBy": "flagged by {name}",
+    "dealtWith": "Dealt with"
   },
   "officeFile": {
     "sheet": "Closed Visits",
@@ -926,5 +933,14 @@
     "noEntries": "No entries yet",
     "by": "by {name}",
     "neverDeleted": "An entry is never changed or deleted. Correct a mistake with a correction and its reason."
+  },
+  "abandoned": {
+    "title": "Driver seems to have left this car",
+    "hint": "Tells the office. It changes nothing in the contract records: the office checks it in the cooperative's own program.",
+    "note": "What you saw (optional)",
+    "notePlaceholder": "e.g. parked here since Monday, phone switched off",
+    "flag": "Flag for the office",
+    "flagged": "Flagged for the office: the driver seems to have left this car",
+    "flaggedBy": "by {name} · {date}"
   }
 }
