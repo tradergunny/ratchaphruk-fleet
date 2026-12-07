@@ -525,5 +525,28 @@
     "back": "กลับไปที่งานซ่อม",
     "open": "พิมพ์ใบแจ้งค่าซ่อม",
     "optional": "ผู้ถือสัญญาไม่มียอดค่าใช้จ่าย จะพิมพ์หรือไม่ก็ได้"
+  },
+  "carHistory": {
+    "back": "กลับ",
+    "title": "ประวัติรถ",
+    "lastMileage": "เลขไมล์ล่าสุด {km} กม.",
+    "noMileage": "ยังไม่มีเลขไมล์",
+    "visitsTitle": "เข้าซ่อม {count, plural, =0 {ยังไม่เคย} other {# ครั้ง}}",
+    "visitsHint": "ทุกครั้งที่รถคันนี้เข้าอู่ ทุกสาขา ล่าสุดอยู่บนสุด",
+    "noVisits": "รถคันนี้ยังไม่เคยเข้าซ่อม",
+    "openedOn": "เข้า {date}",
+    "closedOn": "ปิด {date}",
+    "stillOpen": "อยู่ในอู่ตอนนี้",
+    "noRepair": "ไม่ได้ซ่อม: {reason}",
+    "charged": "เรียกเก็บ {name}",
+    "mileage": "เลขไมล์ {km} กม.",
+    "noWork": "ไม่มีงานซ่อม",
+    "part": "อะไหล่",
+    "partLine": "{name} × {quantity}",
+    "cooperativePays": "สหกรณ์รับผิดชอบ",
+    "owed": "ส่วนของผู้ถือสัญญา {amount}",
+    "openVisit": "ดูงานซ่อม",
+    "otherBranch": "ซ่อมที่สาขาอื่น",
+    "link": "ประวัติรถ"
   }
 }

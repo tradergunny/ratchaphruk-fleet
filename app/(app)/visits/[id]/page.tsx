@@ -33,6 +33,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
   ]);
   const tClosing = await getTranslations("closing");
   const tBill = await getTranslations("bill");
+  const tHistory = await getTranslations("carHistory");
   const locale = isLocale(rawLocale) ? rawLocale : "th";
   const canRecord = visit.closedAt == null && can(session.role, "work.record");
   // One after another: the local dev database mixes up simultaneous queries.
@@ -65,7 +66,13 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
             <ArrowLeft className="size-6" aria-hidden />
           </Link>
           <h1 className="flex flex-wrap items-center gap-3">
-            <PlateChip plate={visit.car.plate} size="xl" />
+            {can(session.role, "car.history") ? (
+              <Link href={`/cars/${visit.car.id}`} aria-label={tHistory("link")} className="rounded-[10px] hover:opacity-80">
+                <PlateChip plate={visit.car.plate} size="xl" />
+              </Link>
+            ) : (
+              <PlateChip plate={visit.car.plate} size="xl" />
+            )}
             <span className="text-xl font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
           </h1>
           {closed ? (

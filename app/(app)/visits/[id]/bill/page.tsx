@@ -1,9 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { PrintButton } from "@/components/blocks/print-button";
-import { isLocale } from "@/i18n/config";
 import { formatDate } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { splitPlate } from "@/lib/normalize";
@@ -22,8 +21,11 @@ export default async function RepairBillPage({ params }: PageProps<"/visits/[id]
   const bill = await repairBill(actorOf(session), id);
   if (!bill) notFound();
 
-  const [t, rawLocale] = await Promise.all([getTranslations("bill"), getLocale()]);
-  const locale = isLocale(rawLocale) ? rawLocale : "th";
+  // The document is always in Thai, for the driver, whatever language the
+  // person printing it reads the app in. The bar around it follows theirs.
+  const t = await getTranslations({ locale: "th", namespace: "bill" });
+  const tUi = await getTranslations("bill");
+  const locale = "th";
   const plate = splitPlate(bill.plate);
   const coop = (payer: string) => payer === "COOPERATIVE";
 
@@ -35,7 +37,7 @@ export default async function RepairBillPage({ params }: PageProps<"/visits/[id]
           className="flex h-11 items-center gap-2 rounded-full bg-card px-4 font-medium shadow-card hover:bg-muted"
         >
           <ArrowLeft className="size-5" aria-hidden />
-          {t("back")}
+          {tUi("back")}
         </Link>
         <div className="ml-auto">
           <PrintButton />
