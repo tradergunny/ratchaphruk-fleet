@@ -82,7 +82,7 @@ async function openVisitFor(db: StaffDb, visitId: string) {
 async function changeableWork(db: StaffDb, recorder: Recorder, workItemId: string) {
   const item = await db.workItem.findUnique({
     where: { id: workItemId },
-    select: { id: true, visitId: true, addedByStaffId: true },
+    select: { id: true, visitId: true, addedByStaffId: true, repairTypeId: true, title: true },
   });
   if (!item) return fail("notFound");
   if (recorder.role === "MECHANIC" && item.addedByStaffId !== recorder.staffId) return fail("notYours");
@@ -124,11 +124,16 @@ export async function updateWork(recorder: Recorder, workItemId: string, input: 
   const db = clientFor(recorder);
   const found = await changeableWork(db, recorder, workItemId);
   if (!found.ok) return found;
-  const work = await resolveWork(db, input);
+  // The same Repair Type as before keeps the name it was recorded under,
+  // even if the type was renamed or retired since: only the note changes.
+  const same = input.repairTypeId != null && input.repairTypeId === found.item.repairTypeId;
+  const work = same
+    ? await resolveWork(db, { text: found.item.title, note: input.note })
+    : await resolveWork(db, input);
   if (!work.ok) return work;
   await db.workItem.update({
     where: { id: found.item.id },
-    data: { repairTypeId: work.repairTypeId, title: work.title, note: work.note },
+    data: { repairTypeId: same ? found.item.repairTypeId : work.repairTypeId, title: work.title, note: work.note },
   });
   return { ok: true };
 }

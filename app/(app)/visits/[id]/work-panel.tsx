@@ -185,8 +185,12 @@ function WorkEditor({
   const t = useTranslations();
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, {});
   const [query, setQuery] = useState("");
+  // Existing work keeps its Repair Type even when that type is no longer
+  // offered, under the name it was recorded with.
   const [picked, setPicked] = useState<Option | null>(
-    initial?.repairTypeId ? (options.find((option) => option.id === initial.repairTypeId) ?? null) : null,
+    initial?.repairTypeId
+      ? { id: initial.repairTypeId, name: initial.title, group: initial.group ?? "" }
+      : null,
   );
   // Freely typed work, once the Mechanic chose to keep their own words.
   const [typed, setTyped] = useState<string | null>(initial && !initial.repairTypeId ? initial.title : null);

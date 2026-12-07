@@ -122,6 +122,21 @@ describe("the Mechanic edits and removes a piece of work on an open Visit in the
     expect(row).toMatchObject({ repairTypeId: null, title: "เปลี่ยนโช้คอัพหลัง", note: "ของซ่อมสภาพ", addedByStaffId: f.mechanicA.id });
   });
 
+  it("a note change keeps the name the work was recorded under, even after the type is renamed or retired", async () => {
+    const manager = forStaff(f.actor(f.manager));
+    const group = await manager.repairGroup.create({ data: { workshopId: f.workshopId, name: "ยาง" } });
+    const type = await manager.repairType.create({ data: { workshopId: f.workshopId, groupId: group.id, name: "ปะยางเดิม" } });
+    const visitId = await openAt(f.clerkA);
+    const id = await added(f.mechanicA, visitId, { repairTypeId: type.id });
+    await manager.repairType.update({ where: { id: type.id }, data: { name: "ปะยางใหม่", active: false } });
+    expect(await updateWork(as(f.mechanicA), id, { repairTypeId: type.id, note: "ล้อหลัง" })).toEqual({ ok: true });
+    const row = await prismaUnscoped.workItem.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ repairTypeId: type.id, title: "ปะยางเดิม", note: "ล้อหลัง" });
+    // Picking it anew is still refused: it is retired.
+    const other = await added(f.mechanicA, visitId, { text: "x" });
+    expect(await updateWork(as(f.mechanicA), other, { repairTypeId: type.id })).toEqual({ ok: false, error: "notFound" });
+  });
+
   it("removes their own work", async () => {
     const visitId = await openAt(f.clerkA);
     const id = await added(f.mechanicA, visitId, { text: "ปะยาง" });
