@@ -48,6 +48,38 @@ const squash = (input: string) => input.trim().replace(/\s+/g, " ");
 
 // ------------------------------------------------------------------- search
 
+const PERSON = { select: { id: true, name: true, phone: true, lineContact: true } } as const;
+
+/** What the counter shows for each car. */
+const CAR_SUMMARY = {
+  id: true,
+  plate: true,
+  province: true,
+  cooperative: { select: { id: true, name: true } },
+  contractPeriods: {
+    where: { endsOn: null },
+    select: { id: true, startsOn: true, driver: PERSON },
+  },
+  regularDrivers: {
+    orderBy: { createdAt: "asc" },
+    select: { id: true, driver: PERSON },
+  },
+} as const;
+
+type RawSummary = {
+  contractPeriods: { id: string; startsOn: Date; driver: { id: string; name: string; phone: string | null; lineContact: string | null } }[];
+};
+const summarize = <T extends RawSummary>({ contractPeriods, ...car }: T) => ({
+  ...car,
+  contract: contractPeriods[0] ?? null,
+});
+
+/** One car, as the counter shows it, or null. */
+export async function getCar(db: StaffDb, carId: string) {
+  const car = await db.car.findUnique({ where: { id: carId }, select: CAR_SUMMARY });
+  return car ? summarize(car) : null;
+}
+
 /** What the plate search shows for each car. */
 export type CarSummary = Awaited<ReturnType<typeof findCars>>[number];
 
@@ -65,30 +97,10 @@ export async function findCars(db: StaffDb, typed: string) {
     where: { plate: { contains: plate } },
     orderBy: { plate: "asc" },
     take: SEARCH_LIMIT,
-    select: {
-      id: true,
-      plate: true,
-      province: true,
-      cooperative: { select: { id: true, name: true } },
-      contractPeriods: {
-        where: { endsOn: null },
-        select: {
-          id: true,
-          startsOn: true,
-          driver: { select: { id: true, name: true, phone: true, lineContact: true } },
-        },
-      },
-      regularDrivers: {
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          driver: { select: { id: true, name: true, phone: true, lineContact: true } },
-        },
-      },
-    },
+    select: CAR_SUMMARY,
   });
   return cars
-    .map(({ contractPeriods, ...car }) => ({ ...car, contract: contractPeriods[0] ?? null }))
+    .map(summarize)
     .sort((a, b) => Number(b.plate === plate) - Number(a.plate === plate));
 }
 

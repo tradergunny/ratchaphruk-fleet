@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ActionForm, Field } from "@/components/blocks/action-form";
@@ -6,6 +8,7 @@ import type { CarSummary } from "@/lib/cars";
 import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
 import { formatPhone } from "@/lib/normalize";
 import { INPUT_CLASS } from "@/lib/ui";
+import { formatVisitNumber } from "@/lib/visit-number";
 import {
   addRegularDriverAction,
   changeContractHolderAction,
@@ -94,13 +97,19 @@ export async function CarCard({
   drivers,
   locale,
   canManage,
+  canOpen,
+  openVisit,
 }: {
   car: CarSummary;
   drivers: Person[];
   locale: DateLocale;
   canManage: boolean;
+  canOpen: boolean;
+  /** The car's open Visit at any Branch, if it is in a workshop now. */
+  openVisit: { number: number; branchName: string } | null;
 }) {
   const t = await getTranslations("cars");
+  const tVisits = await getTranslations("visits");
   const holder = car.contract;
 
   return (
@@ -112,6 +121,22 @@ export async function CarCard({
           {car.cooperative.name}
         </span>
       </header>
+
+      {openVisit ? (
+        <p className="rounded-[14px] bg-ok/10 px-4 py-2.5 font-medium text-ok">
+          {tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })}
+        </p>
+      ) : (
+        canOpen && (
+          <Link
+            href={`/visits/new?car=${car.id}`}
+            className="flex h-12 items-center justify-center gap-2 rounded-[14px] fill-primary px-5 text-base font-medium hover:brightness-105"
+          >
+            {tVisits("open")}
+            <ArrowRight className="size-5" aria-hidden />
+          </Link>
+        )
+      )}
 
       <dl className="grid gap-4 sm:grid-cols-2">
         <div>

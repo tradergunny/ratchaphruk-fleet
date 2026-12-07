@@ -52,6 +52,8 @@ beforeAll(async () => {
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
   const inThem = { where: { workshopId: { in: workshopIds } } };
+  await prismaUnscoped.contractMismatch.deleteMany(inThem);
+  await prismaUnscoped.visit.deleteMany(inThem);
   await prismaUnscoped.regularDriver.deleteMany(inThem);
   await prismaUnscoped.contractPeriod.deleteMany(inThem);
   await prismaUnscoped.car.deleteMany(inThem);
@@ -534,5 +536,79 @@ describe("issue 13 models are scoped (cars and their people) and pinned to their
         }),
       ).rejects.toThrow();
     }
+  });
+});
+
+describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to their Workshop", () => {
+  const made = {} as Record<"A" | "B", { branch: string; car: string; visit: string }>;
+
+  beforeAll(async () => {
+    for (const [key, workshopId, staffId] of [
+      ["A", workshopA.id, staffA.id],
+      ["B", workshopB.id, staffB.id],
+    ] as const) {
+      const branch = await prismaUnscoped.branch.create({ data: { workshopId, name: `${run} สาขา V` } });
+      const coop = await prismaUnscoped.cooperative.create({ data: { workshopId, name: `${run} สหกรณ์ V` } });
+      const car = await prismaUnscoped.car.create({ data: { workshopId, plate: "9ทว1", cooperativeId: coop.id } });
+      // The SAME Visit number in both Workshops on purpose: numbers are per Workshop.
+      const visit = await prismaUnscoped.visit.create({
+        data: {
+          workshopId,
+          branchId: branch.id,
+          carId: car.id,
+          number: 1001,
+          openedByStaffId: staffId,
+          openedByName: "x",
+          mileageKm: 1,
+          symptom: "x",
+          chargedName: "x",
+          // Closed, so the refusals below come from the FKs and not from
+          // the one-open-Visit-per-car index.
+          closedAt: new Date(),
+        },
+      });
+      await prismaUnscoped.contractMismatch.create({
+        data: { workshopId, branchId: branch.id, visitId: visit.id, carId: car.id, chargedName: "x" },
+      });
+      made[key] = { branch: branch.id, car: car.id, visit: visit.id };
+    }
+  });
+
+  it("each Workshop sees only its own Visits and Contract Mismatches", async () => {
+    const db = forWorkshop(workshopA.id);
+    expect((await db.visit.findMany({})).map((v) => v.id)).toEqual([made.A.visit]);
+    expect((await db.contractMismatch.findMany({})).map((m) => m.visitId)).toEqual([made.A.visit]);
+    expect(await db.visit.findUnique({ where: { id: made.B.visit } })).toBeNull();
+    await expect(
+      db.visit.update({ where: { id: made.B.visit }, data: { symptom: "x" } }),
+    ).rejects.toThrow(TenantGuardError);
+  });
+
+  it("the composite FKs reject a Visit or Contract Mismatch that points into another Workshop", async () => {
+    const visit = {
+      workshopId: workshopA.id,
+      number: 1002,
+      openedByStaffId: staffA.id,
+      openedByName: "x",
+      mileageKm: 1,
+      symptom: "x",
+      chargedName: "x",
+    };
+    await expect(
+      prismaUnscoped.visit.create({ data: { ...visit, branchId: made.B.branch, carId: made.A.car } }),
+    ).rejects.toThrow();
+    await expect(
+      prismaUnscoped.visit.create({ data: { ...visit, branchId: made.A.branch, carId: made.B.car } }),
+    ).rejects.toThrow();
+    await expect(
+      prismaUnscoped.visit.create({
+        data: { ...visit, branchId: made.A.branch, carId: made.A.car, openedByStaffId: staffB.id },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prismaUnscoped.contractMismatch.create({
+        data: { workshopId: workshopA.id, branchId: made.A.branch, visitId: made.B.visit, carId: made.A.car, chargedName: "x" },
+      }),
+    ).rejects.toThrow();
   });
 });

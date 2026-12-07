@@ -3,7 +3,8 @@
 // Issue 11: Workshop, Staff, User (login and tenancy). Issue 12: Branch,
 // Tablet, the five roles on Staff, and the PIN a Mechanic or Storekeeper signs
 // in with. Issue 13: Car, Cooperative, Driver, ContractPeriod, RegularDriver.
-// The other fleet tables (Visit, Parts Requisition, ...) arrive
+// Issue 14: Visit, ContractMismatch.
+// The other fleet tables (Parts Requisition, ...) arrive
 // with their own issues and are new to this product (decision 39 in
 // docs/milestones/M9-fleet-repair-trial.md); none of AutomotiveOA's garage
 // tables come over.
@@ -46,6 +47,8 @@ model Workshop {
   drivers         Driver[]
   contractPeriods ContractPeriod[]
   regularDrivers  RegularDriver[]
+  visits          Visit[]
+  mismatches      ContractMismatch[]
 
   @@map("workshops")
 }
@@ -60,9 +63,11 @@ model Branch {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  workshop Workshop @relation(fields: [workshopId], references: [id])
-  staff    Staff[]
-  tablets  Tablet[]
+  workshop   Workshop           @relation(fields: [workshopId], references: [id])
+  staff      Staff[]
+  tablets    Tablet[]
+  visits     Visit[]
+  mismatches ContractMismatch[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -99,6 +104,7 @@ model Staff {
   branch        Branch?  @relation(fields: [workshopId, branchId], references: [workshopId, id])
   user          User?
   pairedTablets Tablet[]
+  openedVisits  Visit[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -186,10 +192,12 @@ model Car {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  workshop        Workshop         @relation(fields: [workshopId], references: [id])
-  cooperative     Cooperative      @relation(fields: [workshopId, cooperativeId], references: [workshopId, id])
+  workshop        Workshop           @relation(fields: [workshopId], references: [id])
+  cooperative     Cooperative        @relation(fields: [workshopId, cooperativeId], references: [workshopId, id])
   contractPeriods ContractPeriod[]
   regularDrivers  RegularDriver[]
+  visits          Visit[]
+  mismatches      ContractMismatch[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, plate])
@@ -213,9 +221,11 @@ model Driver {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  workshop        Workshop         @relation(fields: [workshopId], references: [id])
+  workshop        Workshop           @relation(fields: [workshopId], references: [id])
   contractPeriods ContractPeriod[]
   regularCars     RegularDriver[]
+  chargedVisits   Visit[]
+  mismatches      ContractMismatch[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, name])
@@ -263,6 +273,93 @@ model RegularDriver {
   @@unique([workshopId, carId, driverId])
   @@index([workshopId, driverId])
   @@map("regular_drivers")
+}
+
+/// One car's stay at one Branch, from arrival to the bill (CONTEXT.md:
+/// Visit). Open while closedAt is null; closing it is issue 23. A car has at
+/// most one open Visit, wherever it is: a partial unique index in the
+/// migration holds this. Exactly one of mileageKm and mileageMissingReason is
+/// set: a CHECK constraint holds that.
+///
+/// Names are copied onto the row (who opened it, who it charges) because a
+/// closed Visit keeps the name it charged whatever the records say later,
+/// and because a Clerk may not read Staff (lib/access.ts).
+model Visit {
+  id                   String                @id @default(cuid())
+  workshopId           String                @map("workshop_id")
+  branchId             String                @map("branch_id")
+  carId                String                @map("car_id")
+  /// Per-Workshop, gap-free (lib/visit-number.ts).
+  number               Int
+  openedAt             DateTime              @default(now()) @map("opened_at")
+  openedByStaffId      String                @map("opened_by_staff_id")
+  openedByName         String                @map("opened_by_name")
+  closedAt             DateTime?             @map("closed_at")
+  mileageKm            Int?                  @map("mileage_km")
+  mileageMissingReason MileageMissingReason? @map("mileage_missing_reason")
+  symptom              String
+  /// Who brought the car in, as typed, when it is not the Contract Holder.
+  broughtByName        String?               @map("brought_by_name")
+  /// The Driver this Visit charges, when it is the car's recorded Contract
+  /// Holder. Null when the Clerk typed another name (a Contract Mismatch).
+  chargedDriverId      String?               @map("charged_driver_id")
+  /// The name this Visit charges. Never changes once the Visit is closed.
+  chargedName          String                @map("charged_name")
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  workshop      Workshop          @relation(fields: [workshopId], references: [id])
+  branch        Branch            @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  car           Car               @relation(fields: [workshopId, carId], references: [workshopId, id])
+  openedBy      Staff             @relation(fields: [workshopId, openedByStaffId], references: [workshopId, id])
+  chargedDriver Driver?           @relation(fields: [workshopId, chargedDriverId], references: [workshopId, id])
+  mismatch      ContractMismatch?
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, number])
+  @@index([workshopId, branchId, closedAt])
+  @@index([workshopId, carId, openedAt])
+  @@map("visits")
+}
+
+/// The Clerk charged a Visit to someone other than the car's recorded
+/// Contract Holder (CONTEXT.md: Contract Holder). Flagged to the office; it
+/// never changes the car's Contract Holder. Settling one is issue 27.
+model ContractMismatch {
+  id               String    @id @default(cuid())
+  workshopId       String    @map("workshop_id")
+  /// The Visit's Branch, so a Clerk sees only their own Branch's.
+  branchId         String    @map("branch_id")
+  visitId          String    @map("visit_id")
+  carId            String    @map("car_id")
+  /// The car's Contract Holder in the records when the Visit was opened, or
+  /// null when it had none.
+  recordedDriverId String?   @map("recorded_driver_id")
+  /// That person's name then, copied, or null.
+  recordedName     String?   @map("recorded_name")
+  /// The name the Clerk charged instead.
+  chargedName      String    @map("charged_name")
+  settledAt        DateTime? @map("settled_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  workshop       Workshop @relation(fields: [workshopId], references: [id])
+  branch         Branch   @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit          Visit    @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  car            Car      @relation(fields: [workshopId, carId], references: [workshopId, id])
+  recordedDriver Driver?  @relation(fields: [workshopId, recordedDriverId], references: [workshopId, id])
+
+  @@unique([workshopId, visitId])
+  @@index([workshopId, branchId, settledAt])
+  @@map("contract_mismatches")
+}
+
+/// Why a Visit has no mileage (issue 14). The Clerk picks one.
+enum MileageMissingReason {
+  DISPLAY_BROKEN
+  ODOMETER_NOT_WORKING
+  UNREADABLE
+  OTHER
 }
 
 /// The five roles (decision 29). Mechanic, Storekeeper and Sales never see a

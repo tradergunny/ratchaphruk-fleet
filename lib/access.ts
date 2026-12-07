@@ -69,8 +69,8 @@ const SEES_DRIVERS = ["MANAGER", "CLERK", "SALES"] as const;
  * and add its fixture to tests/access.test.ts, which fails until you do.
  */
 export const POLICY = {
-  // Nobody writes the Workshop row through forStaff(). Issue 14 decides who
-  // may, when opening a Visit needs a Visit number.
+  // Nobody writes the Workshop row through forStaff(). Opening a Visit takes
+  // its number with forWorkshop() instead (lib/visits.ts).
   Workshop: { scope: "workshop", read: ROLES, write: [] },
   Branch: { scope: "branch-self", read: ROLES, write: MANAGER_ONLY },
   Staff: { scope: "branch", read: MANAGER_ONLY, write: MANAGER_ONLY },
@@ -92,6 +92,18 @@ export const POLICY = {
   Driver: { scope: "workshop", read: SEES_DRIVERS, write: COUNTER },
   ContractPeriod: { scope: "workshop", read: SEES_DRIVERS, write: COUNTER },
   RegularDriver: { scope: "workshop", read: SEES_DRIVERS, write: COUNTER },
+  // Issue 14. A Visit belongs to one Branch. The Mechanic and the
+  // Storekeeper work on their Branch's open Visits (issues 15 and 17); only
+  // the counter opens and changes one. Opening one takes a Visit number from
+  // the Workshop row, which nobody writes through this client: lib/visits.ts
+  // does that one write with forWorkshop(), and says why.
+  Visit: {
+    scope: "branch",
+    read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+    write: COUNTER,
+  },
+  // Raised by the counter; the Manager settles them (issue 27).
+  ContractMismatch: { scope: "branch", read: COUNTER, write: COUNTER },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

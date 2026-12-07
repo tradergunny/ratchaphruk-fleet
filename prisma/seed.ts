@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import { prismaUnscoped } from "../lib/db";
 import type { StaffRole } from "../lib/generated/prisma/enums";
 import { normalizePhone, normalizePlate } from "../lib/normalize";
+import { forWorkshop } from "../lib/tenant";
+import { allocateVisitNumber } from "../lib/visit-number";
 
 // Made-up data only. No real person's name, phone or LINE contact goes in
 // before the workshop signs the data permission (decision 21, issue 35), so
@@ -9,8 +11,9 @@ import { normalizePhone, normalizePlate } from "../lib/normalize";
 //
 // One Workshop with two Branches and someone in every role, so each way of
 // signing in can be tried on a fresh clone, and made-up cars with their
-// Cooperatives, Contract Holders and regular Drivers (issue 13). Idempotent:
-// safe to re-run. Visits and the rest are seeded by the issues that add them.
+// Cooperatives, Contract Holders and regular Drivers (issue 13), and a few
+// Visits (issue 14). Idempotent: safe to re-run. The rest is seeded by the
+// issues that add it.
 
 const WORKSHOP_NAME = "อู่ตัวอย่าง";
 
@@ -194,6 +197,69 @@ async function main() {
   }
 
   await seedCars(workshop.id);
+  await seedVisits(workshop.id);
+}
+
+type SeedVisit = {
+  plate: string;
+  branch: string;
+  /** Who opened it: a Clerk's seeded name. */
+  openedBy: string;
+  daysAgo: number;
+  /** Null: still in the workshop. */
+  closedAfterDays: number | null;
+  mileageKm: number | null;
+  missingReason?: "DISPLAY_BROKEN";
+  symptom: string;
+};
+
+// Two cars in the workshop now, one at each Branch, and a finished Visit so a
+// car has history beside the form.
+const VISITS: SeedVisit[] = [
+  { plate: "ทก 1202", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 30, closedAfterDays: 1, mileageKm: 401200, symptom: "ถึงรอบเปลี่ยนน้ำมันเครื่อง" },
+  { plate: "ทข 3410", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 0, closedAfterDays: null, mileageKm: 288430, symptom: "เบรกมีเสียงดัง" },
+  { plate: "ทข 3411", branch: "สาขา 2", openedBy: "อรุณี ตัวอย่าง", daysAgo: 1, closedAfterDays: null, mileageKm: null, missingReason: "DISPLAY_BROKEN", symptom: "แอร์ไม่เย็น" },
+];
+
+/** Made-up Visits, each charging the car's Contract Holder. */
+async function seedVisits(workshopId: string) {
+  const db = forWorkshop(workshopId);
+  for (const spec of VISITS) {
+    const car = await db.car.findUnique({
+      where: { workshopId_plate: { workshopId, plate: normalizePlate(spec.plate) } },
+      select: { id: true, contractPeriods: { where: { endsOn: null }, select: { driver: { select: { id: true, name: true } } } } },
+    });
+    if (!car) continue;
+    if ((await db.visit.count({ where: { carId: car.id } })) > 0) {
+      console.log(`exists: Visits of ${spec.plate}`);
+      continue;
+    }
+    const holder = car.contractPeriods[0]?.driver;
+    const branch = await db.branch.findFirstOrThrow({ where: { name: spec.branch } });
+    const opener = await db.staff.findFirstOrThrow({ where: { name: spec.openedBy } });
+    const openedAt = new Date(Date.now() - spec.daysAgo * 86_400_000 - 2 * 3_600_000);
+    await db.$transaction(async (tx) => {
+      const number = await allocateVisitNumber(tx, workshopId);
+      await tx.visit.create({
+        data: {
+          workshopId,
+          branchId: branch.id,
+          carId: car.id,
+          number,
+          openedAt,
+          openedByStaffId: opener.id,
+          openedByName: opener.name,
+          closedAt: spec.closedAfterDays == null ? null : new Date(openedAt.getTime() + spec.closedAfterDays * 86_400_000),
+          mileageKm: spec.mileageKm,
+          mileageMissingReason: spec.missingReason ?? null,
+          symptom: spec.symptom,
+          chargedDriverId: holder?.id ?? null,
+          chargedName: holder?.name ?? "ไม่ทราบชื่อ (ตัวอย่าง)",
+        },
+      });
+    });
+    console.log(`created: a Visit of ${spec.plate}`);
+  }
 }
 
 /** Made-up cars and the people behind them. */
