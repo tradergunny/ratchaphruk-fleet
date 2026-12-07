@@ -99,6 +99,7 @@ export async function createFixture(run: string) {
     await prismaUnscoped.repairGroup.deleteMany({ where: { workshopId } });
     await prismaUnscoped.contractMismatch.deleteMany({ where: { workshopId } });
     await prismaUnscoped.visit.deleteMany({ where: { workshopId } });
+    await prismaUnscoped.lineLink.deleteMany({ where: { workshopId } });
     await prismaUnscoped.regularDriver.deleteMany({ where: { workshopId } });
     await prismaUnscoped.contractPeriod.deleteMany({ where: { workshopId } });
     await prismaUnscoped.car.deleteMany({ where: { workshopId } });

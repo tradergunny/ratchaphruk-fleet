@@ -1,5 +1,6 @@
 import type { StaffDb } from "@/lib/access";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { endLinksOfPerson } from "@/lib/line-link";
 import { isValidPhone, normalizePhone, normalizePlate } from "@/lib/normalize";
 
 /**
@@ -64,14 +65,25 @@ const CAR_SUMMARY = {
     orderBy: { createdAt: "asc" },
     select: { id: true, driver: PERSON },
   },
+  // Whose LINE is linked to this car now (issue 28).
+  lineLinks: {
+    where: { usedAt: { not: null }, unlinkedAt: null },
+    select: { driverId: true },
+  },
 } as const;
 
 type RawSummary = {
   contractPeriods: { id: string; startsOn: Date; driver: { id: string; name: string; phone: string | null; lineContact: string | null } }[];
 };
-const summarize = <T extends RawSummary>({ contractPeriods, ...car }: T) => ({
+const summarize = <T extends RawSummary & { lineLinks: { driverId: string }[] }>({
+  contractPeriods,
+  lineLinks,
+  ...car
+}: T) => ({
   ...car,
   contract: contractPeriods[0] ?? null,
+  /** The people whose LINE is linked to this car now. */
+  lineLinked: lineLinks.map((link) => link.driverId),
 });
 
 /** One car, as the counter shows it, or null. */
@@ -231,6 +243,9 @@ export async function changeContractHolder(
           data: { endsOn: startsOn },
         });
         if (count !== 1) throw new Error("the Contract Holder changed meanwhile");
+        // The LINE contact belongs to the person: the old Contract Holder's
+        // LINE no longer acts for this car (issue 28).
+        await endLinksOfPerson(tx, carId, open.driverId);
       }
       const period = await tx.contractPeriod.create({
         data: { workshopId, carId, driverId: resolved.driverId, startsOn },
@@ -278,10 +293,22 @@ export async function addRegularDriver(
   }
 }
 
-/** The person no longer regularly drives the car. The Driver stays. */
+/**
+ * The person no longer regularly drives the car. The Driver stays; their
+ * LINE no longer acts for this car (issue 28).
+ */
 export async function removeRegularDriver(db: StaffDb, regularDriverId: string): Promise<CarResult> {
-  const { count } = await db.regularDriver.deleteMany({ where: { id: regularDriverId } });
-  return count === 1 ? { ok: true } : fail("notFound");
+  return db.$transaction(async (tx) => {
+    const row = await tx.regularDriver.findUnique({
+      where: { id: regularDriverId },
+      select: { carId: true, driverId: true },
+    });
+    if (!row) return fail("notFound");
+    const { count } = await tx.regularDriver.deleteMany({ where: { id: regularDriverId } });
+    if (count !== 1) return fail("notFound");
+    await endLinksOfPerson(tx, row.carId, row.driverId);
+    return { ok: true } as const;
+  });
 }
 
 // ------------------------------------------------------------- choosing

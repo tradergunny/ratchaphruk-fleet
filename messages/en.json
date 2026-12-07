@@ -377,7 +377,8 @@
     "notClosed": "This Visit is not closed",
     "photoInvalid": "This file is not a usable photo",
     "photoTooLarge": "The photo is too large; try again",
-    "tooManyPhotos": "This Visit already has as many photos as it can hold"
+    "tooManyPhotos": "This Visit already has as many photos as it can hold",
+    "notLinkable": "This person is no longer the car's Contract Holder or a regular driver."
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",
@@ -601,6 +602,45 @@
       "plate": "Plate",
       "chargedName": "Charged to",
       "owed": "Contract Holder owes (baht)"
+    }
+  },
+  "lineLink": {
+    "title": "Link LINE to a car",
+    "link": "Link LINE",
+    "hint": "The Contract Holder and the regular drivers can link their own LINE to this car. Make a link for one person, then have them scan the QR code with the LINE app, or send them the link to open in LINE.",
+    "back": "Back",
+    "holder": "Contract Holder",
+    "regular": "Regular driver",
+    "noPeople": "This car has no Contract Holder or regular driver yet. The counter adds them first.",
+    "connected": "LINE linked",
+    "connectedSince": "LINE linked on {date}",
+    "notConnected": "LINE not linked",
+    "make": "Make a link",
+    "makeAgain": "Make a new link",
+    "qrAlt": "QR code to link {name}'s LINE",
+    "expires": "Works once, until {date} at {time}",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "unlink": "Unlink",
+    "noOfficialAccount": "The workshop's LINE Official Account is not connected yet. The link opens, but cannot link anyone until it is.",
+    "findTitle": "Link a driver's LINE to a car",
+    "findHint": "Type a plate to find the car, then make a link for its Contract Holder or a regular driver.",
+    "page": {
+      "title": "Link LINE to the workshop",
+      "ready": "This link connects your LINE to the car with plate {plate}.",
+      "readyStep": "Tap the button below, then send the message already typed in the workshop's LINE chat. It works once.",
+      "open": "Open in LINE",
+      "notConfigured": "The workshop's LINE Official Account is not connected yet, so linking is not possible. Please contact the workshop counter.",
+      "refused": "This link cannot be used",
+      "message": "เชื่อม LINE กับรถ {plate} #{token}"
+    },
+    "reply": {
+      "linked": "Your LINE is now linked to the car {plate}.",
+      "used": "This link has already been used. A link works once: ask the workshop's staff for a new one.",
+      "expired": "This link has expired. Ask the workshop's staff for a new one.",
+      "unknown": "This link was not found. Check that it opened in full, or ask the workshop's staff for a new one.",
+      "notAllowed": "This link no longer works: you are not this car's Contract Holder or one of its regular drivers. Please contact the workshop counter.",
+      "lineTaken": "This LINE account is already linked to someone else at the workshop. Please contact the workshop counter."
     }
   }
 }

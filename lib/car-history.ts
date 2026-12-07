@@ -51,6 +51,8 @@ export async function carHistory(actor: Actor, carId: string) {
     car,
     contract: people?.contract ?? null,
     regularDrivers: people?.regularDrivers ?? null,
+    /** Whose LINE is linked to the car now (issue 28), for the counter. */
+    lineLinked: people?.lineLinked ?? [],
     lastMileageKm,
     visits,
   };

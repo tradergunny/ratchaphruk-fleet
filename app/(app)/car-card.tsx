@@ -1,8 +1,9 @@
-import { ArrowRight, History } from "lucide-react";
+import { ArrowRight, History, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ActionForm, Field } from "@/components/blocks/action-form";
+import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import type { CarSummary } from "@/lib/cars";
 import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
@@ -18,11 +19,14 @@ import {
 type Person = { id: string; name: string; phone: string | null; lineContact?: string | null };
 
 /** Name, phone and LINE of one person, as the counter reads them. */
-async function PersonLine({ person }: { person: Person }) {
+async function PersonLine({ person, lineLinked }: { person: Person; lineLinked: boolean }) {
   const t = await getTranslations("cars");
   return (
     <>
-      <span className="block font-semibold">{person.name}</span>
+      <span className="flex flex-wrap items-center gap-2 font-semibold">
+        {person.name}
+        {lineLinked && <LineBadge />}
+      </span>
       {(person.phone || person.lineContact) && (
         <span className="block text-sm text-muted-foreground">
           {person.phone && (
@@ -98,6 +102,7 @@ export async function CarCard({
   locale,
   canManage,
   canOpen,
+  canLink,
   openVisit,
   visitInReach,
 }: {
@@ -106,6 +111,8 @@ export async function CarCard({
   locale: DateLocale;
   canManage: boolean;
   canOpen: boolean;
+  /** May make a LINE link for the car's people (issue 28). */
+  canLink: boolean;
   /** The car's open Visit at any Branch, if it is in a workshop now. */
   openVisit: { id: string; number: number; branchName: string } | null;
   /** The open Visit's page is in this person's reach. */
@@ -114,7 +121,9 @@ export async function CarCard({
   const t = await getTranslations("cars");
   const tVisits = await getTranslations("visits");
   const tHistory = await getTranslations("carHistory");
+  const tLine = await getTranslations("lineLink");
   const holder = car.contract;
+  const linked = (driverId: string) => car.lineLinked.includes(driverId);
 
   return (
     <article className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
@@ -131,6 +140,15 @@ export async function CarCard({
           <History className="size-4" aria-hidden />
           {tHistory("link")}
         </Link>
+        {canLink && (
+          <Link
+            href={`/cars/${car.id}/line`}
+            className="flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium hover:bg-ground"
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            {tLine("link")}
+          </Link>
+        )}
       </header>
 
       {openVisit ? (
@@ -167,7 +185,7 @@ export async function CarCard({
           <dd>
             {holder ? (
               <>
-                <PersonLine person={holder.driver} />
+                <PersonLine person={holder.driver} lineLinked={linked(holder.driver.id)} />
                 <span className="block text-sm text-muted-foreground">
                   {t("since", { date: formatDate(holder.startsOn, locale) })}
                 </span>
@@ -187,7 +205,7 @@ export async function CarCard({
                 {car.regularDrivers.map((regular) => (
                   <li key={regular.id} className="flex items-start gap-3">
                     <span className="min-w-0 flex-1">
-                      <PersonLine person={regular.driver} />
+                      <PersonLine person={regular.driver} lineLinked={linked(regular.driver.id)} />
                     </span>
                     {canManage && (
                       <ActionForm

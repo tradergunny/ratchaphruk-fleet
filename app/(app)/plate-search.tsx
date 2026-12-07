@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
  * address (?plate=...) and the page finds the cars on the server. Without
  * JavaScript it is an ordinary search form.
  */
-export function PlateSearch({ initial }: { initial: string }) {
+export function PlateSearch({ initial, path = "/" }: { initial: string; /** The page that shows the cars found. */ path?: string }) {
   const t = useTranslations("cars");
   const router = useRouter();
   const [value, setValue] = useState(initial);
@@ -24,14 +24,14 @@ export function PlateSearch({ initial }: { initial: string }) {
       shown.current = value;
       const query = value.trim();
       startTransition(() => {
-        router.replace(query ? `/?plate=${encodeURIComponent(query)}` : "/", { scroll: false });
+        router.replace(query ? `${path}?plate=${encodeURIComponent(query)}` : path, { scroll: false });
       });
     }, 250);
     return () => clearTimeout(timer);
-  }, [value, router]);
+  }, [value, router, path]);
 
   return (
-    <Form action="/" className="relative" role="search">
+    <Form action={path} className="relative" role="search">
       <label htmlFor="plate" className="sr-only">
         {t("plateLabel")}
       </label>

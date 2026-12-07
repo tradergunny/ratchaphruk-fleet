@@ -36,6 +36,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
  * PartsRequisition→{Branch, Visit, WorkItem, Staff}, RequisitionLine→{Branch,
  * PartsRequisition, Part}, PartCharge→{Branch, Visit, WorkItem, RequisitionLine},
  * VisitReopening→{Branch, Visit, Staff}, VisitPhoto→{Branch, Visit, Staff},
+ * LineLink→{Car, Driver, Staff},
  * Visit→Staff (closed by),
  * WorkItem→Staff (price changed by)).
  * The database then rejects any link across Workshops that a nested write
@@ -71,6 +72,7 @@ const TENANT_OWNED = [
   "PartCharge",
   "VisitReopening",
   "VisitPhoto",
+  "LineLink",
 ] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */

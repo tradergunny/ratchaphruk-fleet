@@ -23,9 +23,10 @@ import { tenantExtension } from "@/lib/tenant";
  *    of rows would give the price away. Money columns are always named
  *    ...Satang (lib/money.ts), which is what makes this rule complete.
  *
- * Secrets (PIN, password and tablet-token hashes) are removed from every
- * answer for every role, Managers included. Code that checks one uses
- * forWorkshop() directly: lib/pin.ts, lib/tablet.ts and auth.ts.
+ * Secrets (PIN, password and token hashes, and the LINE user a link holds)
+ * are removed from every answer for every role, Managers included. Code that
+ * checks one uses forWorkshop() directly: lib/pin.ts, lib/tablet.ts, auth.ts
+ * and lib/line-link.ts.
  *
  * The guard is fail-closed. A table not listed in POLICY does not compile; an
  * operation it does not know is refused. A person who is not a Manager cannot
@@ -152,6 +153,11 @@ export const POLICY = {
     read: ["MANAGER", "CLERK", "MECHANIC"],
     write: ["MANAGER", "CLERK", "MECHANIC"],
   },
+  // Issue 28. A person's LINE linked to a car is about the people behind it,
+  // so it follows Driver: the counter and Sales make the one-time link,
+  // see who is linked, and unlink. Using a link is the LINE webhook's, with
+  // forWorkshop() (lib/line-link.ts), since nobody is signed in there.
+  LineLink: { scope: "workshop", read: SEES_DRIVERS, write: SEES_DRIVERS },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>
@@ -168,7 +174,7 @@ export const BRANCH_SCOPED_MODELS = Object.entries(
 export const isPriceKey = (key: string) => /Satang$/.test(key);
 
 /** Never returned to anyone through forStaff(). */
-const SECRET_KEYS = new Set(["pinHash", "passwordHash", "tokenHash"]);
+const SECRET_KEYS = new Set(["pinHash", "passwordHash", "tokenHash", "lineUserId"]);
 
 export class AccessError extends Error {
   constructor(message: string) {

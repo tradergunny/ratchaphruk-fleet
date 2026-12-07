@@ -1,12 +1,14 @@
-import { ArrowLeft, ArrowRight, Gauge } from "lucide-react";
+import { ArrowLeft, ArrowRight, Gauge, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
 import { carHistory, type HistoryVisit } from "@/lib/car-history";
 import { formatDate, type DateLocale } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
+import { can } from "@/lib/permissions";
 import { actorOf, tenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
@@ -20,13 +22,14 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
   const history = await carHistory(actorOf(session), id);
   if (!history) notFound();
 
-  const [t, tCars, rawLocale] = await Promise.all([
+  const [t, tCars, tLine, rawLocale] = await Promise.all([
     getTranslations("carHistory"),
     getTranslations("cars"),
+    getTranslations("lineLink"),
     getLocale(),
   ]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
-  const { car, contract, regularDrivers, lastMileageKm, visits } = history;
+  const { car, contract, regularDrivers, lineLinked, lastMileageKm, visits } = history;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
@@ -60,7 +63,10 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
               <dd>
                 {contract ? (
                   <>
-                    <span className="block font-semibold">{contract.driver.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {contract.driver.name}
+                      {lineLinked.includes(contract.driver.id) && <LineBadge />}
+                    </span>
                     <span className="block text-sm text-muted-foreground">
                       {tCars("since", { date: formatDate(contract.startsOn, locale) })}
                     </span>
@@ -78,8 +84,9 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
                 ) : (
                   <ul className="flex flex-col gap-1">
                     {regularDrivers.map((regular) => (
-                      <li key={regular.id} className="font-semibold">
+                      <li key={regular.id} className="flex flex-wrap items-center gap-2 font-semibold">
                         {regular.driver.name}
+                        {lineLinked.includes(regular.driver.id) && <LineBadge />}
                       </li>
                     ))}
                   </ul>
@@ -87,6 +94,15 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
               </dd>
             </div>
           </dl>
+        )}
+        {regularDrivers && can(session.role, "line.link") && (
+          <Link
+            href={`/cars/${car.id}/line`}
+            className="flex items-center gap-1 self-start rounded-full bg-muted px-3 py-1.5 text-sm font-medium hover:bg-ground"
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            {tLine("link")}
+          </Link>
         )}
       </section>
 

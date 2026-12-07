@@ -99,6 +99,11 @@ export const PERMISSIONS = {
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */
   "workfloor.view": ["MECHANIC", "STOREKEEPER"],
+  /**
+   * Make a one-time link that connects a person's LINE to a car, see who is
+   * linked, and unlink them (issue 28, decision 33).
+   */
+  "line.link": ["MANAGER", "CLERK", "SALES"],
   /** Appointments. The only thing Sales sees (decision 29). */
   "appointments.view": ["MANAGER", "CLERK", "SALES"],
 } as const satisfies Record<string, readonly StaffRole[]>;

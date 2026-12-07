@@ -63,6 +63,7 @@ afterAll(async () => {
   await prismaUnscoped.repairGroup.deleteMany(inThem);
   await prismaUnscoped.contractMismatch.deleteMany(inThem);
   await prismaUnscoped.visit.deleteMany(inThem);
+  await prismaUnscoped.lineLink.deleteMany(inThem);
   await prismaUnscoped.regularDriver.deleteMany(inThem);
   await prismaUnscoped.contractPeriod.deleteMany(inThem);
   await prismaUnscoped.car.deleteMany(inThem);
@@ -545,6 +546,27 @@ describe("issue 13 models are scoped (cars and their people) and pinned to their
         }),
       ).rejects.toThrow();
     }
+  });
+
+  it("issue 28: a LINE link points only into the same Workshop", async () => {
+    const link = {
+      workshopId: workshopA.id,
+      carId: ids.carA!,
+      driverId: ids.driverA!,
+      tokenHash: `${run}-line`,
+      createdByStaffId: staffA.id,
+      createdByName: "x",
+      expiresAt: new Date(Date.now() + 60_000),
+    };
+    for (const wrong of [{ carId: ids.carB! }, { driverId: ids.driverB! }, { createdByStaffId: staffB.id }]) {
+      await expect(prismaUnscoped.lineLink.create({ data: { ...link, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+    }
+    const made = await forWorkshop(workshopA.id).lineLink.create({ data: link });
+    expect((await forWorkshop(workshopB.id).lineLink.findMany({})).map((l) => l.id)).not.toContain(made.id);
+    await expect(
+      forWorkshop(workshopB.id).lineLink.update({ where: { id: made.id }, data: { createdByName: "y" } }),
+    ).rejects.toThrow(TenantGuardError);
+    await prismaUnscoped.lineLink.delete({ where: { id: made.id } });
   });
 });
 
