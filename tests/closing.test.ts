@@ -12,9 +12,10 @@ import {
   visitBill,
   type Closer,
 } from "@/lib/closing";
-import { parseDateInput } from "@/lib/dates";
+import { parseDateInput, todayInput } from "@/lib/dates";
 import { prismaUnscoped } from "@/lib/db";
 import { handOver, signForParts } from "@/lib/handover";
+import { dailyOverview } from "@/lib/overview";
 import { createPart } from "@/lib/parts";
 import { createRequisition, type LineInput } from "@/lib/requisitions";
 import { openVisit } from "@/lib/visits";
@@ -247,6 +248,14 @@ describe("the total is only what the Contract Holder owes", () => {
     expect(await closeVisit(clerk(), visitId)).toEqual({ ok: true });
     const row = await prismaUnscoped.visit.findUniqueOrThrow({ where: { id: visitId } });
     expect(row).toMatchObject({ totalSatang: 300_000, closedByStaffId: f.clerkA.id, closedByName: f.clerkA.name, noRepairReason: null });
+  });
+
+  it("a closed Visit counts as done that day in the Manager's Daily Overview", async () => {
+    const { visitId } = await openCar();
+    await work(visitId, { repairTypeId: brakeJob });
+    await closeVisit(clerk(), visitId);
+    const overview = (await dailyOverview(f.actor(f.manager), f.branchA.id, todayInput()))!;
+    expect(overview.carsDone.map((visit) => visit.id)).toContain(visitId);
   });
 
   it("a Visit with only Cooperative-paid work closes with a zero total", async () => {
