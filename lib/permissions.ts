@@ -57,6 +57,11 @@ export const PERMISSIONS = {
   "requisition.handle": ["STOREKEEPER"],
   /** Open one Parts Requisition: what was asked for, handed over and signed (issue 18). */
   "requisition.view": ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+  /**
+   * The counter's list of Parts Requisitions: those still in the parts room,
+   * then the latest signed (issue 23). A Clerk sees their Branch's.
+   */
+  "requisition.list": ["MANAGER", "CLERK"],
   /** Open the frozen PDF of a signed Parts Requisition (issue 19, decision 27). */
   "requisition.pdf": ["MANAGER", "CLERK", "STOREKEEPER"],
   /** The Daily Overview: one day at one Branch, with the cost of parts used (issue 20). */

@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Lock, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,9 @@ import {
 
 const PAYERS: Payer[] = ["CONTRACT_HOLDER", "COOPERATIVE"];
 
+/** A requisition still in the parts room, as the closing warning names it. */
+export type Waiting = { id: string; workTitle: string | null; status: string; parts: string };
+
 const INPUT =
   "h-12 rounded-[12px] border border-input bg-card px-3 text-lg outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 
@@ -35,7 +39,7 @@ export function BillPanel({
   owedSatang,
   cooperativeSatang,
   unpricedParts,
-  pending,
+  waiting,
   canEdit,
 }: {
   visitId: string;
@@ -43,7 +47,8 @@ export function BillPanel({
   owedSatang: number;
   cooperativeSatang: number;
   unpricedParts: number;
-  pending: number;
+  /** Requisitions on this Visit not yet signed for: their parts are not on the bill. */
+  waiting: Waiting[];
   /** The Visit is open and this person closes Visits. */
   canEdit: boolean;
 }) {
@@ -68,7 +73,7 @@ export function BillPanel({
       </div>
 
       {unpricedParts > 0 && <p className="text-warn">{t("unpricedParts", { count: unpricedParts })}</p>}
-      {canEdit && <CloseButton visitId={visitId} pending={pending} />}
+      {canEdit && <CloseButton visitId={visitId} waiting={waiting} />}
     </div>
   );
 }
@@ -238,7 +243,7 @@ function PayerChoice({
   );
 }
 
-function CloseButton({ visitId, pending }: { visitId: string; pending: number }) {
+function CloseButton({ visitId, waiting }: { visitId: string; waiting: Waiting[] }) {
   const t = useTranslations("closing");
   const tErrors = useTranslations("errors");
   const [busy, startTransition] = useTransition();
@@ -258,8 +263,26 @@ function CloseButton({ visitId, pending }: { visitId: string; pending: number })
       <div role="alert" className="flex flex-col gap-3 rounded-[16px] border border-warn/40 bg-warn/10 p-4">
         <p className="flex items-start gap-2 text-lg">
           <AlertTriangle className="mt-1 size-5 flex-none text-warn" aria-hidden />
-          {t("pendingWarning", { count: state.pending ?? pending })}
+          {t("pendingWarning", { count: state.pending ?? waiting.length })}
         </p>
+        <ul className="flex flex-col gap-2">
+          {waiting.map((requisition) => (
+            <li key={requisition.id}>
+              <Link
+                href={`/requisitions/${requisition.id}`}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] bg-card px-3 py-2 ring-1 ring-border hover:bg-muted/50"
+              >
+                <span className="font-medium">{requisition.parts}</span>
+                {requisition.workTitle && (
+                  <span className="text-sm text-muted-foreground">{requisition.workTitle}</span>
+                )}
+                <span className="ml-auto rounded-full bg-warn/15 px-3 py-0.5 text-sm font-medium text-warn">
+                  {requisition.status}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" className="h-12 px-4 text-base" onClick={() => setWarned(false)}>
             {t("cancel")}

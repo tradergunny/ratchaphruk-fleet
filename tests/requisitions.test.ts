@@ -2,12 +2,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AccessError, forStaff } from "@/lib/access";
 import { createCar, createCooperative } from "@/lib/cars";
 import { prismaUnscoped } from "@/lib/db";
+import { can } from "@/lib/permissions";
 import { createPart } from "@/lib/parts";
 import {
   carForRequisition,
+  counterRequisitions,
   createRequisition,
   myRequisitions,
   waitingRequisitions,
+  visitRequisitions,
   type Requester,
 } from "@/lib/requisitions";
 import { openVisit } from "@/lib/visits";
@@ -232,5 +235,38 @@ describe("the Storekeeper sees it arrive; the Mechanic sees where their own stan
     const mine = await myRequisitions(forStaff(f.actor(f.mechanicA)), f.mechanicA.id);
     expect(mine[0]).toMatchObject({ id: sent.id, status: "HANDED_OVER", plate: null, workTitle: null });
     expect(mine.every((requisition) => requisition.requestedByName === f.mechanicA.name)).toBe(true);
+  });
+});
+
+describe("the counter sees requisitions too (issue 23)", () => {
+  it("a Visit lists all of its own, oldest first", async () => {
+    const { visitId, workItemId } = await workOnCar(f.clerkA, f.mechanicA);
+    const first = await createRequisition(as(f.mechanicA), { workItemId, lines: [{ partId: pads, quantity: 1 }] });
+    const second = await createRequisition(as(f.mechanicA), { workItemId, lines: [{ partId: oil, quantity: 2 }] });
+    if (!first.ok || !second.ok) throw new Error("sent");
+    const listed = await visitRequisitions(forStaff(f.actor(f.clerkA)), visitId);
+    expect(listed.map((r) => [r.id, r.workTitle, r.status])).toEqual([
+      [first.id, "เปลี่ยนผ้าเบรกหน้า", "WAITING"],
+      [second.id, "เปลี่ยนผ้าเบรกหน้า", "WAITING"],
+    ]);
+  });
+
+  it("a Clerk's list has their Branch's still in the parts room; a Manager's every Branch's; none with a price", async () => {
+    const { workItemId } = await workOnCar(f.clerkB, f.mechanicB);
+    const atB = await createRequisition(as(f.mechanicB), { workItemId, lines: [{ partId: pads, quantity: 1 }] });
+    const atA = await createRequisition(as(f.mechanicA), { lines: [{ name: "ถุงมือ", quantity: 1 }] });
+    if (!atB.ok || !atA.ok) throw new Error("sent");
+    const clerk = await counterRequisitions(forStaff(f.actor(f.clerkA)));
+    expect(clerk.open.map((r) => r.id)).toContain(atA.id);
+    expect(clerk.open.map((r) => r.id)).not.toContain(atB.id);
+    expect(clerk.open.every((r) => r.status !== "SIGNED")).toBe(true);
+    const manager = await counterRequisitions(forStaff(f.actor(f.manager)));
+    expect(manager.open.map((r) => r.id)).toEqual(expect.arrayContaining([atA.id, atB.id]));
+    expect(JSON.stringify(clerk)).not.toMatch(/Satang/);
+  });
+
+  it("only the counter has the list", () => {
+    for (const role of ["MECHANIC", "STOREKEEPER", "SALES"] as const) expect(can(role, "requisition.list")).toBe(false);
+    for (const role of ["MANAGER", "CLERK"] as const) expect(can(role, "requisition.list")).toBe(true);
   });
 });

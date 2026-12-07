@@ -10,8 +10,9 @@ import { can } from "@/lib/permissions";
 import { tenantContext } from "@/lib/session";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { getVisit } from "@/lib/visits";
-import { requisitionCounts } from "@/lib/requisitions";
+import { visitRequisitions } from "@/lib/requisitions";
 import { listRepairTypes, listWork } from "@/lib/work";
+import { RequisitionCard } from "../../requisitions/requisition-card";
 import { BillPanel, ReasonForm } from "./bill-panel";
 import { WorkPanel } from "./work-panel";
 
@@ -36,7 +37,14 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
   // One after another: the local dev database mixes up simultaneous queries.
   const work = await listWork(db, visit.id);
   const options = canRecord ? await listRepairTypes(db) : [];
-  const requisitions = await requisitionCounts(db, visit.id);
+  const requisitionList = await visitRequisitions(db, visit.id);
+  const requisitions = new Map<string, number>();
+  for (const requisition of requisitionList) {
+    if (requisition.workItemId) {
+      requisitions.set(requisition.workItemId, (requisitions.get(requisition.workItemId) ?? 0) + 1);
+    }
+  }
+  const tReq = await getTranslations("req");
   // The people behind the car are for the counter (lib/access.ts).
   const counter = can(session.role, "counter.view");
   const closer = can(session.role, "visit.close");
@@ -127,6 +135,25 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
         />
       </section>
 
+      {requisitionList.length > 0 && (
+        <section
+          id="requisitions"
+          className="flex scroll-mt-24 flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl font-semibold">{tReq("ofVisit", { count: requisitionList.length })}</h2>
+            <p className="text-muted-foreground">{tReq("ofVisitHint")}</p>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {requisitionList.map((requisition) => (
+              <li key={requisition.id}>
+                <RequisitionCard requisition={requisition} showWho showDate />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {bill && bill.items.length > 0 && (
         <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
           <div className="flex flex-col gap-1">
@@ -141,7 +168,14 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
             owedSatang={bill.owedSatang}
             cooperativeSatang={bill.cooperativeSatang}
             unpricedParts={bill.unpricedParts}
-            pending={bill.pending}
+            waiting={requisitionList
+              .filter((requisition) => requisition.status !== "SIGNED")
+              .map((requisition) => ({
+                id: requisition.id,
+                workTitle: requisition.workTitle,
+                status: tReq(`status.${requisition.status}`),
+                parts: requisition.lines.map((line) => `${line.name} × ${line.quantity}`).join(", "),
+              }))}
             canEdit={!closed}
           />
         </section>

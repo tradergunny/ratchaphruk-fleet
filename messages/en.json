@@ -40,7 +40,8 @@
     "tablet": "Tablet",
     "settings": "Settings",
     "parts": "Parts",
-    "overview": "Overview"
+    "overview": "Overview",
+    "requisitions": "Requisitions"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -231,7 +232,9 @@
     "by": "by {name}",
     "at": "{time}",
     "lineCount": "{count, plural, one {# part} other {# parts}}",
-    "workshopUse": "For the workshop"
+    "workshopUse": "For the workshop",
+    "ofVisit": "Requisitions for this car ({count})",
+    "ofVisitHint": "Tap one to see whether it was handed over, who signed, and its PDF"
   },
   "appointments": {
     "title": "Appointments",
@@ -489,5 +492,13 @@
     "reopen": "Reopen",
     "reopenings": "Reopened",
     "reopened": "{date} {time} {name}: {reason}"
+  },
+  "reqList": {
+    "openTitle": "Still in the parts room ({count})",
+    "openHint": "Waiting for handover, or handed over but not yet signed. Oldest first, updates by itself",
+    "noOpen": "Nothing waiting",
+    "signedTitle": "Latest signed",
+    "signedHint": "Requisitions a Mechanic signed for, newest first",
+    "noSigned": "None signed yet"
   }
 }

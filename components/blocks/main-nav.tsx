@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChartColumn, House, Package, Settings, TabletSmartphone } from "lucide-react";
+import { CalendarDays, ChartColumn, ClipboardList, House, Package, Settings, TabletSmartphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const ITEMS: { href: string; key: string; icon: typeof House; any: Permission[] }[] = [
   { href: "/", key: "home", icon: House, any: ["counter.view", "workfloor.view"] },
   { href: "/overview", key: "overview", icon: ChartColumn, any: ["overview.view"] },
+  { href: "/requisitions", key: "requisitions", icon: ClipboardList, any: ["requisition.list"] },
   { href: "/appointments", key: "appointments", icon: CalendarDays, any: ["appointments.view"] },
   { href: "/parts", key: "parts", icon: Package, any: ["parts.view"] },
   { href: "/tablet-setup", key: "tablet", icon: TabletSmartphone, any: ["tablet.manage"] },
