@@ -33,16 +33,27 @@ const fail = (error: PartError) => ({ ok: false, error }) as const;
  */
 export async function findParts(db: StaffDb, typed: string) {
   const q = squash(typed);
-  const parts = await db.part.findMany({
-    where: q ? { name: { contains: q, mode: "insensitive" } } : {},
+  const select = { id: true, name: true, priceSatang: true } as const;
+  if (!q) return db.part.findMany({ orderBy: { name: "asc" }, take: PART_SEARCH_LIMIT, select });
+  // Names that start with it first, BEFORE the limit, so an exact name is
+  // never pushed off the list by many names that merely contain it.
+  const starts = await db.part.findMany({
+    where: { name: { startsWith: q, mode: "insensitive" } },
     orderBy: { name: "asc" },
     take: PART_SEARCH_LIMIT,
-    select: { id: true, name: true, priceSatang: true },
+    select,
   });
-  const lower = q.toLowerCase();
-  return parts.sort(
-    (a, b) => Number(b.name.toLowerCase().startsWith(lower)) - Number(a.name.toLowerCase().startsWith(lower)),
-  );
+  if (starts.length >= PART_SEARCH_LIMIT) return starts;
+  const rest = await db.part.findMany({
+    where: {
+      name: { contains: q, mode: "insensitive" },
+      NOT: { name: { startsWith: q, mode: "insensitive" } },
+    },
+    orderBy: { name: "asc" },
+    take: PART_SEARCH_LIMIT - starts.length,
+    select,
+  });
+  return [...starts, ...rest];
 }
 
 /** A part as the list shows it; `priceSatang` is absent for those who never see a price. */

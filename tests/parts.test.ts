@@ -41,6 +41,19 @@ describe("typing a few letters finds a part by name, in Thai", () => {
     expect(starts.map((part) => part.name)).toEqual(["ผ้าเบรกหน้า", "ผ้าเบรกหลัง"]);
   });
 
+  it("never pushes a name that starts with the search off the list", async () => {
+    for (let i = 0; i < 51; i++) {
+      const made = await createPart(manager(), f.workshopId, { name: `ชุดซ่อม สลัก ${String(i).padStart(2, "0")}`, price: "1" });
+      if (!made.ok) throw new Error(made.error);
+    }
+    const made = await createPart(manager(), f.workshopId, { name: "สลัก", price: "1" });
+    if (!made.ok) throw new Error(made.error);
+    const found = await findParts(manager(), "สลัก");
+    expect(found).toHaveLength(50);
+    expect(found[0]!.name).toBe("สลัก");
+    await prismaUnscoped.part.deleteMany({ where: { workshopId: f.workshopId, name: { contains: "สลัก" } } });
+  });
+
   it("ignores case in Latin letters, and lists everything when nothing is typed", async () => {
     expect((await findParts(forStaff(f.actor(f.mechanicA)), "dot")).map((part) => part.name)).toEqual([
       "น้ำมันเบรก DOT4",
