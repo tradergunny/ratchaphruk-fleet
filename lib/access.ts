@@ -59,6 +59,9 @@ type Policy = {
 };
 
 const MANAGER_ONLY = ["MANAGER"] as const;
+const COUNTER = ["MANAGER", "CLERK"] as const;
+/** Who may read the people behind a car: their names, phones and LINE. */
+const SEES_DRIVERS = ["MANAGER", "CLERK", "SALES"] as const;
 
 /**
  * Every table, classified. Adding a model to schema.prisma without adding it
@@ -77,6 +80,18 @@ export const POLICY = {
     read: ["MANAGER", "CLERK"],
     write: ["MANAGER", "CLERK"],
   },
+  // Issue 13. Cars and everything about them are Workshop-wide: a car can
+  // come to any Branch and its history shows them all (CONTEXT.md: Branch).
+  // Everyone may see a car and its Cooperative, since a Visit (and so the
+  // Mechanic's and Storekeeper's work) names its car. The people behind it,
+  // with their phones and LINE, are for the counter and for Sales, who
+  // invites the Contract Holder to an Appointment. Only the counter changes
+  // them; only a Manager adds or renames a Cooperative.
+  Cooperative: { scope: "workshop", read: ROLES, write: MANAGER_ONLY },
+  Car: { scope: "workshop", read: ROLES, write: COUNTER },
+  Driver: { scope: "workshop", read: SEES_DRIVERS, write: COUNTER },
+  ContractPeriod: { scope: "workshop", read: SEES_DRIVERS, write: COUNTER },
+  RegularDriver: { scope: "workshop", read: SEES_DRIVERS, write: COUNTER },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

@@ -4,6 +4,7 @@ import {
   isValidPhone,
   normalizePhone,
   normalizePlate,
+  splitPlate,
 } from "@/lib/normalize";
 
 describe("normalizePhone", () => {
@@ -70,5 +71,17 @@ describe("normalizePlate", () => {
     expect(normalizePlate(" ทม-1178 ")).toBe("ทม1178");
     expect(normalizePlate("1มก 5201")).toBe("1มก5201");
     expect(normalizePlate("1 มก.5201")).toBe("1มก5201");
+  });
+});
+
+describe("splitPlate", () => {
+  it("splits the letters from the final number, for display", () => {
+    expect(splitPlate("ทก1234")).toEqual({ prefix: "ทก", number: "1234" });
+    expect(splitPlate("1กข5201")).toEqual({ prefix: "1กข", number: "5201" });
+  });
+
+  it("shows anything else whole", () => {
+    expect(splitPlate("1234")).toEqual({ prefix: "", number: "1234" });
+    expect(splitPlate("ทก")).toEqual({ prefix: "", number: "ทก" });
   });
 });

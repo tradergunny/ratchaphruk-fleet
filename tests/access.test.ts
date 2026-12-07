@@ -155,6 +155,43 @@ describe("rule 1: a role reaches only its own tables", () => {
   });
 });
 
+describe("cars and their people (issue 13)", () => {
+  it("are Workshop-wide: not Branch-scoped", () => {
+    for (const model of ["Car", "Cooperative", "Driver", "ContractPeriod", "RegularDriver"]) {
+      expect(BRANCH_SCOPED_MODELS, model).not.toContain(model);
+    }
+  });
+
+  it("everyone sees a car and its Cooperative; only the counter and Sales see the people", () => {
+    const readers = (model: keyof typeof POLICY) => [...POLICY[model].read].sort();
+    expect(readers("Car")).toEqual([...ROLES].sort());
+    expect(readers("Cooperative")).toEqual([...ROLES].sort());
+    for (const model of ["Driver", "ContractPeriod", "RegularDriver"] as const) {
+      expect(readers(model), model).toEqual(["CLERK", "MANAGER", "SALES"]);
+      expect([...POLICY[model].write].sort(), model).toEqual(["CLERK", "MANAGER"]);
+    }
+    expect([...POLICY.Car.write].sort()).toEqual(["CLERK", "MANAGER"]);
+    expect(POLICY.Cooperative.write).toEqual(["MANAGER"]);
+  });
+
+  it("a Mechanic or Storekeeper cannot reach the people through the car", async () => {
+    for (const who of [f.mechanicA, f.storekeeperA]) {
+      const db = forStaff(f.actor(who));
+      const refused = [
+        db.car.findMany({ include: { contractPeriods: true } }),
+        db.car.findMany({ select: { regularDrivers: { select: { driver: true } } } }),
+        db.car.findMany({ select: { _count: true } }),
+        db.car.findMany({ where: { contractPeriods: { some: { endsOn: null } } } }),
+        db.cooperative.findMany({ include: { workshop: { include: { drivers: true } } } }),
+      ];
+      for (const [index, attempt] of refused.entries()) {
+        await expect(attempt, `${who.role} attempt ${index}`).rejects.toThrow(AccessError);
+      }
+      await expect(db.car.findMany({ include: { cooperative: true } })).resolves.toBeInstanceOf(Array);
+    }
+  });
+});
+
 describe("rule 2: staff of one Branch cannot reach another Branch's rows", () => {
   /**
    * One case per Branch-scoped table: a row in Branch A, a row in Branch B,

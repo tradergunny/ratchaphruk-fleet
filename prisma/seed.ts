@@ -1,14 +1,16 @@
 import bcrypt from "bcryptjs";
 import { prismaUnscoped } from "../lib/db";
 import type { StaffRole } from "../lib/generated/prisma/enums";
+import { normalizePhone, normalizePlate } from "../lib/normalize";
 
 // Made-up data only. No real person's name, phone or LINE contact goes in
 // before the workshop signs the data permission (decision 21, issue 35), so
 // every name here is invented and says so.
 //
 // One Workshop with two Branches and someone in every role, so each way of
-// signing in can be tried on a fresh clone. Idempotent: safe to re-run. Cars
-// and the rest are seeded by the issues that add them.
+// signing in can be tried on a fresh clone, and made-up cars with their
+// Cooperatives, Contract Holders and regular Drivers (issue 13). Idempotent:
+// safe to re-run. Visits and the rest are seeded by the issues that add them.
 
 const WORKSHOP_NAME = "อู่ตัวอย่าง";
 
@@ -33,6 +35,44 @@ const STAFF: SeedStaff[] = [
   { name: "อรุณี ตัวอย่าง", role: "CLERK", branch: "สาขา 2", email: "clerk2@demo.test" },
   { name: "ประเสริฐ ตัวอย่าง", role: "MECHANIC", branch: "สาขา 2" },
   { name: "มาลี ตัวอย่าง", role: "STOREKEEPER", branch: "สาขา 2" },
+];
+
+// Invented Cooperatives: more than two, each an organisation (decision 31).
+const COOPERATIVES = ["สหกรณ์แท็กซี่ทองสุข (ตัวอย่าง)", "สหกรณ์แท็กซี่ฟ้าใส (ตัวอย่าง)", "สหกรณ์เดินรถรุ่งเรือง (ตัวอย่าง)"];
+
+// Invented Drivers. Phones start 000, which no Thai line does, and LINE IDs
+// say they are examples, so none of them can reach a real person.
+const DRIVERS: { name: string; phone?: string; line?: string }[] = [
+  { name: "บุญมี ตัวอย่าง", phone: "000-000-0101", line: "example-boonmee" },
+  { name: "ประทีป ตัวอย่าง", phone: "000-000-0102" },
+  { name: "สายใจ ตัวอย่าง", line: "example-saijai" },
+  { name: "ทองดี ตัวอย่าง", phone: "000-000-0104" },
+  { name: "มานพ ตัวอย่าง" },
+  { name: "จันทร์เพ็ญ ตัวอย่าง", phone: "000-000-0106", line: "example-janpen" },
+  // Shares a phone with ทองดี: a phone is not an identity.
+  { name: "ชูชาติ ตัวอย่าง", phone: "000-000-0104" },
+  { name: "เสาวนีย์ ตัวอย่าง", phone: "000-000-0108" },
+];
+
+type SeedCar = {
+  plate: string;
+  province: string | null;
+  cooperative: number;
+  /** Contract Holders over time, oldest first: [driver name, first day]. */
+  holders: [string, string][];
+  regulars?: string[];
+};
+
+const CARS: SeedCar[] = [
+  { plate: "ทก 1201", province: "กรุงเทพมหานคร", cooperative: 0, holders: [["บุญมี ตัวอย่าง", "2025-06-01"]], regulars: ["มานพ ตัวอย่าง"] },
+  // Its Contract Holder changed: the old period is kept.
+  { plate: "ทก 1202", province: "กรุงเทพมหานคร", cooperative: 0, holders: [["ประทีป ตัวอย่าง", "2024-03-15"], ["สายใจ ตัวอย่าง", "2026-08-01"]] },
+  { plate: "ทข 3410", province: "กรุงเทพมหานคร", cooperative: 1, holders: [["ทองดี ตัวอย่าง", "2026-01-10"]], regulars: ["ชูชาติ ตัวอย่าง", "เสาวนีย์ ตัวอย่าง"] },
+  { plate: "ทข 3411", province: "นนทบุรี", cooperative: 1, holders: [["จันทร์เพ็ญ ตัวอย่าง", "2025-11-20"]] },
+  { plate: "1ทค 5520", province: "กรุงเทพมหานคร", cooperative: 2, holders: [["มานพ ตัวอย่าง", "2026-04-02"]] },
+  // No Contract Holder at the moment.
+  { plate: "ทค 5521", province: "ปทุมธานี", cooperative: 2, holders: [] },
+  { plate: "ทง 7008", province: null, cooperative: 0, holders: [["เสาวนีย์ ตัวอย่าง", "2025-09-09"]] },
 ];
 
 /** What every seeded login and PIN gets on a local database. */
@@ -151,6 +191,70 @@ async function main() {
       });
     }
     console.log(`created: ${spec.email ?? spec.name} (${spec.role}, ${spec.branch ?? "all Branches"})`);
+  }
+
+  await seedCars(workshop.id);
+}
+
+/** Made-up cars and the people behind them. */
+async function seedCars(workshopId: string) {
+  const cooperativeIds: string[] = [];
+  for (const name of COOPERATIVES) {
+    const row = await prismaUnscoped.cooperative.upsert({
+      where: { workshopId_name: { workshopId, name } },
+      update: {},
+      create: { workshopId, name },
+    });
+    cooperativeIds.push(row.id);
+  }
+
+  // People are matched by name: every seeded name is unique and invented.
+  const driverIds = new Map<string, string>();
+  for (const spec of DRIVERS) {
+    const existing = await prismaUnscoped.driver.findFirst({ where: { workshopId, name: spec.name } });
+    const row =
+      existing ??
+      (await prismaUnscoped.driver.create({
+        data: {
+          workshopId,
+          name: spec.name,
+          phone: spec.phone ? normalizePhone(spec.phone) : null,
+          lineContact: spec.line ?? null,
+        },
+      }));
+    driverIds.set(spec.name, row.id);
+  }
+
+  for (const spec of CARS) {
+    const plate = normalizePlate(spec.plate);
+    const existing = await prismaUnscoped.car.findUnique({
+      where: { workshopId_plate: { workshopId, plate } },
+    });
+    if (existing) {
+      console.log(`exists: car ${spec.plate}`);
+      continue;
+    }
+    const car = await prismaUnscoped.car.create({
+      data: { workshopId, plate, province: spec.province, cooperativeId: cooperativeIds[spec.cooperative]! },
+    });
+    for (const [index, [name, startsOn]] of spec.holders.entries()) {
+      const next = spec.holders[index + 1];
+      await prismaUnscoped.contractPeriod.create({
+        data: {
+          workshopId,
+          carId: car.id,
+          driverId: driverIds.get(name)!,
+          startsOn: new Date(`${startsOn}T00:00:00Z`),
+          endsOn: next ? new Date(`${next[1]}T00:00:00Z`) : null,
+        },
+      });
+    }
+    for (const name of spec.regulars ?? []) {
+      await prismaUnscoped.regularDriver.create({
+        data: { workshopId, carId: car.id, driverId: driverIds.get(name)! },
+      });
+    }
+    console.log(`created: car ${spec.plate}`);
   }
 }
 

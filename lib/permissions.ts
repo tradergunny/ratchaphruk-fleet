@@ -31,8 +31,12 @@ export const PERMISSIONS = {
   "staff.manage": ["MANAGER"],
   /** Set a browser up as a Branch's Tablet, or revoke one. A Clerk only for their own Branch. */
   "tablet.manage": ["MANAGER", "CLERK"],
-  /** The counter's home screen: open Visits and the plate box, once they exist. */
+  /** The counter's home screen: the plate box, and open Visits once they exist. */
   "counter.view": ["MANAGER", "CLERK"],
+  /** Add a car, change its Contract Holder, name its regular Drivers (issue 13). */
+  "car.manage": ["MANAGER", "CLERK"],
+  /** Add a Cooperative. */
+  "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */
   "workfloor.view": ["MECHANIC", "STOREKEEPER"],
   /** Appointments. The only thing Sales sees (decision 29). */

@@ -1,17 +1,23 @@
-import { CarFront, ClipboardList, Wrench } from "lucide-react";
+import { ClipboardList, Search, Wrench } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/blocks/empty-state";
-import { isLocale } from "@/i18n/config";
+import { PlateChip } from "@/components/blocks/plate-chip";
+import { isLocale, type Locale } from "@/i18n/config";
+import { findCars, listCooperatives, listDrivers, SEARCH_LIMIT } from "@/lib/cars";
 import { formatDate, formatWeekday } from "@/lib/dates";
+import { normalizePlate } from "@/lib/normalize";
 import { can, homePath } from "@/lib/permissions";
-import { requireSession, tenantDb } from "@/lib/session";
+import { requireSession, tenantDb, type AppSession } from "@/lib/session";
+import { AddCarForm } from "./add-car-form";
+import { CarCard } from "./car-card";
+import { PlateSearch } from "./plate-search";
 
-// The signed-in home. Still empty on purpose: cars, Visits and Parts
-// Requisitions arrive with their own issues. What it says depends on who is
-// looking: the counter (Manager, Clerk) or the repair area (Mechanic,
-// Storekeeper). Sales has no home here and goes to Appointments.
-export default async function HomePage() {
+// The signed-in home. What it shows depends on who is looking: the counter
+// (Manager, Clerk) gets the plate box (issue 13; open Visits come with issue
+// 14), the repair area (Mechanic, Storekeeper) is still empty. Sales has no
+// home here and goes to Appointments.
+export default async function HomePage({ searchParams }: PageProps<"/">) {
   const session = await requireSession();
   if (homePath(session.role) !== "/") redirect(homePath(session.role));
 
@@ -29,12 +35,7 @@ export default async function HomePage() {
   ]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
   const today = new Date();
-
-  const empty = can(session.role, "counter.view")
-    ? { icon: CarFront, title: t("emptyTitle"), body: t("emptyBody") }
-    : session.role === "STOREKEEPER"
-      ? { icon: ClipboardList, title: t("storekeeperEmptyTitle"), body: t("storekeeperEmptyBody") }
-      : { icon: Wrench, title: t("mechanicEmptyTitle"), body: t("mechanicEmptyBody") };
+  const typed = (await searchParams).plate;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-[18px]">
@@ -50,7 +51,77 @@ export default async function HomePage() {
         </p>
       </section>
 
-      <EmptyState {...empty} />
+      {can(session.role, "counter.view") ? (
+        <Counter session={session} typed={typeof typed === "string" ? typed : ""} locale={locale} />
+      ) : session.role === "STOREKEEPER" ? (
+        <EmptyState
+          icon={ClipboardList}
+          title={t("storekeeperEmptyTitle")}
+          body={t("storekeeperEmptyBody")}
+        />
+      ) : (
+        <EmptyState icon={Wrench} title={t("mechanicEmptyTitle")} body={t("mechanicEmptyBody")} />
+      )}
     </div>
+  );
+}
+
+/** The plate box and what it found. */
+async function Counter({
+  session,
+  typed,
+  locale,
+}: {
+  session: AppSession;
+  typed: string;
+  locale: Locale;
+}) {
+  const db = await tenantDb();
+  const [t, tHome] = await Promise.all([getTranslations("cars"), getTranslations("home")]);
+  const plate = normalizePlate(typed);
+  const canManage = can(session.role, "car.manage");
+
+  // One after another: the local dev database mixes up simultaneous queries.
+  const cars = plate ? await findCars(db, plate) : [];
+  const exact = cars.some((car) => car.plate === plate);
+  const cooperatives = plate && canManage && !exact ? await listCooperatives(db) : [];
+  const drivers = cars.length > 0 && canManage ? await listDrivers(db) : [];
+
+  return (
+    <>
+      <section className="rounded-card bg-card p-3 shadow-card">
+        <PlateSearch initial={typed} />
+      </section>
+
+      {!plate ? (
+        <EmptyState icon={Search} title={tHome("emptyTitle")} body={tHome("emptyBody")} />
+      ) : (
+        <>
+          {cars.length > 0 && (
+            <p className="px-2 text-sm text-muted-foreground" role="status">
+              {cars.length >= SEARCH_LIMIT ? t("tooMany", { count: SEARCH_LIMIT }) : t("resultCount", { count: cars.length })}
+            </p>
+          )}
+          {cars.map((car) => (
+            <CarCard key={car.id} car={car} drivers={drivers} locale={locale} canManage={canManage} />
+          ))}
+          {!exact && (
+            <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
+              <div>
+                <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+                  {cars.length === 0 ? t("notFoundTitle") : t("noExactMatch")}
+                  <PlateChip plate={plate} />
+                </h2>
+                {canManage && <p className="mt-1 text-muted-foreground">{t("notFoundBody")}</p>}
+              </div>
+              {canManage && (
+                // Keyed by the plate: the form keeps typed values across searches otherwise.
+                <AddCarForm key={plate} plate={plate} cooperatives={cooperatives} />
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </>
   );
 }

@@ -29,7 +29,8 @@ import { Prisma } from "@/lib/generated/prisma/client";
  *
  * Nested writes are not intercepted by Prisma query extensions, so every
  * relation between two tenant-owned models must join on a same-workshop
- * composite FK (today: User→Staff, Staff→Branch, Tablet→{Branch, Staff}).
+ * composite FK (today: User→Staff, Staff→Branch, Tablet→{Branch, Staff},
+ * Car→Cooperative, ContractPeriod→{Car, Driver}, RegularDriver→{Car, Driver}).
  * The database then rejects any link across Workshops that a nested write
  * could attempt. Keep that rule when adding a model, and prove it in
  * tests/tenant-guard.test.ts.
@@ -47,6 +48,11 @@ const TENANT_OWNED = [
   "Staff",
   "User",
   "Tablet",
+  "Cooperative",
+  "Car",
+  "Driver",
+  "ContractPeriod",
+  "RegularDriver",
 ] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */

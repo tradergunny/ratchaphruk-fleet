@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatTime, formatWeekday } from "@/lib/dates";
+import {
+  formatDate,
+  formatTime,
+  formatWeekday,
+  parseDateInput,
+  toDateInput,
+  todayInput,
+} from "@/lib/dates";
 
 // 20 November 2026 (a Friday), 09:30 in Bangkok.
 const morning = new Date("2026-11-20T02:30:00Z");
@@ -40,5 +47,26 @@ describe("formatWeekday", () => {
   it("names the Bangkok weekday in either language", () => {
     expect(formatWeekday(morning, "th")).toBe("วันศุกร์");
     expect(formatWeekday(morning, "en")).toBe("Friday");
+  });
+});
+
+describe("calendar dates (a Contract Holder's period)", () => {
+  it("today is Bangkok's day, not the server's", () => {
+    expect(todayInput(new Date("2026-11-19T18:30:00Z"))).toBe("2026-11-20");
+    expect(todayInput(new Date("2026-11-20T16:59:00Z"))).toBe("2026-11-20");
+  });
+
+  it("a date input round-trips through a stored DATE", () => {
+    const date = parseDateInput("2026-02-28");
+    expect(date?.toISOString()).toBe("2026-02-28T00:00:00.000Z");
+    expect(toDateInput(date!)).toBe("2026-02-28");
+    // Shown in Bangkok it is still that day.
+    expect(formatDate(date!, "th")).toBe("28 กุมภาพันธ์ 2569");
+  });
+
+  it("refuses what is not a real date", () => {
+    for (const bad of ["", "2026-02-30", "2026-2-1", "28/02/2026", "2026-13-01"]) {
+      expect(parseDateInput(bad), bad).toBeNull();
+    }
   });
 });
