@@ -390,5 +390,22 @@
     "signedNote": "Signed. This requisition can no longer be changed.",
     "receivedBy": "Received by {name} · {date} {time}",
     "signatureOf": "Signature of {name}"
+  },
+  "pdf": {
+    "title": "Parts requisition",
+    "for": "For",
+    "work": "Work",
+    "workshopUse": "For the workshop",
+    "askedBy": "Asked by",
+    "part": "Part",
+    "asked": "Asked",
+    "given": "Given",
+    "unavailable": "Not available",
+    "askedAs": "Asked: {name}",
+    "handedOverBy": "Handed over by",
+    "receivedBy": "Received by",
+    "signatureOf": "Signature of {name}",
+    "frozen": "Saved when signed. This document never changes. No need to print it.",
+    "open": "Open PDF"
   }
 }

@@ -530,6 +530,9 @@ model PartsRequisition {
   signedAt            DateTime?         @map("signed_at")
   /// The drawn signature: SVG path data in a SIGNATURE_WIDTH × SIGNATURE_HEIGHT box (lib/signature.ts).
   signature           String?
+  /// The frozen PDF (issue 19), made at the moment of signing and saved in
+  /// the same write; never changed afterwards (see the migration's trigger).
+  pdf                 Bytes?
   createdAt           DateTime          @default(now()) @map("created_at")
   updatedAt           DateTime          @updatedAt @map("updated_at")
 

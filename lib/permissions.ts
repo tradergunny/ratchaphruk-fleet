@@ -57,6 +57,8 @@ export const PERMISSIONS = {
   "requisition.handle": ["STOREKEEPER"],
   /** Open one Parts Requisition: what was asked for, handed over and signed (issue 18). */
   "requisition.view": ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+  /** Open the frozen PDF of a signed Parts Requisition (issue 19, decision 27). */
+  "requisition.pdf": ["MANAGER", "CLERK", "STOREKEEPER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */
