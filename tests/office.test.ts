@@ -324,7 +324,8 @@ describe("the office file", () => {
         cooperativeName: "สหกรณ์",
       },
     ]);
-    expect(row).toEqual(["V-1001", "07/12/2569", "1กข1234", "สหกรณ์", "สาขา A", "A & B <C>", { amount: 1350.5 }]);
+    // The approved layout: Visit number, closed date, plate, charged name, total.
+    expect(row).toEqual(["V-1001", "07/12/2569", "1กข1234", "A & B <C>", { amount: 1350.5 }]);
     const sheet = unzipText(officeFile([], () => "h", "s"), "xl/worksheets/sheet1.xml");
     expect(sheet.match(/<row /g)).toHaveLength(1);
     const escaped = unzipText(

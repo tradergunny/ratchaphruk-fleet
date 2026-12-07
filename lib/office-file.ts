@@ -7,19 +7,17 @@ import { xlsx, type Cell } from "@/lib/xlsx";
  * The office's file of closed Visits (issue 27, decision 7): what the office
  * types into its instalment program.
  *
- * PROVISIONAL. The workshop has not yet said how a repair charge reaches
- * that program today (docs/milestones/M9-fleet-repair-trial.md, open
- * questions). Until it does, this is an Excel sheet, one row per Visit, in
- * the columns below. When the answer comes, change this file: the columns,
- * their order, and their headings (messages: officeFile.columns).
+ * PROVISIONAL. The user approved this layout on 2026-12-07 as provisional:
+ * an Excel sheet, one row per Visit, in the columns below. The workshop has
+ * not yet said how a repair charge reaches that program today (issue 37).
+ * When it does, change this file: the columns, their order, and their
+ * headings (messages: officeFile.columns).
  */
 
 export const OFFICE_FILE_COLUMNS = [
   { key: "visit", width: 10, value: (v: OfficeVisit): Cell => formatVisitNumber(v.number) },
   { key: "closedOn", width: 12, value: (v: OfficeVisit): Cell => formatDateDigits(v.closedAt) },
   { key: "plate", width: 14, value: (v: OfficeVisit): Cell => v.plate },
-  { key: "cooperative", width: 24, value: (v: OfficeVisit): Cell => v.cooperativeName },
-  { key: "branch", width: 18, value: (v: OfficeVisit): Cell => v.branchName },
   { key: "chargedName", width: 30, value: (v: OfficeVisit): Cell => v.chargedName },
   // Baht, as a number the program can read; satang kept exactly.
   { key: "owed", width: 14, value: (v: OfficeVisit): Cell => ({ amount: v.owedSatang / 100 }) },
