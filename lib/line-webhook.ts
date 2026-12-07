@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createTranslator } from "next-intl";
+import { askFromLine, askQuickReply, isAskWords, problemFromLine } from "@/lib/appointment-requests";
 import { answerFromLine } from "@/lib/appointments";
 import { tokenInMessage, redeemLineLink } from "@/lib/line-link";
 import { text as textMessage, type LineMessage } from "@/lib/line-messages";
@@ -12,7 +13,10 @@ import th from "@/messages/th.json";
  * - a message that carries a link's secret (lib/line-link.ts, issue 28)
  *   links that LINE user to the car, or the reply says why not;
  * - a tap on a button of an Appointment's invitation or card (a postback,
- *   lib/appointments.ts, issue 29) accepts it or asks for another day.
+ *   lib/appointments.ts, issue 29) accepts it or asks for another day;
+ * - "ขอนัดซ่อม", tapped or typed, and the buttons after it, ask for a repair
+ *   day; the next message typed is the problem, which sends the request to
+ *   staff (lib/appointment-requests.ts, issue 30).
  * Every other event is ignored: adding the account, or typing anything
  * else, links nobody and gets no reply. Nothing here starts a conversation:
  * a reply goes only to what the person just did.
@@ -47,14 +51,23 @@ export async function answerLineEvent(event: LineEvent): Promise<LineMessage[]> 
   // Only a person's own chat: a group cannot stand for one person.
   if (event.source?.type !== "user" || !event.source.userId) return [];
   const userId = event.source.userId;
-  if (event.type === "postback") return answerFromLine(userId, event.postback?.data ?? "");
+  if (event.type === "postback") {
+    const data = event.postback?.data ?? "";
+    if (new URLSearchParams(data).get("a") === "ask") return askFromLine(userId, data);
+    return answerFromLine(userId, data);
+  }
   if (event.type !== "message" || event.message?.type !== "text") return [];
-  const token = tokenInMessage(event.message.text ?? "");
-  if (!token) return [];
+  const typed = event.message.text ?? "";
+  const token = tokenInMessage(typed);
+  if (!token) {
+    if (isAskWords(typed)) return askFromLine(userId, "a=ask");
+    return problemFromLine(userId, typed);
+  }
   const result = await redeemLineLink(token, userId);
   if (!result.ok) return [textMessage(t(result.reason))];
   const { prefix, number } = splitPlate(result.plate);
-  return [textMessage(t("linked", { plate: [prefix, number].filter(Boolean).join(" ") }))];
+  // Linked: they can ask for a repair day straight away.
+  return [textMessage(t("linked", { plate: [prefix, number].filter(Boolean).join(" ") }), askQuickReply())];
 }
 
 /**

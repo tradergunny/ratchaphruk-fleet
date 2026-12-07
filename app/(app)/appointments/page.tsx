@@ -5,17 +5,30 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
+import { pendingRequests } from "@/lib/appointment-requests";
 import { appointmentsOfCars, openAppointments } from "@/lib/appointments";
 import { findCars, SEARCH_LIMIT } from "@/lib/cars";
 import { normalizePlate } from "@/lib/normalize";
 import { can } from "@/lib/permissions";
 import { requirePermission, tenantDb } from "@/lib/session";
+import { listRepairTypes } from "@/lib/work";
 import { PlateSearch } from "../plate-search";
 import { AppointmentRow, whenLabel } from "./appointment-row";
+import { RequestRow } from "./request-row";
 
 // Appointments (issue 29): the one screen Sales has (decision 29), and the
 // counter's list of Appointments to phone, rebook or wait for. A car is found
-// by its plate, to book it in or to link its people's LINE (issue 28).
+// by its plate, to book it in or to link its people's LINE (issue 28). A
+// driver's own requests from LINE wait on top, for this Branch (issue 30).
+
+const REQUEST_DONE = [
+  "confirmedLine",
+  "confirmedPhone",
+  "offeredLine",
+  "offeredPhone",
+  "closedLine",
+  "closedPhone",
+] as const;
 export default async function AppointmentsPage({ searchParams }: PageProps<"/appointments">) {
   const session = await requirePermission("appointments.view");
   const [t, tLine, tCars, rawLocale] = await Promise.all([
@@ -29,12 +42,15 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
   const typed = typeof params.plate === "string" ? params.plate : "";
   const made = params.made === "line" ? "madeLine" : params.made === "phone" ? "madePhone" : null;
   const plate = normalizePlate(typed);
+  const requestDone = REQUEST_DONE.find((key) => key === params.request) ?? null;
   const canMake = can(session.role, "appointment.make");
   const canLink = can(session.role, "line.link");
   const db = await tenantDb();
 
   // One after another: the local dev database mixes up simultaneous queries.
   const open = await openAppointments(db);
+  const requests = canMake ? await pendingRequests(db) : [];
+  const repairTypes = requests.length > 0 ? await listRepairTypes(db) : [];
   const followUp = open.filter((a) => a.state === "waiting" || a.state === "missed");
   const confirmed = open.filter((a) => a.state === "confirmed");
   const cars = plate ? await findCars(db, plate) : [];
@@ -54,6 +70,30 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
           <CircleCheck className="size-5 flex-none" aria-hidden />
           {t(made)}
         </p>
+      )}
+
+      {requestDone && (
+        <p
+          role="status"
+          className={`flex items-center gap-2 rounded-card px-5 py-3 font-medium ${requestDone.endsWith("Line") ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}
+        >
+          <CircleCheck className="size-5 flex-none" aria-hidden />
+          {t(`requests.${requestDone}`)}
+        </p>
+      )}
+
+      {requests.length > 0 && (
+        <section className="rounded-card bg-card p-2 shadow-card">
+          <h2 className="px-4 pt-3 text-lg font-semibold">
+            {t("requests.title")} <span className="text-sm font-normal text-muted-foreground">({requests.length})</span>
+          </h2>
+          <p className="px-4 text-sm text-muted-foreground">{t("requests.hint")}</p>
+          <ul className="divide-y">
+            {requests.map((r) => (
+              <RequestRow key={r.id} request={r} locale={locale} showBranch={showBranch} repairTypes={repairTypes} />
+            ))}
+          </ul>
+        </section>
       )}
 
       {(canMake || canLink) && (

@@ -60,7 +60,9 @@ export type AppointmentError =
   | "workTooLong"
   | "problemTooLong"
   | "alreadyBooked"
-  | "settled";
+  | "settled"
+  | "requestAnswered"
+  | "sameDay";
 
 export type AppointmentResult<T = unknown> = ({ ok: true } & T) | { ok: false; error: AppointmentError };
 
@@ -102,7 +104,7 @@ export function appointmentState(
   return a.status === "CONFIRMED" ? "confirmed" : "waiting";
 }
 
-function clientFor(booker: Booker) {
+export function clientFor(booker: Booker) {
   if (!can(booker.role, "appointment.make")) {
     throw new AccessError(`a ${booker.role} cannot make an Appointment`);
   }
@@ -110,12 +112,31 @@ function clientFor(booker: Booker) {
 }
 
 /** A day and half from a form, or why not. The half-day must not be over. */
-function parseSlot(dayInput: string, halfInput: string, now: Date) {
+export function parseSlot(dayInput: string, halfInput: string, now: Date) {
   const day = parseDateInput(dayInput ?? "");
   if (!day || !(HALVES as readonly string[]).includes(halfInput)) return fail("invalidDay");
   const half = halfInput as HalfDay;
   if (halfDayEnds(day, half) <= now) return fail("dayPast");
   return { ok: true as const, day, half };
+}
+
+/**
+ * The work expected, from a form: a Repair Type from the list, which wins,
+ * or the work typed.
+ */
+export async function parseWork(db: StaffDb, input: { repairTypeId?: string; work?: string }) {
+  if (input.repairTypeId) {
+    const type = await db.repairType.findUnique({
+      where: { id: input.repairTypeId },
+      select: { id: true, name: true, active: true },
+    });
+    if (!type || !type.active) return fail("notFound");
+    return { ok: true as const, work: type.name, repairTypeId: type.id as string | null };
+  }
+  const work = squash(input.work ?? "");
+  if (!work) return fail("required");
+  if (work.length > MAX_WORK) return fail("workTooLong");
+  return { ok: true as const, work, repairTypeId: null as string | null };
 }
 
 /** The car's Contract Holder now, or null. */
@@ -164,21 +185,9 @@ export async function makeAppointment(
   const slot = parseSlot(input.day, input.half, now);
   if (!slot.ok) return slot;
 
-  let work: string;
-  let repairTypeId: string | null = null;
-  if (input.repairTypeId) {
-    const type = await db.repairType.findUnique({
-      where: { id: input.repairTypeId },
-      select: { id: true, name: true, active: true },
-    });
-    if (!type || !type.active) return fail("notFound");
-    work = type.name;
-    repairTypeId = type.id;
-  } else {
-    work = squash(input.work ?? "");
-    if (!work) return fail("required");
-    if (work.length > MAX_WORK) return fail("workTooLong");
-  }
+  const planned = await parseWork(db, input);
+  if (!planned.ok) return planned;
+  const { work, repairTypeId } = planned;
   const problem = squash(input.problem ?? "") || null;
   if (problem && problem.length > MAX_PROBLEM) return fail("problemTooLong");
 
@@ -220,13 +229,19 @@ export async function makeAppointment(
 }
 
 /**
- * Send the invitation of one Appointment to its Contract Holder on LINE, if
- * they are linked to the car now, and record that it went. Workshop-wide on
+ * Send the invitation of one Appointment to its invitee on LINE (the
+ * Contract Holder, or the driver whose request it answers), if they are
+ * linked to the car now, and record that it went. `lead` goes before it. Workshop-wide on
  * purpose: the LINE user is a secret no staff client returns. It writes only
  * `invitedVia` of this Appointment, and only while it is still the same
  * booking.
  */
-async function sendInvitation(workshopId: string, appointmentId: string, push: LinePush): Promise<"LINE" | "PHONE"> {
+export async function sendInvitation(
+  workshopId: string,
+  appointmentId: string,
+  push: LinePush,
+  lead: LineMessage[] = [],
+): Promise<"LINE" | "PHONE"> {
   const db = forWorkshop(workshopId);
   const a = await db.appointment.findUnique({
     where: { id: appointmentId },
@@ -245,7 +260,7 @@ async function sendInvitation(workshopId: string, appointmentId: string, push: L
   if (!a?.inviteeDriverId) return "PHONE";
   const lineUserId = await lineUserFor(workshopId, a.carId, a.inviteeDriverId);
   if (!lineUserId) return "PHONE";
-  const sent = await push(lineUserId, [invitation({ ...a, plate: a.car.plate })]);
+  const sent = await push(lineUserId, [...lead, invitation({ ...a, plate: a.car.plate })]);
   if (!sent) return "PHONE";
   const { count } = await db.appointment.updateMany({
     where: { id: a.id, revision: a.revision, visitId: null, cancelledAt: null },
@@ -266,7 +281,7 @@ async function changeable(db: StaffDb, id: string) {
 }
 
 /** A refused write from the database's own rules: it arrived or was changed meanwhile. */
-const settledMeanwhile = (error: unknown) => isCheckViolation(error) || isUniqueViolation(error);
+export const settledMeanwhile = (error: unknown) => isCheckViolation(error) || isUniqueViolation(error);
 
 /**
  * Staff rebook it on another day: a new invitation goes to whoever is the
@@ -388,16 +403,31 @@ const LISTED = {
   car: { select: { id: true, plate: true } },
 } as const;
 
-async function withState<T extends Parameters<typeof appointmentState>[0] & { branchId: string }>(
+async function withState<T extends Parameters<typeof appointmentState>[0] & { id: string; branchId: string }>(
   db: StaffDb,
   rows: T[],
   now: Date,
 ) {
-  // Branch names are read directly: a Branch-scoped table cannot be reached
-  // through a relation by anyone but a Manager (lib/access.ts).
+  // Branch names, and which came from a driver's own request (issue 30), are
+  // read directly: a Branch-scoped table cannot be reached through a
+  // relation by anyone but a Manager (lib/access.ts).
   const branches = await db.branch.findMany({ select: { id: true, name: true } });
   const names = new Map(branches.map((branch) => [branch.id, branch.name]));
-  return rows.map((row) => ({ ...row, state: appointmentState(row, now), branchName: names.get(row.branchId) ?? "" }));
+  const asked =
+    rows.length === 0
+      ? []
+      : await db.appointmentRequest.findMany({
+          where: { appointmentId: { in: rows.map((row) => row.id) } },
+          select: { appointmentId: true },
+        });
+  const fromRequest = new Set(asked.map((request) => request.appointmentId));
+  return rows.map((row) => ({
+    ...row,
+    state: appointmentState(row, now),
+    branchName: names.get(row.branchId) ?? "",
+    /** A driver asked for it on LINE: its invitee is whoever asked, holder or not. */
+    fromRequest: fromRequest.has(row.id),
+  }));
 }
 
 const byDay = <T extends { day: Date; half: HalfDay }>(rows: T[]) =>

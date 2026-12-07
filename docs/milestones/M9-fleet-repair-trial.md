@@ -142,6 +142,9 @@ After the workshop's [feedback on the demo](../interviews/2026-11-18-demo-feedba
 
 39. Bring over login, tenancy, roles, Thai/English, plate handling, money in satang, reference numbering, printing and deployment. This product gets its own new tables; the garage's `RepairCase`, `Job` and `Customer` are not brought over. Copy what is needed and do not edit AutomotiveOA. This settles the first proposal below and the question left open by the 2026-11-18 split.
 
+## Decisions — ruled by the founder 2026-12-07
+40. A driver who asks for a repair day on LINE picks the Branch, as well as the car, the day, the half-day and the problem. Only that Branch's Sales and Clerk, and the Manager, see the request and confirm it or offer another day. Settles the question left open in issue 30.
+
 ## Proposals for the founder to veto (not yet ruled)
 - **Build new tables beside the garage ones.** *Ruled 2026-11-20, decision 39: new tables, in this repo.* `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.
 - **Code names.** New code uses the new glossary. Renaming or removing garage code waits until the trial has passed.

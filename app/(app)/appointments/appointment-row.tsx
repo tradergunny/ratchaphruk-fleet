@@ -35,7 +35,7 @@ export async function StateBadge({ state }: { state: AppointmentState }) {
 }
 
 /** A day and a half-day, for the forms that set one. */
-async function SlotFields({ min }: { min: string }) {
+export async function SlotFields({ min }: { min: string }) {
   const t = await getTranslations("appointments");
   return (
     <>
@@ -85,7 +85,13 @@ export async function AppointmentRow({
       <p>{a.work}</p>
       {a.problem && <p className="text-sm text-muted-foreground">{t("problem", { problem: a.problem })}</p>}
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span>{a.inviteeName ? t("invitee", { name: a.inviteeName }) : t("noInvitee")}</span>
+        <span>
+          {a.fromRequest
+            ? t("requests.askedBy", { name: a.inviteeName ?? "" })
+            : a.inviteeName
+              ? t("invitee", { name: a.inviteeName })
+              : t("noInvitee")}
+        </span>
         <span className="flex items-center gap-1">
           {(answered ? a.answeredVia : a.invitedVia) === "LINE" ? (
             <MessageCircle className="size-4" aria-hidden />

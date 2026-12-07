@@ -55,6 +55,7 @@ afterAll(async () => {
   await prismaUnscoped.partCharge.deleteMany(inThem);
   await prismaUnscoped.visitReopening.deleteMany(inThem);
   await prismaUnscoped.visitPhoto.deleteMany(inThem);
+  await prismaUnscoped.appointmentRequest.deleteMany(inThem);
   await prismaUnscoped.appointment.deleteMany(inThem);
   await prismaUnscoped.requisitionLine.deleteMany(inThem);
   await prismaUnscoped.partsRequisition.deleteMany(inThem);
@@ -912,6 +913,68 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
           forWorkshop(workshopB.id).appointment.update({ where: { id: made1.id }, data: { work: "y" } }),
         ).rejects.toThrow(TenantGuardError);
         await prismaUnscoped.appointment.delete({ where: { id: made1.id } });
+        await prismaUnscoped.driver.deleteMany({ where: { id: { in: [drivers.A, drivers.B] } } });
+      });
+
+      it("issue 30: a driver's request points only into the same Workshop", async () => {
+        const drivers = {} as Record<"A" | "B", string>;
+        for (const [key, workshopId] of [
+          ["A", workshopA.id],
+          ["B", workshopB.id],
+        ] as const) {
+          drivers[key] = (await prismaUnscoped.driver.create({ data: { workshopId, name: "คนขับ ตัวอย่าง" } })).id;
+        }
+        const appointmentOf = async (workshopId: string, key: "A" | "B") =>
+          (
+            await prismaUnscoped.appointment.create({
+              data: {
+                workshopId,
+                branchId: made[key].branch,
+                carId: made[key].car,
+                day: new Date("2030-01-07"),
+                half: "MORNING",
+                work: "x",
+                invitedVia: "PHONE",
+                invitedAt: new Date(),
+                createdByStaffId: key === "A" ? staffA.id : staffB.id,
+                createdByName: "x",
+              },
+            })
+          ).id;
+        const appointments = { A: await appointmentOf(workshopA.id, "A"), B: await appointmentOf(workshopB.id, "B") };
+        const request = {
+          workshopId: workshopA.id,
+          branchId: made.A.branch,
+          carId: made.A.car,
+          driverId: drivers.A,
+          driverName: "คนขับ ตัวอย่าง",
+          day: new Date("2030-01-07"),
+          half: "MORNING" as const,
+          status: "CONFIRMED" as const,
+          problem: "เบรกมีเสียง",
+          sentAt: new Date(),
+          appointmentId: appointments.A,
+          answeredAt: new Date(),
+          answeredByName: "x",
+        };
+        for (const wrong of [
+          { branchId: made.B.branch },
+          { carId: made.B.car },
+          { driverId: drivers.B },
+          { appointmentId: appointments.B },
+        ]) {
+          await expect(
+            prismaUnscoped.appointmentRequest.create({ data: { ...request, ...wrong } }),
+            JSON.stringify(wrong),
+          ).rejects.toThrow();
+        }
+        const made1 = await forWorkshop(workshopA.id).appointmentRequest.create({ data: request });
+        expect((await forWorkshop(workshopB.id).appointmentRequest.findMany({})).map((r) => r.id)).not.toContain(made1.id);
+        await expect(
+          forWorkshop(workshopB.id).appointmentRequest.update({ where: { id: made1.id }, data: { driverName: "y" } }),
+        ).rejects.toThrow(TenantGuardError);
+        await prismaUnscoped.appointmentRequest.delete({ where: { id: made1.id } });
+        await prismaUnscoped.appointment.deleteMany({ where: { id: { in: [appointments.A, appointments.B] } } });
         await prismaUnscoped.driver.deleteMany({ where: { id: { in: [drivers.A, drivers.B] } } });
       });
     });

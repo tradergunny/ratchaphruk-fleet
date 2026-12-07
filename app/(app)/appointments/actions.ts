@@ -11,6 +11,7 @@ import {
   type AppointmentError,
   type Booker,
 } from "@/lib/appointments";
+import { closeRequest, confirmRequest, offerOtherDay } from "@/lib/appointment-requests";
 import { linePusher } from "@/lib/line-messages";
 import { actorOf, tenantContext } from "@/lib/session";
 
@@ -80,4 +81,42 @@ export async function rebookAction(_prev: FormState, formData: FormData): Promis
 
 export async function cancelAction(_prev: FormState, formData: FormData): Promise<FormState> {
   return done(await cancelAppointment(await booker(), text(formData, "id")));
+}
+
+// A driver's own request from LINE (issue 30): Sales, the Clerk or the
+// Manager confirm it, offer another day, or close it. Each answer goes back
+// to the list, which says whether LINE took the message to the driver.
+
+type Answered = { ok: true; told: "LINE" | "PHONE" } | { ok: false; error: AppointmentError };
+
+function answered(result: Answered, kind: "confirmed" | "offered" | "closed"): FormState {
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/appointments");
+  revalidatePath("/");
+  redirect(`/appointments?request=${kind}${result.told === "LINE" ? "Line" : "Phone"}`);
+}
+
+const work = (formData: FormData) => ({
+  repairTypeId: text(formData, "repairTypeId") || undefined,
+  work: text(formData, "work"),
+});
+
+export async function confirmRequestAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return answered(await confirmRequest(await booker(), text(formData, "id"), work(formData), push()), "confirmed");
+}
+
+export async function offerDayAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return answered(
+    await offerOtherDay(
+      await booker(),
+      text(formData, "id"),
+      { ...work(formData), day: text(formData, "day"), half: text(formData, "half") },
+      push(),
+    ),
+    "offered",
+  );
+}
+
+export async function closeRequestAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return answered(await closeRequest(await booker(), text(formData, "id"), push()), "closed");
 }
