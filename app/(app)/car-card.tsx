@@ -34,7 +34,7 @@ async function PersonLine({ person, lineLinked }: { person: Person; lineLinked: 
             <span className="inline-flex items-center gap-1">
               <Phone className="size-3.5" aria-hidden />
               <span className="sr-only">{t("phone")}</span>
-              <a href={`tel:${person.phone}`} className="tabular-nums hover:underline">{formatPhone(person.phone)}</a>
+              <a href={`tel:${person.phone}`} className="-my-2 inline-block py-2 tabular-nums hover:underline">{formatPhone(person.phone)}</a>
             </span>
           )}
           {person.phone && person.lineContact && " · "}
@@ -140,7 +140,7 @@ export async function CarCard({
         </span>
         <Link
           href={`/cars/${car.id}`}
-          className="flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium hover:bg-ground"
+          className="flex min-h-10 items-center gap-1 rounded-full bg-muted px-3.5 py-1 text-sm font-medium hover:bg-ground"
         >
           <History className="size-4" aria-hidden />
           {tHistory("link")}
@@ -148,7 +148,7 @@ export async function CarCard({
         {canLink && (
           <Link
             href={`/cars/${car.id}/line`}
-            className="flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm font-medium hover:bg-ground"
+            className="flex min-h-10 items-center gap-1 rounded-full bg-muted px-3.5 py-1 text-sm font-medium hover:bg-ground"
           >
             <MessageCircle className="size-4" aria-hidden />
             {tLine("link")}

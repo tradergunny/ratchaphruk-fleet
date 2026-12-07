@@ -117,7 +117,28 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
             {report.days.length === 0 ? (
               <p className="py-3 text-muted-foreground">{t("noVisits")}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* A phone has no room for six columns: each day is its own block. */}
+              <ul className="divide-y sm:hidden">
+                {report.days.map((row) => (
+                  <li key={row.day} className="flex flex-col gap-1.5 py-3">
+                    <p className="flex items-baseline gap-2 font-medium">
+                      {formatDayShort(parseDateInput(row.day)!, locale)}
+                      <span className="text-xs font-normal text-muted-foreground">{day(row.day)}</span>
+                      <span className="ml-auto text-sm font-normal text-muted-foreground tabular-nums">
+                        {t("visits")} {row.visits}
+                      </span>
+                    </p>
+                    <dl className="text-sm">
+                      <Line label={t("contractHolderShort")} satang={row.contractHolder.totalSatang} />
+                      <Line label={t("cooperativeShort")} satang={row.cooperative.totalSatang} />
+                      <Line label={t("partsCost")} satang={row.partsCostSatang} />
+                      <Line label={t("left")} satang={row.leftSatang} strong />
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[34rem] text-right tabular-nums">
                   <thead className="text-sm text-muted-foreground">
                     <tr className="border-b">
@@ -146,6 +167,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </>

@@ -190,7 +190,7 @@
     "title": "Parts List",
     "hint": "One list for every Branch. Only the counter and the Manager see prices.",
     "search": "Search parts",
-    "searchPlaceholder": "Type a part's name, e.g. brake pad",
+    "searchPlaceholder": "Part name, e.g. brake pad",
     "find": "Search",
     "count": "{count, plural, one {# part} other {# parts}}",
     "tooMany": "Showing the first {count}. Type more to narrow it down.",

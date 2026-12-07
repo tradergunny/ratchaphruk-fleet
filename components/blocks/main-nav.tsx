@@ -86,16 +86,18 @@ export function MainNav({ role }: { role: StaffRole }) {
             className={cn(
               PILL,
               "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              // A long page name gives way on a phone, so the pill stays on screen.
+              hidden && "max-sm:min-w-0 max-sm:flex-initial",
               hidden ? ACTIVE : `${QUIET} data-[state=open]:bg-muted data-[state=open]:text-foreground`,
             )}
           >
             {HiddenIcon ? (
-              <HiddenIcon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              <HiddenIcon className="size-[18px] flex-none" strokeWidth={1.75} aria-hidden />
             ) : (
               <Ellipsis className="size-[18px] sm:hidden" strokeWidth={1.75} aria-hidden />
             )}
-            <span className={hidden ? undefined : "max-sm:sr-only"}>{hidden ? t(`nav.${hidden.key}`) : t("nav.more")}</span>
-            <ChevronDown className={cn("-mr-1 size-4", !hidden && "max-sm:hidden")} strokeWidth={1.75} aria-hidden />
+            <span className={hidden ? "truncate" : "max-sm:sr-only"}>{hidden ? t(`nav.${hidden.key}`) : t("nav.more")}</span>
+            <ChevronDown className={cn("-mr-1 size-4 flex-none", !hidden && "max-sm:hidden")} strokeWidth={1.75} aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={12} className="w-auto min-w-48 rounded-2xl p-1.5 shadow-card">
             {more.map((item) => {

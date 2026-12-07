@@ -206,7 +206,7 @@ async function Counter({
       >
         <p className="text-[13px] text-muted-foreground">{where}</p>
         <RailTitle title={tAppointments("today")} count={tVisits("openCount", { count: appointments.length })}>
-          <Link href="/appointments" className="text-[13.5px] font-medium text-primary-lo hover:underline">
+          <Link href="/appointments" className="-my-2.5 inline-block py-2.5 text-[13.5px] font-medium text-primary-lo hover:underline">
             {tAppointments("seeAll")}
           </Link>
         </RailTitle>
