@@ -106,6 +106,11 @@ export const PERMISSIONS = {
   "line.link": ["MANAGER", "CLERK", "SALES"],
   /** Appointments. The only thing Sales sees (decision 29). */
   "appointments.view": ["MANAGER", "CLERK", "SALES"],
+  /**
+   * Make an Appointment for a car, rebook or cancel it, and record the
+   * driver's answer given on the phone (issue 29, decision 33).
+   */
+  "appointment.make": ["MANAGER", "CLERK", "SALES"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

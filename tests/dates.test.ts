@@ -3,6 +3,9 @@ import {
   formatDate,
   formatTime,
   formatWeekday,
+  formatDayMonth,
+  formatDayShort,
+  addDaysInput,
   parseDateInput,
   toDateInput,
   todayInput,
@@ -68,5 +71,26 @@ describe("calendar dates (a Contract Holder's period)", () => {
     for (const bad of ["", "2026-02-30", "2026-2-1", "28/02/2026", "2026-13-01"]) {
       expect(parseDateInput(bad), bad).toBeNull();
     }
+  });
+});
+
+describe("short day labels and day arithmetic (issue 29)", () => {
+  // 7 December 2026 is a Monday; midnight UTC is 07:00 in Bangkok, the same day.
+  const monday = new Date("2026-12-07T00:00:00.000Z");
+
+  it("day and month without the year, in Bangkok time", () => {
+    expect(formatDayMonth(monday, "th")).toBe("7 ธ.ค.");
+    expect(formatDayMonth(monday, "en")).toBe("7 Dec");
+  });
+
+  it("short weekday and day", () => {
+    expect(formatDayShort(monday, "th")).toBe("จ. 7");
+    expect(formatDayShort(monday, "en")).toBe("Mon 7");
+  });
+
+  it("adds calendar days across a month and a year", () => {
+    expect(addDaysInput("2026-12-07", 2)).toBe("2026-12-09");
+    expect(addDaysInput("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDaysInput("2026-12-07", -7)).toBe("2026-11-30");
   });
 });

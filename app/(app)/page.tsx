@@ -1,4 +1,4 @@
-import { CarFront, CircleCheck, ClipboardList, Wrench } from "lucide-react";
+import { CalendarDays, CarFront, CircleCheck, ClipboardList, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale, type Locale } from "@/i18n/config";
 import { findCars, listCooperatives, listDrivers, SEARCH_LIMIT } from "@/lib/cars";
+import { todaysAppointments } from "@/lib/appointments";
 import { formatDate, formatTime, formatWeekday } from "@/lib/dates";
 import { normalizePlate } from "@/lib/normalize";
 import { can, homePath } from "@/lib/permissions";
@@ -17,6 +18,7 @@ import { myRequisitions, waitingRequisitions } from "@/lib/requisitions";
 import { AutoRefresh } from "@/components/blocks/auto-refresh";
 import { RequisitionCard } from "./requisitions/requisition-card";
 import { AddCarForm } from "./add-car-form";
+import { AppointmentRow } from "./appointments/appointment-row";
 import { CarCard } from "./car-card";
 import { PlateSearch } from "./plate-search";
 
@@ -107,6 +109,9 @@ async function Counter({
     cars.map((car) => car.id),
   );
   const openVisits = plate ? [] : await listOpenVisits(db);
+  // Today's Appointments at this Branch (a Manager: every Branch), issue 29.
+  const appointments = plate ? [] : await todaysAppointments(db);
+  const tAppointments = await getTranslations("appointments");
 
   return (
     <>
@@ -119,6 +124,28 @@ async function Counter({
       <section className="rounded-card bg-card p-3 shadow-card">
         <PlateSearch initial={typed} />
       </section>
+
+      {!plate && (
+        <section className="rounded-card bg-card p-2 shadow-card">
+          <h2 className="flex flex-wrap items-baseline gap-x-2 px-4 pt-3 pb-1 text-lg font-semibold">
+            <CalendarDays className="size-5 self-center text-muted-foreground" aria-hidden />
+            {tAppointments("today")}
+            <span className="text-sm font-normal text-muted-foreground">({appointments.length})</span>
+            <Link href="/appointments" className="ml-auto text-sm font-medium text-primary hover:underline">
+              {tAppointments("seeAll")}
+            </Link>
+          </h2>
+          {appointments.length === 0 ? (
+            <p className="px-4 pb-3 text-muted-foreground">{tAppointments("todayEmpty")}</p>
+          ) : (
+            <ul className="divide-y">
+              {appointments.map((a) => (
+                <AppointmentRow key={a.id} appointment={a} locale={locale} showBranch={!session.branchId} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {!plate ? (
         openVisits.length === 0 ? (

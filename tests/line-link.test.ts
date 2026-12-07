@@ -82,8 +82,8 @@ async function webhook(events: unknown[], secret = SECRET) {
   const sent: { replyToken: string; text: string }[] = [];
   const status = await handleLineWebhook(raw, signature, {
     secret: SECRET,
-    reply: async (replyToken, text) => {
-      sent.push({ replyToken, text });
+    reply: async (replyToken, messages) => {
+      for (const message of messages) sent.push({ replyToken, text: String(message.text) });
     },
   });
   return { status, sent };

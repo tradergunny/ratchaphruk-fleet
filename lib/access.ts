@@ -158,6 +158,12 @@ export const POLICY = {
   // see who is linked, and unlink. Using a link is the LINE webhook's, with
   // forWorkshop() (lib/line-link.ts), since nobody is signed in there.
   LineLink: { scope: "workshop", read: SEES_DRIVERS, write: SEES_DRIVERS },
+  // Issue 29. An Appointment is for one Branch: its counter shows today's,
+  // and its Sales and Clerk phone or rebook the waiting and missed ones.
+  // Sales or the counter make and change it; nothing on it is a price. The
+  // driver's answer in LINE is written by the webhook with forWorkshop()
+  // (lib/appointments.ts), since nobody is signed in there.
+  Appointment: { scope: "branch", read: SEES_DRIVERS, write: SEES_DRIVERS },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

@@ -33,6 +33,8 @@ export async function openVisitAction(_prev: OpenVisitState, formData: FormData)
       // Sent only when the Clerk said the recorded name is wrong.
       chargedName: text(formData, "chargedName"),
       confirmLowMileage: formData.get("confirmLowMileage") === "on",
+      // Sent only when the Clerk ticked to do the Appointment's planned work.
+      appointmentId: text(formData, "appointmentId") || undefined,
     },
   );
   if (!result.ok) return { error: result.error, lastMileageKm: result.lastMileageKm };

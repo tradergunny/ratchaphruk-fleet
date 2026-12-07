@@ -1,42 +1,66 @@
-import { CalendarDays, MessageCircle } from "lucide-react";
+import { CalendarDays, CalendarPlus, CircleCheck, MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
+import { isLocale } from "@/i18n/config";
+import { appointmentsOfCars, openAppointments } from "@/lib/appointments";
 import { findCars, SEARCH_LIMIT } from "@/lib/cars";
 import { normalizePlate } from "@/lib/normalize";
 import { can } from "@/lib/permissions";
 import { requirePermission, tenantDb } from "@/lib/session";
 import { PlateSearch } from "../plate-search";
+import { AppointmentRow, whenLabel } from "./appointment-row";
 
-// Appointments are release 3. The page exists now because it is the one
-// thing Sales may open (decision 29), so Sales has somewhere to land. Sales
-// finds a car here to link its people's LINE (issue 28); the counter does
-// the same from its own plate search.
+// Appointments (issue 29): the one screen Sales has (decision 29), and the
+// counter's list of Appointments to phone, rebook or wait for. A car is found
+// by its plate, to book it in or to link its people's LINE (issue 28).
 export default async function AppointmentsPage({ searchParams }: PageProps<"/appointments">) {
   const session = await requirePermission("appointments.view");
-  const [t, tLine, tCars] = await Promise.all([
+  const [t, tLine, tCars, rawLocale] = await Promise.all([
     getTranslations("appointments"),
     getTranslations("lineLink"),
     getTranslations("cars"),
+    getLocale(),
   ]);
+  const locale = isLocale(rawLocale) ? rawLocale : "th";
   const params = await searchParams;
   const typed = typeof params.plate === "string" ? params.plate : "";
+  const made = params.made === "line" ? "madeLine" : params.made === "phone" ? "madePhone" : null;
   const plate = normalizePlate(typed);
+  const canMake = can(session.role, "appointment.make");
   const canLink = can(session.role, "line.link");
-  const cars = canLink && plate ? await findCars(await tenantDb(), plate) : [];
+  const db = await tenantDb();
+
+  // One after another: the local dev database mixes up simultaneous queries.
+  const open = await openAppointments(db);
+  const followUp = open.filter((a) => a.state === "waiting" || a.state === "missed");
+  const confirmed = open.filter((a) => a.state === "confirmed");
+  const cars = plate ? await findCars(db, plate) : [];
+  const booked = await appointmentsOfCars(
+    db,
+    cars.map((car) => car.id),
+  );
+  const showBranch = !session.branchId;
+  const bookedWhen = new Map<string, string>();
+  for (const [carId, a] of booked) bookedWhen.set(carId, await whenLabel(a.day, a.half, locale));
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-[18px]">
       <h1 className="px-2 text-[28px] font-medium tracking-[-0.02em]">{t("title")}</h1>
-      <EmptyState icon={CalendarDays} title={t("emptyTitle")} body={t("emptyBody")} />
+      {made && (
+        <p role="status" className="flex items-center gap-2 rounded-card bg-ok/10 px-5 py-3 font-medium text-ok">
+          <CircleCheck className="size-5 flex-none" aria-hidden />
+          {t(made)}
+        </p>
+      )}
 
-      {canLink && (
+      {(canMake || canLink) && (
         <section className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
           <div className="px-2">
-            <h2 className="text-lg font-semibold">{tLine("findTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{tLine("findHint")}</p>
+            <h2 className="text-lg font-semibold">{t("findTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("findHint")}</p>
           </div>
           <PlateSearch initial={typed} path="/appointments" />
           {plate && (
@@ -51,36 +75,81 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
                   ...(car.contract ? [car.contract.driver] : []),
                   ...car.regularDrivers.map((regular) => regular.driver),
                 ];
+                const bookedOn = bookedWhen.get(car.id);
                 return (
-                  <li key={car.id}>
-                    <Link
-                      href={`/cars/${car.id}/line`}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[16px] px-3 py-3 hover:bg-muted"
-                    >
-                      <PlateChip plate={car.plate} />
-                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                        {people.length === 0 ? (
-                          <span className="text-muted-foreground">{tCars("noContractHolder")}</span>
-                        ) : (
-                          people.map((person) => (
-                            <span key={person.id} className="flex items-center gap-1.5">
-                              <span className="font-medium">{person.name}</span>
-                              {car.lineLinked.includes(person.id) && <LineBadge />}
-                            </span>
-                          ))
-                        )}
-                      </span>
-                      <span className="flex items-center gap-1 text-sm font-medium text-primary">
+                  <li key={car.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">
+                    <PlateChip plate={car.plate} />
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      {people.length === 0 ? (
+                        <span className="text-muted-foreground">{tCars("noContractHolder")}</span>
+                      ) : (
+                        people.map((person) => (
+                          <span key={person.id} className="flex items-center gap-1.5">
+                            <span className="font-medium">{person.name}</span>
+                            {car.lineLinked.includes(person.id) && <LineBadge />}
+                          </span>
+                        ))
+                      )}
+                    </span>
+                    {canMake &&
+                      (bookedOn ? (
+                        <span className="text-sm text-muted-foreground">{t("already", { when: bookedOn })}</span>
+                      ) : (
+                        <Link
+                          href={`/appointments/new?car=${car.id}`}
+                          className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-primary hover:bg-muted"
+                        >
+                          <CalendarPlus className="size-4" aria-hidden />
+                          {t("make")}
+                        </Link>
+                      ))}
+                    {canLink && (
+                      <Link
+                        href={`/cars/${car.id}/line`}
+                        className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-primary hover:bg-muted"
+                      >
                         <MessageCircle className="size-4" aria-hidden />
                         {tLine("link")}
-                      </span>
-                    </Link>
+                      </Link>
+                    )}
                   </li>
                 );
               })}
             </ul>
           )}
         </section>
+      )}
+
+      {open.length === 0 ? (
+        <EmptyState icon={CalendarDays} title={t("emptyTitle")} body={t("emptyBody")} />
+      ) : (
+        <>
+          {followUp.length > 0 && (
+            <section className="rounded-card bg-card p-2 shadow-card">
+              <h2 className="px-4 pt-3 text-lg font-semibold">
+                {t("followUp")} <span className="text-sm font-normal text-muted-foreground">({followUp.length})</span>
+              </h2>
+              <p className="px-4 text-sm text-muted-foreground">{t("followUpHint")}</p>
+              <ul className="divide-y">
+                {followUp.map((a) => (
+                  <AppointmentRow key={a.id} appointment={a} locale={locale} showBranch={showBranch} actions={canMake} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {confirmed.length > 0 && (
+            <section className="rounded-card bg-card p-2 shadow-card">
+              <h2 className="px-4 pt-3 text-lg font-semibold">
+                {t("confirmedList")} <span className="text-sm font-normal text-muted-foreground">({confirmed.length})</span>
+              </h2>
+              <ul className="divide-y">
+                {confirmed.map((a) => (
+                  <AppointmentRow key={a.id} appointment={a} locale={locale} showBranch={showBranch} actions={canMake} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

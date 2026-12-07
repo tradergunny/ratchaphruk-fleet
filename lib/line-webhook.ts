@@ -1,15 +1,21 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createTranslator } from "next-intl";
+import { answerFromLine } from "@/lib/appointments";
 import { tokenInMessage, redeemLineLink } from "@/lib/line-link";
+import { text as textMessage, type LineMessage } from "@/lib/line-messages";
 import { splitPlate } from "@/lib/normalize";
 import th from "@/messages/th.json";
 
 /**
  * The Workshop's LINE Official Account calls POST /api/line/webhook with
- * what people do in its chat (issue 28). Today it does one thing: a message
- * that carries a link's secret (lib/line-link.ts) links that LINE user to the
- * car, and the reply says so, or why not, in Thai. Every other event is
- * ignored: adding the account, or typing anything else, links nobody.
+ * what people do in its chat. Two things, each answered in Thai:
+ * - a message that carries a link's secret (lib/line-link.ts, issue 28)
+ *   links that LINE user to the car, or the reply says why not;
+ * - a tap on a button of an Appointment's invitation or card (a postback,
+ *   lib/appointments.ts, issue 29) accepts it or asks for another day.
+ * Every other event is ignored: adding the account, or typing anything
+ * else, links nobody and gets no reply. Nothing here starts a conversation:
+ * a reply goes only to what the person just did.
  *
  * LINE signs the raw body with the channel secret (HMAC-SHA256, base64, in
  * x-line-signature). A request without a valid signature changes nothing.
@@ -17,7 +23,7 @@ import th from "@/messages/th.json";
  * (issue 32), never from the repo.
  */
 
-export type LineReply = (replyToken: string, text: string) => Promise<void>;
+export type LineReply = (replyToken: string, messages: LineMessage[]) => Promise<void>;
 
 export function verifyLineSignature(raw: string, signature: string | null, secret: string): boolean {
   if (!secret || !signature) return false;
@@ -31,21 +37,24 @@ type LineEvent = {
   replyToken?: string;
   source?: { type?: string; userId?: string };
   message?: { type?: string; text?: string };
+  postback?: { data?: string };
 };
 
 const t = createTranslator({ locale: "th", messages: th, namespace: "lineLink.reply" });
 
-/** The Thai reply to one message, or null when it is not about a link. */
-export async function answerLineEvent(event: LineEvent): Promise<string | null> {
-  if (event.type !== "message" || event.message?.type !== "text") return null;
+/** The Thai reply to one event: none when it is about neither a link nor an Appointment. */
+export async function answerLineEvent(event: LineEvent): Promise<LineMessage[]> {
   // Only a person's own chat: a group cannot stand for one person.
-  if (event.source?.type !== "user" || !event.source.userId) return null;
+  if (event.source?.type !== "user" || !event.source.userId) return [];
+  const userId = event.source.userId;
+  if (event.type === "postback") return answerFromLine(userId, event.postback?.data ?? "");
+  if (event.type !== "message" || event.message?.type !== "text") return [];
   const token = tokenInMessage(event.message.text ?? "");
-  if (!token) return null;
-  const result = await redeemLineLink(token, event.source.userId);
-  if (!result.ok) return t(result.reason);
+  if (!token) return [];
+  const result = await redeemLineLink(token, userId);
+  if (!result.ok) return [textMessage(t(result.reason))];
   const { prefix, number } = splitPlate(result.plate);
-  return t("linked", { plate: [prefix, number].filter(Boolean).join(" ") });
+  return [textMessage(t("linked", { plate: [prefix, number].filter(Boolean).join(" ") }))];
 }
 
 /**
@@ -69,8 +78,9 @@ export async function handleLineWebhook(
   }
   // One after another: each may write, and the replies keep their order.
   for (const event of events) {
-    const text = await answerLineEvent(event);
-    if (text && event.replyToken) await reply(event.replyToken, text);
+    const messages = await answerLineEvent(event);
+    // LINE takes at most five messages in one reply.
+    if (messages.length > 0 && event.replyToken) await reply(event.replyToken, messages.slice(0, 5));
   }
   return 200;
 }
@@ -83,11 +93,11 @@ export async function handleLineWebhook(
 export function lineReplier(accessToken: string | undefined): LineReply {
   const token = accessToken?.trim();
   if (!token) return async () => {};
-  return async (replyToken, text) => {
+  return async (replyToken, messages) => {
     const response = await fetch("https://api.line.me/v2/bot/message/reply", {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ replyToken, messages: [{ type: "text", text }] }),
+      body: JSON.stringify({ replyToken, messages }),
     });
     if (!response.ok) console.error(`LINE reply failed: ${response.status}`);
   };

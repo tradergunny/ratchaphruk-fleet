@@ -42,11 +42,11 @@ describe("the permission table", () => {
     expect(ROLES.filter((role) => can(role, "price.view"))).toEqual(["MANAGER", "CLERK"]);
   });
 
-  it("Sales may open Appointments and link a person's LINE to a car (decision 33), nothing else", () => {
+  it("Sales may make Appointments and link a person's LINE to a car (decision 33), nothing else", () => {
     const allowed = (Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]).filter((permission) =>
       can("SALES", permission),
     );
-    expect(allowed.sort()).toEqual(["appointments.view", "line.link"]);
+    expect(allowed.sort()).toEqual(["appointment.make", "appointments.view", "line.link"]);
     expect(homePath("SALES")).toBe("/appointments");
   });
 

@@ -88,3 +88,22 @@ export function formatDateDigits(date: Date): string {
   const { pick } = parts(date, "th", { day: "2-digit", month: "2-digit", year: "numeric" });
   return `${pick("day")}/${pick("month")}/${pick("year")}`;
 }
+
+/** Day and month without the year, Bangkok time: "8 ธ.ค." / "8 Dec". */
+export function formatDayMonth(date: Date, locale: DateLocale): string {
+  const { pick } = parts(date, locale, { day: "numeric", month: "short" });
+  return `${pick("day")} ${pick("month")}`;
+}
+
+/** Short weekday and day of month, Bangkok time: "จ. 8" / "Mon 8". */
+export function formatDayShort(date: Date, locale: DateLocale): string {
+  const { pick } = parts(date, locale, { weekday: "short", day: "numeric" });
+  return `${pick("weekday")} ${pick("day")}`;
+}
+
+/** A date input value `days` calendar days later: "2026-12-07", 2 → "2026-12-09". */
+export function addDaysInput(value: string, days: number): string {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return toDateInput(date);
+}
