@@ -345,6 +345,28 @@ describe("a person's LINE linked to a car (issue 28)", () => {
   });
 });
 
+describe("a car a driver seems to have left (issue 33)", () => {
+  it("is Workshop-wide like the car; only the counter reads or writes a flag", () => {
+    expect(BRANCH_SCOPED_MODELS).not.toContain("AbandonedCarFlag");
+    expect([...POLICY.AbandonedCarFlag.read].sort()).toEqual(["CLERK", "MANAGER"]);
+    expect([...POLICY.AbandonedCarFlag.write].sort()).toEqual(["CLERK", "MANAGER"]);
+  });
+
+  it("carries no price", () => {
+    const fields = modelFields().AbandonedCarFlag!.map((field) => field.name);
+    expect(fields.filter(isPriceKey)).toEqual([]);
+  });
+
+  it("a Mechanic, Storekeeper or Sales cannot read one, even through the car", async () => {
+    for (const who of [f.mechanicA, f.storekeeperA, f.salesA]) {
+      const db = forStaff(f.actor(who));
+      await expect(db.abandonedCarFlag.findMany({}), who.role).rejects.toThrow(AccessError);
+      await expect(db.car.findMany({ include: { abandonedFlags: true } }), who.role).rejects.toThrow(AccessError);
+      await expect(db.car.findMany({ where: { abandonedFlags: { some: {} } } }), who.role).rejects.toThrow(AccessError);
+    }
+  });
+});
+
 describe("Appointments (issue 29)", () => {
   it("belong to a Branch; Sales and the counter read and write them, and nobody else", () => {
     expect(BRANCH_SCOPED_MODELS).toContain("Appointment");

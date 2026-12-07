@@ -66,6 +66,7 @@ model Workshop {
   appointments        Appointment[]
   appointmentRequests AppointmentRequest[]
   stockEntries        StockEntry[]
+  abandonedCarFlags   AbandonedCarFlag[]
 
   @@map("workshops")
 }
@@ -142,6 +143,8 @@ model Staff {
   lineLinks     LineLink[]
   appointments  Appointment[]
   stockEntries  StockEntry[]
+  flaggedCars   AbandonedCarFlag[] @relation("flaggedBy")
+  clearedFlags  AbandonedCarFlag[] @relation("clearedBy")
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -238,6 +241,7 @@ model Car {
   lineLinks           LineLink[]
   appointments        Appointment[]
   appointmentRequests AppointmentRequest[]
+  abandonedFlags      AbandonedCarFlag[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, plate])
@@ -955,4 +959,34 @@ model StockEntry {
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, branchId, partId, createdAt])
   @@map("stock_entries")
+}
+
+/// Staff think a car's driver has left it (issue 33, ruled 2026-12-08). It
+/// only tells the office: the Manager sees the car in a list and clears the
+/// flag once the office has dealt with it in the cooperative's own program.
+/// It never changes the car's Contract Holder or any contract record. A car
+/// has at most one flag not yet cleared (a partial unique index in the
+/// migration).
+model AbandonedCarFlag {
+  id               String    @id @default(cuid())
+  workshopId       String    @map("workshop_id")
+  carId            String    @map("car_id")
+  /// What staff saw, such as "parked here since Monday, phone off". Optional.
+  note             String?
+  flaggedByStaffId String    @map("flagged_by_staff_id")
+  /// Who flagged it, copied, so it reads the same after a rename.
+  flaggedByName    String    @map("flagged_by_name")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  clearedAt        DateTime? @map("cleared_at")
+  clearedByStaffId String?   @map("cleared_by_staff_id")
+  clearedByName    String?   @map("cleared_by_name")
+
+  workshop  Workshop @relation(fields: [workshopId], references: [id])
+  car       Car      @relation(fields: [workshopId, carId], references: [workshopId, id])
+  flaggedBy Staff    @relation("flaggedBy", fields: [workshopId, flaggedByStaffId], references: [workshopId, id])
+  clearedBy Staff?   @relation("clearedBy", fields: [workshopId, clearedByStaffId], references: [workshopId, id])
+
+  @@index([workshopId, clearedAt])
+  @@index([workshopId, carId])
+  @@map("abandoned_car_flags")
 }

@@ -177,6 +177,12 @@ export const POLICY = {
     read: ["MANAGER", "CLERK", "STOREKEEPER"],
     write: ["MANAGER", "STOREKEEPER"],
   },
+  // Issue 33. A driver seems to have left a car: Workshop-wide, like the
+  // car. The counter flags it and sees the flag on the car; only the
+  // Manager lists and clears flags (lib/abandoned-cars.ts checks the role).
+  // Its note may name people, so it follows the counter, not Sales or the
+  // Tablet roles.
+  AbandonedCarFlag: { scope: "workshop", read: COUNTER, write: COUNTER },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

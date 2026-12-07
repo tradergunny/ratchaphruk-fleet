@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/blocks/action-form";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
+import { abandonedCars, FLAG_LIST_LIMIT } from "@/lib/abandoned-cars";
 import { formatDate, formatTime, parseDateInput, todayInput } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { changedPrices, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches } from "@/lib/office";
@@ -11,7 +12,7 @@ import { can } from "@/lib/permissions";
 import { actorOf, requirePermission } from "@/lib/session";
 import { INPUT_CLASS } from "@/lib/ui";
 import { formatVisitNumber } from "@/lib/visit-number";
-import { settleMismatchAction } from "./actions";
+import { clearFlagAction, settleMismatchAction } from "./actions";
 
 // The Manager's lists and the office file (issue 27): Contract Mismatches to
 // settle, prices the counter changed, and the closed Visits of a date range
@@ -25,6 +26,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
 
   const mismatches = await openMismatches(actor);
   const prices = await changedPrices(actor);
+  const abandoned = await abandonedCars(actor);
 
   const today = todayInput();
   const monthStart = `${today.slice(0, 8)}01`;
@@ -104,6 +106,35 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
           </ul>
         )}
         {mismatches.length === LIST_LIMIT && <p className="pt-2 text-sm text-muted-foreground">{t("limited", { count: LIST_LIMIT })}</p>}
+      </Section>
+
+      <Section title={t("abandonedTitle", { count: abandoned.length })} hint={t("abandonedHint")}>
+        {abandoned.length === 0 ? (
+          <Empty>{t("noAbandoned")}</Empty>
+        ) : (
+          <ul className="divide-y">
+            {abandoned.map((row) => (
+              <li key={row.id} className="flex flex-col gap-2 py-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Link href={`/cars/${row.carId}`} aria-label={t("openCar", { plate: row.plate })}>
+                    <PlateChip plate={row.plate} />
+                  </Link>
+                  <span className="text-sm text-muted-foreground">
+                    {row.cooperativeName} · {formatDate(row.flaggedAt, locale, "short")} · {t("flaggedBy", { name: row.flaggedByName })}
+                  </span>
+                </div>
+                <p className="text-sm">
+                  {row.contractHolderName ? t("holderInRecords", { name: row.contractHolderName }) : t("noHolder")}
+                </p>
+                {row.note && <p>{row.note}</p>}
+                <ActionForm action={clearFlagAction.bind(null, row.id)} submitLabel={t("dealtWith")} variant="outline" />
+              </li>
+            ))}
+          </ul>
+        )}
+        {abandoned.length === FLAG_LIST_LIMIT && (
+          <p className="pt-2 text-sm text-muted-foreground">{t("limited", { count: FLAG_LIST_LIMIT })}</p>
+        )}
       </Section>
 
       <Section title={t("pricesTitle")} hint={t("pricesHint")}>
