@@ -210,7 +210,14 @@ export async function askFromLine(lineUserId: string, data: string, now = new Da
   const latest = parseDateInput(addDaysInput(todayInput(now), MAX_ASK_DAYS))!;
   if (!day || halfDayEnds(day, half) <= now || day > latest) return [text(lineWords("askAgain"), askQuickReply())];
 
-  // 4. Wait for the problem: a DRAFT, replacing any this person left unsent.
+  // 4. Wait for the problem: a DRAFT, replacing any this LINE user left
+  // unsent, in this Workshop or any other they are linked in.
+  for (const other of await identitiesOf(lineUserId)) {
+    if (other.workshopId === car.workshopId) continue;
+    await forWorkshop(other.workshopId).appointmentRequest.deleteMany({
+      where: { driverId: other.driverId, status: "DRAFT" },
+    });
+  }
   const driver = await db.driver.findUnique({ where: { id: car.driverId }, select: { name: true } });
   try {
     await db.$transaction(async (tx) => {
@@ -241,23 +248,34 @@ export async function askFromLine(lineUserId: string, data: string, now = new Da
  * happens, and nothing is replied, when they have no request waiting for it.
  */
 export async function problemFromLine(lineUserId: string, typed: string, now = new Date()): Promise<LineMessage[]> {
+  // The day picked last, wherever: a person linked in two Workshops types
+  // the problem for the request they just made.
+  type Draft = NonNullable<Awaited<ReturnType<typeof findDraft>>>;
+  let latest: { workshopId: string; draft: Draft } | null = null;
   for (const { workshopId, driverId } of await identitiesOf(lineUserId)) {
-    const db = forWorkshop(workshopId);
-    const draft = await db.appointmentRequest.findFirst({
-      where: { driverId, status: "DRAFT", createdAt: { gt: new Date(now.getTime() - DRAFT_LIFETIME_MS) } },
-      select: {
-        id: true,
-        carId: true,
-        driverId: true,
-        day: true,
-        half: true,
-        car: { select: { plate: true } },
-        branch: { select: { name: true, active: true } },
-      },
-    });
-    if (draft) return send(db, workshopId, lineUserId, draft, typed, now);
+    const draft = await findDraft(workshopId, driverId, now);
+    if (draft && (!latest || draft.createdAt > latest.draft.createdAt)) latest = { workshopId, draft };
   }
-  return [];
+  if (!latest) return [];
+  return send(forWorkshop(latest.workshopId), latest.workshopId, lineUserId, latest.draft, typed, now);
+}
+
+/** This person's unsent request in one Workshop, while it still waits for the problem. */
+function findDraft(workshopId: string, driverId: string, now: Date) {
+  return forWorkshop(workshopId).appointmentRequest.findFirst({
+    where: { driverId, status: "DRAFT", createdAt: { gt: new Date(now.getTime() - DRAFT_LIFETIME_MS) } },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      carId: true,
+      driverId: true,
+      day: true,
+      half: true,
+      car: { select: { plate: true } },
+      branch: { select: { name: true, active: true } },
+      createdAt: true,
+    },
+  });
 }
 
 async function send(

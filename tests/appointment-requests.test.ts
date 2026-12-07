@@ -547,6 +547,42 @@ describe("Done when: a person who is not linked to a car cannot ask for it", () 
   });
 });
 
+describe("a person linked in two Workshops", () => {
+  it("the problem typed goes with the day they picked last, and the older pick is dropped", async () => {
+    const g = await createFixture(`${run}-g`);
+    try {
+      const coop = await createCooperative(forStaff(g.actor(g.manager)), g.workshopId, `${run}-g สหกรณ์`);
+      if (!coop.ok) throw new Error(coop.error);
+      const db = forStaff(g.actor(g.clerkA));
+      const made = await createCar(db, g.workshopId, { plate: `6ฮร${1000 + ++plates}`, cooperativeId: coop.id });
+      if (!made.ok) throw new Error(made.error);
+      const holder = await changeContractHolder(db, g.workshopId, made.id, { name: "ผู้ถือ อีกอู่" }, new Date("2026-01-01"));
+      if (!holder.ok) throw new Error(holder.error);
+      const holderId = (await getCar(db, made.id))!.contract!.driver.id;
+      const link = await createLineLink({ ...g.actor(g.clerkA), staffId: g.clerkA.id, name: g.clerkA.name }, made.id, holderId);
+      if (!link.ok) throw new Error(link.error);
+
+      const here = await car();
+      const userId = await linkLine(here.carId, here.holderId);
+      const used = await redeemLineLink(link.token, userId);
+      expect(used.ok).toBe(true);
+
+      await askFromLine(userId, ask(here.carId, f.branchA.id), NOW);
+      await askFromLine(userId, ask(made.id, g.branchB.id), new Date(NOW.getTime() + 1000));
+      const sent = await problemFromLine(userId, "คลัตช์ลื่น", new Date(NOW.getTime() + 2000));
+      expect(texts(sent)[0]).toContain("ส่งคำขอนัดแล้วค่ะ");
+      expect(await prismaUnscoped.appointmentRequest.findFirstOrThrow({ where: { carId: made.id } })).toMatchObject({
+        status: "PENDING",
+        branchId: g.branchB.id,
+        problem: "คลัตช์ลื่น",
+      });
+      expect(await prismaUnscoped.appointmentRequest.count({ where: { carId: here.carId } })).toBe(0);
+    } finally {
+      await g.cleanup();
+    }
+  });
+});
+
 describe("the database holds the one-time rules overlapping requests could break", () => {
   it("the same message delivered twice sends one request", async () => {
     const c = await car();
