@@ -1,5 +1,7 @@
+import { CalendarDays, Coins, Package } from "lucide-react";
 import Form from "next/form";
 import { getLocale, getTranslations } from "next-intl/server";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale } from "@/i18n/config";
 import { formatDate, formatDayShort, parseDateInput, todayInput } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
@@ -79,11 +81,14 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
       ) : (
         <>
           <section className="rounded-card bg-card px-5 py-4 shadow-card">
-            <h2 className="text-lg font-semibold">{t("revenueTitle")}</h2>
-            <p className="text-sm text-muted-foreground">
-              {t("revenueHint", { count: report.total.visits })}
-              {report.total.withoutRepair > 0 && ` ${t("withoutRepair", { count: report.total.withoutRepair })}`}
-            </p>
+            <SectionTitle
+              icon={Coins}
+              title={t("revenueTitle")}
+              hint={
+                t("revenueHint", { count: report.total.visits }) +
+                (report.total.withoutRepair > 0 ? ` ${t("withoutRepair", { count: report.total.withoutRepair })}` : "")
+              }
+            />
             <div className="grid gap-3 pt-3 sm:grid-cols-2">
               <PayerCard title={t("contractHolder")} revenue={report.total.contractHolder} work={t("work")} parts={t("parts")} />
               <PayerCard title={t("cooperative")} revenue={report.total.cooperative} work={t("work")} parts={t("parts")} />
@@ -95,8 +100,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
           </section>
 
           <section className="rounded-card bg-card px-5 py-4 shadow-card">
-            <h2 className="text-lg font-semibold">{t("costTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{t("costHint")}</p>
+            <SectionTitle icon={Package} title={t("costTitle")} hint={t("costHint")} />
             <dl className="pt-3">
               <Line label={t("revenueTotal")} satang={report.total.revenueSatang} />
               <Line label={t("partsCost")} satang={report.total.partsCostSatang === 0 ? 0 : -report.total.partsCostSatang} />
@@ -109,7 +113,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
           </section>
 
           <section className="rounded-card bg-card px-5 py-4 shadow-card">
-            <h2 className="text-lg font-semibold">{t("byDay")}</h2>
+            <SectionTitle icon={CalendarDays} title={t("byDay")} />
             {report.days.length === 0 ? (
               <p className="py-3 text-muted-foreground">{t("noVisits")}</p>
             ) : (

@@ -1,7 +1,8 @@
-import { Package, Search } from "lucide-react";
+import { Package, PackagePlus, Pencil, Search } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { formatBaht, satangToBahtInput } from "@/lib/money";
@@ -79,17 +80,18 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
           </p>
           <ul className="divide-y">
             {parts.map((part) => (
-              <li key={`${part.id}-${part.name}-${part.priceSatang}`} className="px-4 py-3">
-                <div className="flex items-baseline gap-3">
-                  <span className="min-w-0 flex-1 font-medium">{part.name}</span>
-                  <span className="tabular-nums">{formatBaht(part.priceSatang)}</span>
-                </div>
+              <li key={`${part.id}-${part.name}-${part.priceSatang}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                <span className="min-w-0 flex-1 font-medium">{part.name}</span>
+                <span className="tabular-nums">{formatBaht(part.priceSatang)}</span>
                 {part.counted && (
-                  <StockLine stock={stock.get(part.id) ?? []} branchName={branchName} canRecord={canRecord} t={t} />
+                  <div className="order-last basis-full">
+                    <StockLine stock={stock.get(part.id) ?? []} branchName={branchName} canRecord={canRecord} t={t} />
+                  </div>
                 )}
                 {canManage && (
-                  <details className="mt-1">
-                    <summary className="cursor-pointer list-none text-sm font-medium text-primary marker:hidden hover:underline">
+                  <details className="group open:order-last open:basis-full open:rounded-[12px] open:bg-muted open:px-3 open:pb-3">
+                    <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-primary marker:hidden hover:bg-ground group-open:-ml-3 group-open:bg-transparent [&::-webkit-details-marker]:hidden">
+                      <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden />
                       {t("edit")}
                     </summary>
                     <ActionForm action={updatePartAction} submitLabel={t("save")} className="mt-2">
@@ -116,7 +118,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
 
       {canManage && (
         <section className="rounded-card bg-card px-6 py-5 shadow-card">
-          <h2 className="mb-3 text-base font-semibold">{t("add")}</h2>
+          <SectionTitle icon={PackagePlus} title={t("add")} className="mb-3" />
           <ActionForm action={addPartAction} submitLabel={t("add")}>
             <PartFields t={t} />
           </ActionForm>

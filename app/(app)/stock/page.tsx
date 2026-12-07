@@ -1,6 +1,8 @@
-import { Boxes } from "lucide-react";
+import { Boxes, History, PackagePlus, PenLine } from "lucide-react";
 import Form from "next/form";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { isLocale } from "@/i18n/config";
@@ -98,7 +100,7 @@ export default async function StockPage({ searchParams }: PageProps<"/stock">) {
           </section>
 
           <section className="rounded-card bg-card px-6 py-5 shadow-card">
-            <h2 className="mb-3 text-base font-semibold">{t("record")}</h2>
+            <SectionTitle icon={PackagePlus} title={t("record")} className="mb-3" />
             <ActionForm action={recordStockAction} submitLabel={t("save")}>
               <input type="hidden" name="branchId" value={branch.id} />
               <Field label={t("part")} className="min-w-56">
@@ -143,7 +145,7 @@ export default async function StockPage({ searchParams }: PageProps<"/stock">) {
 
       {branch && parts.length > 0 && (
         <section className="rounded-card bg-card p-2 shadow-card">
-          <h2 className="px-4 pt-3 pb-1 text-base font-semibold">{t("recent")}</h2>
+          <SectionTitle icon={History} title={t("recent")} className="px-4 pt-3 pb-1" />
           {entries.length === 0 ? (
             <p className="px-4 pb-3 text-muted-foreground">{t("noEntries")}</p>
           ) : (
@@ -156,8 +158,11 @@ export default async function StockPage({ searchParams }: PageProps<"/stock">) {
                   <span className="w-16 text-right font-semibold tabular-nums">
                     {entry.quantity > 0 && entry.kind !== "OPENING" ? `+${entry.quantity}` : entry.quantity}
                   </span>
-                  <span className="basis-full text-sm text-muted-foreground">
-                    {[entry.note, t("by", { name: entry.recordedByName })].filter(Boolean).join(" · ")}
+                  <span className="flex basis-full flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                    {entry.note && <span>{entry.note}</span>}
+                    <Fact icon={PenLine} label={t("by", { name: entry.recordedByName })}>
+                      {entry.recordedByName}
+                    </Fact>
                   </span>
                 </li>
               ))}

@@ -1,6 +1,8 @@
-import { ArrowLeft, CalendarPlus, Droplet } from "lucide-react";
+import { ArrowLeft, CalendarPlus, CircleHelp, Droplet, Gauge, History } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
@@ -60,10 +62,7 @@ export default async function OilChangesPage() {
           <p className="px-2 text-sm text-muted-foreground">{t("intro", { km: km(list.intervalKm) })}</p>
 
           <section className="rounded-card bg-card p-2 shadow-card">
-            <h2 className="px-4 pt-3 text-lg font-semibold">
-              {t("due", { days: DUE_WITHIN_DAYS })}{" "}
-              <span className="text-sm font-normal text-muted-foreground">({list.due.length})</span>
-            </h2>
+            <SectionTitle icon={Droplet} title={t("due", { days: DUE_WITHIN_DAYS })} count={list.due.length} className="px-4 pt-3" />
             {list.due.length === 0 ? (
               <p className="px-4 pt-1 pb-4 text-muted-foreground">{t("dueEmpty", { days: DUE_WITHIN_DAYS })}</p>
             ) : (
@@ -82,12 +81,16 @@ export default async function OilChangesPage() {
                             <span className="rounded-full bg-bad/10 px-2.5 py-0.5 text-sm text-bad">{t("overdue")}</span>
                           )}
                         </span>
-                        <span className="text-sm text-muted-foreground">
-                          {last.km == null
-                            ? t("lastChange", { date: lastDate })
-                            : t("lastChangeKm", { date: lastDate, km: km(last.km) })}
-                          {" · "}
-                          {t("perDay", { km: km(car.kmPerDay) })}
+                        <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                          <Fact
+                            icon={History}
+                            label={
+                              last.km == null
+                                ? t("lastChange", { date: lastDate })
+                                : t("lastChangeKm", { date: lastDate, km: km(last.km) })
+                            }
+                          />
+                          <Fact icon={Gauge} label={t("perDay", { km: km(car.kmPerDay) })} />
                         </span>
                       </span>
                       {bookedOn ? (
@@ -112,10 +115,7 @@ export default async function OilChangesPage() {
 
           {list.unknown.length > 0 && (
             <section className="rounded-card bg-card p-2 shadow-card">
-              <h2 className="px-4 pt-3 text-lg font-semibold">
-                {t("unknown")} <span className="text-sm font-normal text-muted-foreground">({list.unknown.length})</span>
-              </h2>
-              <p className="px-4 text-sm text-muted-foreground">{t("unknownHint")}</p>
+              <SectionTitle icon={CircleHelp} title={t("unknown")} count={list.unknown.length} hint={t("unknownHint")} className="px-4 pt-3" />
               <ul className="divide-y">
                 {list.unknown.map((car) => (
                   <li key={car.carId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">

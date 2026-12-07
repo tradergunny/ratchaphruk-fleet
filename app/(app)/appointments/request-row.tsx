@@ -1,5 +1,6 @@
-import { MessageCircle } from "lucide-react";
+import { Clock, MessageCircle, Reply } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import type { Locale } from "@/i18n/config";
@@ -72,35 +73,43 @@ export async function RequestRow({
         {showBranch && <span className="text-sm text-muted-foreground">{r.branchName}</span>}
       </div>
       <p>{r.problem}</p>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <MessageCircle className="size-4" aria-hidden />
-          {t("askedBy", { name: r.driverName })}
-        </span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        <Fact icon={MessageCircle} label={t("askedBy", { name: r.driverName })}>
+          {r.driverName}
+        </Fact>
         {r.sentAt && (
-          <span>{t("sentAt", { date: formatDate(r.sentAt, locale, "short"), time: formatTime(r.sentAt) })}</span>
+          <Fact
+            icon={Clock}
+            className="tabular-nums"
+            label={t("sentAt", { date: formatDate(r.sentAt, locale, "short"), time: formatTime(r.sentAt) })}
+          >
+            {formatDate(r.sentAt, locale, "short")} {formatTime(r.sentAt)}
+          </Fact>
         )}
-      </p>
-      <details className="rounded-[12px] bg-muted px-3 py-2">
-        <summary className="cursor-pointer text-sm font-medium text-primary">{t("answer")}</summary>
-        <div className="flex flex-col gap-4 py-3">
-          <ActionForm action={confirmRequestAction} submitLabel={t("confirm")}>
-            <p className="basis-full text-sm text-muted-foreground">{t("workHint")}</p>
-            <input type="hidden" name="id" value={r.id} />
-            <WorkFields repairTypes={repairTypes} />
-          </ActionForm>
-          <ActionForm action={offerDayAction} submitLabel={t("offer")} variant="outline">
-            <p className="basis-full text-sm text-muted-foreground">{t("offerHint")}</p>
-            <input type="hidden" name="id" value={r.id} />
-            <WorkFields repairTypes={repairTypes} />
-            <SlotFields min={todayInput()} />
-          </ActionForm>
-          <ActionForm action={closeRequestAction} submitLabel={t("close")} variant="destructive">
-            <p className="basis-full text-sm text-muted-foreground">{t("closeHint")}</p>
-            <input type="hidden" name="id" value={r.id} />
-          </ActionForm>
-        </div>
-      </details>
+        <details className="group ml-auto open:ml-0 open:basis-full open:rounded-[12px] open:bg-muted">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-sm font-medium text-primary marker:hidden hover:brightness-95 group-open:bg-transparent [&::-webkit-details-marker]:hidden">
+            <Reply className="size-4" strokeWidth={1.75} aria-hidden />
+            {t("answer")}
+          </summary>
+          <div className="flex flex-col gap-4 px-3 pb-3 text-base text-foreground">
+            <ActionForm action={confirmRequestAction} submitLabel={t("confirm")}>
+              <p className="basis-full text-sm text-muted-foreground">{t("workHint")}</p>
+              <input type="hidden" name="id" value={r.id} />
+              <WorkFields repairTypes={repairTypes} />
+            </ActionForm>
+            <ActionForm action={offerDayAction} submitLabel={t("offer")} variant="outline">
+              <p className="basis-full text-sm text-muted-foreground">{t("offerHint")}</p>
+              <input type="hidden" name="id" value={r.id} />
+              <WorkFields repairTypes={repairTypes} />
+              <SlotFields min={todayInput()} />
+            </ActionForm>
+            <ActionForm action={closeRequestAction} submitLabel={t("close")} variant="destructive">
+              <p className="basis-full text-sm text-muted-foreground">{t("closeHint")}</p>
+              <input type="hidden" name="id" value={r.id} />
+            </ActionForm>
+          </div>
+        </details>
+      </div>
     </li>
   );
 }

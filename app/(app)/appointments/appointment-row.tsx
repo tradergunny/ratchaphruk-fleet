@@ -1,7 +1,7 @@
-import { CalendarClock, MessageCircle, PenLine, Phone, UserRound, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { CalendarClock, MessageCircle, PenLine, Phone, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ActionForm, Field } from "@/components/blocks/action-form";
+import { Fact } from "@/components/blocks/fact";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import type { Locale } from "@/i18n/config";
 import { HALVES, type AppointmentState, type openAppointments } from "@/lib/appointments";
@@ -56,23 +56,6 @@ export async function SlotFields({ min }: { min: string }) {
   );
 }
 
-/** One fact under an Appointment: an icon and a word; the full phrase is its label. */
-function Meta({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children?: ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5" title={children ? label : undefined}>
-      <Icon className="size-4 flex-none" strokeWidth={1.75} aria-hidden />
-      {children ? (
-        <>
-          <span className="sr-only">{label}</span>
-          <span aria-hidden>{children}</span>
-        </>
-      ) : (
-        label
-      )}
-    </span>
-  );
-}
-
 /**
  * One Appointment in a list: the car, the day, the work, how the invitation
  * went and where it stands. With `actions`, the forms to record a phone
@@ -114,25 +97,25 @@ export async function AppointmentRow({
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
         {a.inviteeName ? (
-          <Meta icon={UserRound} label={t(a.fromRequest ? "requests.askedBy" : "invitee", { name: a.inviteeName })}>
+          <Fact icon={UserRound} label={t(a.fromRequest ? "requests.askedBy" : "invitee", { name: a.inviteeName })}>
             {a.inviteeName}
-          </Meta>
+          </Fact>
         ) : (
-          <Meta icon={UserRound} label={a.fromRequest ? t("requests.askedBy", { name: "" }) : t("noInvitee")} />
+          <Fact icon={UserRound} label={a.fromRequest ? t("requests.askedBy", { name: "" }) : t("noInvitee")} />
         )}
         {answered ? (
-          <Meta
+          <Fact
             icon={viaLine ? MessageCircle : Phone}
             label={viaLine ? t("answeredLine") : t("answeredPhone", { name: a.answerRecordedByName ?? "" })}
           >
             {viaLine ? t("viaLine") : recorder ? `${t("viaPhone")} · ${recorder}` : t("viaPhone")}
-          </Meta>
+          </Fact>
         ) : (
-          <Meta icon={viaLine ? MessageCircle : Phone} label={viaLine ? t("invitedLine") : t("invitedPhone")} />
+          <Fact icon={viaLine ? MessageCircle : Phone} label={viaLine ? t("invitedLine") : t("invitedPhone")} />
         )}
-        <Meta icon={PenLine} label={t("madeBy", { name: a.createdByName })}>
+        <Fact icon={PenLine} label={t("madeBy", { name: a.createdByName })}>
           {a.createdByName}
-        </Meta>
+        </Fact>
         {actions && (
           <details className="group ml-auto open:ml-0 open:basis-full open:rounded-[12px] open:bg-muted">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-primary marker:hidden hover:bg-ground group-open:bg-transparent [&::-webkit-details-marker]:hidden">

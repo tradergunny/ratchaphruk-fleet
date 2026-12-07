@@ -1,6 +1,7 @@
-import { CalendarDays, CalendarPlus, ChevronRight, CircleCheck, Droplet, MessageCircle } from "lucide-react";
+import { CalendarCheck, CalendarDays, CalendarPlus, ChevronRight, CircleCheck, Droplet, MessageCircle, PhoneCall } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
@@ -85,10 +86,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
 
       {requests.length > 0 && (
         <section className="rounded-card bg-card p-2 shadow-card">
-          <h2 className="px-4 pt-3 text-lg font-semibold">
-            {t("requests.title")} <span className="text-sm font-normal text-muted-foreground">({requests.length})</span>
-          </h2>
-          <p className="px-4 text-sm text-muted-foreground">{t("requests.hint")}</p>
+          <SectionTitle icon={MessageCircle} title={t("requests.title")} count={requests.length} hint={t("requests.hint")} className="px-4 pt-3" />
           <ul className="divide-y">
             {requests.map((r) => (
               <RequestRow key={r.id} request={r} locale={locale} showBranch={showBranch} repairTypes={repairTypes} />
@@ -99,10 +97,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
 
       {(canMake || canLink) && (
         <section className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
-          <div className="px-2">
-            <h2 className="text-lg font-semibold">{t("findTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{t("findHint")}</p>
-          </div>
+          <SectionTitle icon={CalendarPlus} title={t("findTitle")} hint={t("findHint")} className="px-2" />
           <PlateSearch initial={typed} path="/appointments" />
           {plate && (
             <p className="px-2 text-sm text-muted-foreground" role="status">
@@ -166,8 +161,8 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
           href="/appointments/oil-changes"
           className="flex items-center gap-3 rounded-card bg-card px-5 py-4 shadow-card hover:bg-muted"
         >
-          <span aria-hidden className="grid size-10 flex-none place-items-center rounded-full bg-muted text-muted-foreground">
-            <Droplet className="size-5" />
+          <span aria-hidden className="grid size-9 flex-none place-items-center rounded-full bg-primary-soft text-primary">
+            <Droplet className="size-[18px]" strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-base font-semibold">{tOil("link")}</span>
@@ -183,10 +178,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
         <>
           {followUp.length > 0 && (
             <section className="rounded-card bg-card p-2 shadow-card">
-              <h2 className="px-4 pt-3 text-lg font-semibold">
-                {t("followUp")} <span className="text-sm font-normal text-muted-foreground">({followUp.length})</span>
-              </h2>
-              <p className="px-4 text-sm text-muted-foreground">{t("followUpHint")}</p>
+              <SectionTitle icon={PhoneCall} title={t("followUp")} count={followUp.length} hint={t("followUpHint")} className="px-4 pt-3" />
               <ul className="divide-y">
                 {followUp.map((a) => (
                   <AppointmentRow key={a.id} appointment={a} locale={locale} showBranch={showBranch} actions={canMake} />
@@ -196,9 +188,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
           )}
           {confirmed.length > 0 && (
             <section className="rounded-card bg-card p-2 shadow-card">
-              <h2 className="px-4 pt-3 text-lg font-semibold">
-                {t("confirmedList")} <span className="text-sm font-normal text-muted-foreground">({confirmed.length})</span>
-              </h2>
+              <SectionTitle icon={CalendarCheck} title={t("confirmedList")} count={confirmed.length} className="px-4 pt-3" />
               <ul className="divide-y">
                 {confirmed.map((a) => (
                   <AppointmentRow key={a.id} appointment={a} locale={locale} showBranch={showBranch} actions={canMake} />

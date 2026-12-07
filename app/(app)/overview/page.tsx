@@ -1,7 +1,9 @@
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { CarFront, ChevronLeft, ChevronRight, CircleCheck, Coins, Download, FileSpreadsheet, Hourglass, LogIn, Package, Wrench, type LucideIcon } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
 import { formatDate, formatTime, formatWeekday, parseDateInput, todayInput } from "@/lib/dates";
@@ -110,17 +112,18 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
       </section>
 
       <dl className="grid grid-cols-2 gap-3">
-        <Tile label={t("carsIn")} value={String(overview.carsIn.length)} />
-        <Tile label={t("carsDone")} value={String(overview.carsDone.length)} />
+        <Tile icon={LogIn} label={t("carsIn")} value={String(overview.carsIn.length)} />
+        <Tile icon={CircleCheck} label={t("carsDone")} value={String(overview.carsDone.length)} />
         <Tile
+          icon={Coins}
           label={t("partsCost")}
           value={formatBaht(overview.totalSatang)}
           note={overview.unpriced ? t("unpricedNote", { count: overview.unpriced }) : undefined}
         />
-        <Tile label={t("waiting")} value={String(overview.waiting.length)} />
+        <Tile icon={Hourglass} label={t("waiting")} value={String(overview.waiting.length)} />
       </dl>
 
-      <Section title={t("fileTitle")} hint={t("fileHint")}>
+      <Section icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileHint")}>
         {/* Keyed so its choices follow the Overview when it moves to another Branch or day:
             an uncontrolled field keeps its first defaultValue otherwise. */}
         <form
@@ -164,7 +167,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         )}
       </Section>
 
-      <Section title={t("partsTitle")} hint={t("partsHint")}>
+      <Section icon={Package} title={t("partsTitle")} hint={t("partsHint")}>
         {overview.parts.length === 0 ? (
           <Empty>{t("noParts")}</Empty>
         ) : (
@@ -184,7 +187,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
                     {row.plate ? <PlateChip plate={row.plate} /> : <span>{t("workshopUse")}</span>}
                     {row.visitNumber != null && <span className="tabular-nums">{formatVisitNumber(row.visitNumber)}</span>}
                     {row.workTitle && <span>{row.workTitle}</span>}
-                    <span>· {row.mechanicName}</span>
+                    <Fact icon={Wrench} label={row.mechanicName} />
                   </p>
                 </li>
               ))}
@@ -196,16 +199,16 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
 
       {overview.parts.length > 0 && (
         <>
-          <Section title={t("byCar")}>
+          <Section icon={CarFront} title={t("byCar")}>
             <GroupList groups={overview.byCar} plates workshopLabel={t("workshopUse")} t={t} />
           </Section>
-          <Section title={t("byMechanic")}>
+          <Section icon={Wrench} title={t("byMechanic")}>
             <GroupList groups={overview.byMechanic} workshopLabel="" t={t} />
           </Section>
         </>
       )}
 
-      <Section title={t("carsInTitle")}>
+      <Section icon={LogIn} title={t("carsInTitle")}>
         {overview.carsIn.length === 0 ? (
           <Empty>{t("noCarsIn")}</Empty>
         ) : (
@@ -222,7 +225,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         )}
       </Section>
 
-      <Section title={t("carsDoneTitle")}>
+      <Section icon={CircleCheck} title={t("carsDoneTitle")}>
         {overview.carsDone.length === 0 ? (
           <Empty>{t("noCarsDone")}</Empty>
         ) : (
@@ -237,7 +240,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         )}
       </Section>
 
-      <Section title={t("waitingTitle")} hint={t("waitingHint")}>
+      <Section icon={Hourglass} title={t("waitingTitle")} hint={t("waitingHint")}>
         {overview.waiting.length === 0 ? (
           <Empty>{t("noWaiting")}</Empty>
         ) : (
@@ -252,21 +255,25 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+function Tile({ icon: Icon, label, value, note }: { icon: LucideIcon; label: string; value: string; note?: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-card bg-card px-4 py-3 shadow-card">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span aria-hidden className="grid size-7 flex-none place-items-center rounded-full bg-primary-soft text-primary">
+          <Icon className="size-4" strokeWidth={1.75} />
+        </span>
+        {label}
+      </dt>
       <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
       {note && <dd className="text-xs text-muted-foreground">{note}</dd>}
     </div>
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({ icon, title, hint, children }: { icon: LucideIcon; title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-card bg-card px-5 py-4 shadow-card">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      <SectionTitle icon={icon} title={title} hint={hint} />
       {children}
     </section>
   );

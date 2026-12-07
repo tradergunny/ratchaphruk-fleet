@@ -1,4 +1,6 @@
+import { Hourglass, Signature } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { AutoRefresh } from "@/components/blocks/auto-refresh";
 import { counterRequisitions } from "@/lib/requisitions";
 import { tenantContext } from "@/lib/session";
@@ -19,10 +21,7 @@ export default async function RequisitionsPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
       <AutoRefresh />
       <section className="flex flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{t("openTitle", { count: open.length })}</h1>
-          <p className="text-muted-foreground">{t("openHint")}</p>
-        </div>
+        <SectionTitle as="h1" icon={Hourglass} title={t("openTitle", { count: open.length })} hint={t("openHint")} />
         {open.length === 0 ? (
           <p className="rounded-[16px] bg-muted px-4 py-4 text-muted-foreground">{t("noOpen")}</p>
         ) : (
@@ -37,10 +36,7 @@ export default async function RequisitionsPage() {
       </section>
 
       <section className="flex flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">{t("signedTitle")}</h2>
-          <p className="text-muted-foreground">{t("signedHint")}</p>
-        </div>
+        <SectionTitle icon={Signature} title={t("signedTitle")} hint={t("signedHint")} />
         {signed.length === 0 ? (
           <p className="rounded-[16px] bg-muted px-4 py-4 text-muted-foreground">{t("noSigned")}</p>
         ) : (

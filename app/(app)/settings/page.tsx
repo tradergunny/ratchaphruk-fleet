@@ -1,6 +1,8 @@
-import { ChevronRight } from "lucide-react";
+import { Building2, CarFront, ChevronRight, Droplet, MapPin, MessageCircle, Plus, Store } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { INPUT_CLASS } from "@/lib/ui";
 import { oilChangeInterval } from "@/lib/oil-change";
@@ -36,9 +38,7 @@ export default async function SettingsPage() {
       <h1 className="px-2 text-[28px] font-medium tracking-[-0.02em]">{t("title")}</h1>
 
       <section className="rounded-card bg-card p-2 shadow-card">
-        <h2 className="px-4 pt-3 pb-2 text-sm font-semibold text-muted-foreground">
-          {t("branches")}
-        </h2>
+        <SectionTitle icon={Store} title={t("branches")} className="px-4 pt-3 pb-2" />
         {branches.length === 0 ? (
           <p className="px-4 pb-4 text-muted-foreground">{t("branchesEmpty")}</p>
         ) : (
@@ -47,8 +47,11 @@ export default async function SettingsPage() {
               <li key={branch.id}>
                 <Link
                   href={`/settings/branches/${branch.id}`}
-                  className="flex items-center gap-3 rounded-[16px] px-4 py-3.5 hover:bg-muted"
+                  className="flex items-center gap-3 rounded-[16px] px-4 py-3 hover:bg-muted"
                 >
+                  <span aria-hidden className="grid size-10 flex-none place-items-center rounded-full bg-muted text-muted-foreground">
+                    <MapPin className="size-5" strokeWidth={1.75} />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-base font-semibold">{branch.name}</span>
                     <span className="block text-sm text-muted-foreground">
@@ -70,6 +73,9 @@ export default async function SettingsPage() {
 
       <section className="rounded-card bg-card p-2 shadow-card">
         <Link href="/settings/line" className="flex items-center gap-3 rounded-[16px] px-4 py-3.5 hover:bg-muted">
+          <span aria-hidden className="grid size-10 flex-none place-items-center rounded-full bg-ok/10 text-ok">
+            <MessageCircle className="size-5" strokeWidth={1.75} />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-base font-semibold">{t("line.link")}</span>
             <span className="block text-sm text-muted-foreground">{t("line.linkHint")}</span>
@@ -79,7 +85,7 @@ export default async function SettingsPage() {
       </section>
 
       <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <h2 className="mb-3 text-base font-semibold">{t("addBranch")}</h2>
+        <SectionTitle icon={Plus} title={t("addBranch")} className="mb-3" />
         <ActionForm action={addBranch} submitLabel={t("addBranch")}>
           <Field label={t("branchName")}>
             <input
@@ -94,10 +100,7 @@ export default async function SettingsPage() {
       </section>
 
       <section id="oil-change" className="flex flex-col gap-4 rounded-card bg-card px-6 py-5 shadow-card">
-        <div>
-          <h2 className="text-base font-semibold">{tOil("settingsTitle")}</h2>
-          <p className="text-sm text-muted-foreground">{tOil("settingsHint")}</p>
-        </div>
+        <SectionTitle icon={Droplet} title={tOil("settingsTitle")} hint={tOil("settingsHint")} />
         <ActionForm action={setOilChangeIntervalAction} submitLabel={tOil("saveInterval")}>
           <Field label={tOil("interval")} hint={tOil("intervalHint")}>
             <input
@@ -137,18 +140,15 @@ export default async function SettingsPage() {
       </section>
 
       <section className="rounded-card bg-card p-2 shadow-card">
-        <h2 className="px-4 pt-3 text-sm font-semibold text-muted-foreground">{t("cooperatives")}</h2>
-        <p className="px-4 pb-2 text-sm text-muted-foreground">{t("cooperativesHint")}</p>
+        <SectionTitle icon={Building2} title={t("cooperatives")} hint={t("cooperativesHint")} className="px-4 pt-3 pb-2" />
         {cooperatives.length === 0 ? (
           <p className="px-4 pb-4 text-muted-foreground">{t("cooperativesEmpty")}</p>
         ) : (
           <ul className="divide-y">
             {cooperatives.map((cooperative) => (
-              <li key={cooperative.id} className="flex items-baseline gap-3 px-4 py-3.5">
+              <li key={cooperative.id} className="flex items-center gap-3 px-4 py-3.5">
                 <span className="min-w-0 flex-1 truncate text-base font-semibold">{cooperative.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {t("carCount", { count: cooperative._count.cars })}
-                </span>
+                <Fact icon={CarFront} label={t("carCount", { count: cooperative._count.cars })} className="text-sm text-muted-foreground" />
               </li>
             ))}
           </ul>

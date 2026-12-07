@@ -1,15 +1,15 @@
-import { ArrowRight, History, MessageCircle, Phone, UserRound, UserRoundPen, UserRoundPlus, type LucideIcon } from "lucide-react";
+import { ArrowRight, History, MessageCircle, Phone, UserRoundPen, UserRoundPlus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ActionForm, Field } from "@/components/blocks/action-form";
+import { Avatar } from "@/components/blocks/avatar";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import type { CarSummary } from "@/lib/cars";
 import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
 import { formatPhone } from "@/lib/normalize";
 import { INPUT_CLASS } from "@/lib/ui";
-import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
 import {
   addRegularDriverAction,
@@ -78,24 +78,6 @@ async function PersonFields({ drivers }: { drivers: Person[] }) {
         <input name="lineContact" maxLength={50} autoComplete="off" className={INPUT_CLASS} />
       </Field>
     </>
-  );
-}
-
-/** The round mark beside a person: blue for the Contract Holder, grey for the rest. */
-function Avatar({ tone }: { tone: "holder" | "driver" | "empty" }) {
-  const Icon = tone === "empty" ? UserRoundPlus : UserRound;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-10 flex-none place-items-center rounded-full",
-        tone === "holder" && "bg-primary-soft text-primary",
-        tone === "driver" && "bg-muted text-muted-foreground",
-        tone === "empty" && "bg-muted/60 text-faint",
-      )}
-    >
-      <Icon className="size-5" strokeWidth={1.75} />
-    </span>
   );
 }
 
