@@ -265,8 +265,18 @@ describe("after signing, nothing can change", () => {
         },
       }),
     ).rejects.toThrow();
+    // Nor can it, or any of its rows, be deleted.
+    await expect(prismaUnscoped.requisitionLine.delete({ where: { id: lineIds[0]! } })).rejects.toThrow();
+    await expect(prismaUnscoped.requisitionLine.deleteMany({ where: { requisitionId: id } })).rejects.toThrow();
+    await expect(prismaUnscoped.partsRequisition.delete({ where: { id } })).rejects.toThrow();
     const line = await prismaUnscoped.requisitionLine.findUniqueOrThrow({ where: { id: lineIds[0]! } });
     expect(line.givenQuantity).toBe(1);
+  });
+
+  it("a requisition not yet signed can still have its rows removed", async () => {
+    const { id, lineIds } = await ask([{ partId: oil, quantity: 1 }]);
+    await expect(prismaUnscoped.requisitionLine.delete({ where: { id: lineIds[0]! } })).resolves.toBeTruthy();
+    await expect(prismaUnscoped.partsRequisition.delete({ where: { id } })).resolves.toBeTruthy();
   });
 
   it("leaves the parts room's queue once signed", async () => {

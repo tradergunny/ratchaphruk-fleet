@@ -124,6 +124,9 @@ export default async function RequisitionPage({ params, searchParams }: PageProp
             </Link>
           </div>
           <SignPanel
+            // A changed handover starts signing again: a drawing never
+            // carries over to different parts or quantities.
+            key={requisition.handedOverAt.toISOString()}
             requisitionId={requisition.id}
             seen={requisition.handedOverAt.toISOString()}
             mechanics={mechanics}
