@@ -8,7 +8,7 @@ Rebuild after editing `mockup.src.html`:
 npm run mockup
 ```
 
-**Visual world:** pinned by the founder on 2026-11-08 from two fleet-dashboard screenshots ("exactly" this layout and color) and one minimal sign-in. Light grey ground, white rounded cards, pill nav, one blue accent, large car on white, three columns. Not yet recorded in `docs/design/DESIGN.md`: that waits for the founder's approval of this mockup.
+**Visual world:** pinned by the founder on 2026-11-08 from two fleet-dashboard screenshots ("exactly" this layout and color) and one minimal sign-in. Light grey ground, white rounded cards, pill nav, one blue accent, large car on white, three columns. Recorded as a draft in [DESIGN.md](../../../DESIGN.md) at the repo root (2026-12-08), which waits for the founder's approval.
 
 **Demo path:** sign in → type `5201` (a repeat-repair car with an Appointment on Friday) → keep "do the planned work now" ticked → open a Visit, which starts with the oil change paid by the Cooperative → add `โช้ค` or `สี` → close → the bill totals only what the Contract Holder owes → the car's page.
 
