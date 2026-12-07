@@ -54,6 +54,7 @@ const rows = {
   ...{ chargeA: "", chargeB: "", reopeningA: "", reopeningB: "" },
   ...{ photoA: "", photoB: "" },
   ...{ appointmentA: "", appointmentB: "", requestA: "", requestB: "" },
+  ...{ stockA: "", stockB: "" },
 };
 
 beforeAll(async () => {
@@ -62,6 +63,9 @@ beforeAll(async () => {
   rows.part = (
     await prismaUnscoped.part.create({ data: { workshopId, name: "ผ้าเบรกหน้า (ทดสอบ)", priceSatang: 90_000 } })
   ).id;
+  const tyre = await prismaUnscoped.part.create({
+    data: { workshopId, name: "ยางรถ EP (ทดสอบ)", priceSatang: 250_000, counted: true },
+  });
   const coop = await prismaUnscoped.cooperative.create({ data: { workshopId, name: `${run} สหกรณ์` } });
   for (const [key, branchId, clerkId, number] of [
     ["A", f.branchA.id, f.clerkA.id, 1001],
@@ -160,6 +164,19 @@ beforeAll(async () => {
       },
     });
     rows[`request${key}`] = request.id;
+    const stock = await prismaUnscoped.stockEntry.create({
+      data: {
+        workshopId,
+        branchId,
+        partId: tyre.id,
+        kind: "OPENING",
+        quantity: 10,
+        day: new Date("2030-01-07"),
+        recordedByStaffId: f.manager.id,
+        recordedByName: "x",
+      },
+    });
+    rows[`stock${key}`] = stock.id;
   }
 });
 
@@ -370,6 +387,29 @@ describe("a driver's own requests from LINE (issue 30)", () => {
   });
 });
 
+describe("stock of a counted part coming in (issue 61)", () => {
+  it("belongs to a Branch; its Storekeeper and the Manager record it, the counter reads it", () => {
+    expect(BRANCH_SCOPED_MODELS).toContain("StockEntry");
+    expect([...POLICY.StockEntry.read].sort()).toEqual(["CLERK", "MANAGER", "STOREKEEPER"]);
+    expect([...POLICY.StockEntry.write].sort()).toEqual(["MANAGER", "STOREKEEPER"]);
+  });
+
+  it("carries no price", () => {
+    const fields = modelFields().StockEntry!.map((field) => field.name);
+    expect(fields.filter(isPriceKey)).toEqual([]);
+  });
+
+  it("a Mechanic or Sales cannot read it, even through the part", async () => {
+    for (const who of [f.mechanicA, f.salesA]) {
+      const db = forStaff(f.actor(who));
+      await expect(db.stockEntry.findMany({})).rejects.toThrow(AccessError);
+    }
+    await expect(forStaff(f.actor(f.mechanicA)).part.findMany({ include: { stockEntries: true } })).rejects.toThrow(
+      AccessError,
+    );
+  });
+});
+
 describe("the Repair Type list and the work on a Visit (issue 15)", () => {
   it("the list is Workshop-wide: everyone reads it, only a Manager changes it", () => {
     for (const model of ["RepairGroup", "RepairType"] as const) {
@@ -406,6 +446,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     VisitPhoto: { inA: rows.photoA, inB: rows.photoB, reader: f.mechanicA },
     Appointment: { inA: rows.appointmentA, inB: rows.appointmentB, reader: f.salesA },
     AppointmentRequest: { inA: rows.requestA, inB: rows.requestB, reader: f.salesA },
+    StockEntry: { inA: rows.stockA, inB: rows.stockB, reader: f.storekeeperA },
   });
 
   it("every Branch-scoped table has a case here", () => {
@@ -550,7 +591,7 @@ describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales 
   it("the Parts List gives a Mechanic or Storekeeper names only; the counter sees prices", async () => {
     for (const who of [f.mechanicA, f.storekeeperA]) {
       const found = await findParts(forStaff(f.actor(who)), "ผ้าเบรก");
-      expect(found, who.role).toEqual([{ id: rows.part, name: "ผ้าเบรกหน้า (ทดสอบ)" }]);
+      expect(found, who.role).toEqual([{ id: rows.part, name: "ผ้าเบรกหน้า (ทดสอบ)", counted: false }]);
       // Nor can the price be found out by sorting or filtering on it.
       await expect(forStaff(f.actor(who)).part.findMany({ orderBy: { priceSatang: "asc" } })).rejects.toThrow(AccessError);
       await expect(forStaff(f.actor(who)).part.count({ where: { priceSatang: { gt: 0 } } })).rejects.toThrow(AccessError);
@@ -558,7 +599,7 @@ describe("rule 3: no answer carries a price to a Mechanic, Storekeeper or Sales 
     await expect(findParts(forStaff(f.actor(f.salesA)), "")).rejects.toThrow(AccessError);
     for (const who of [f.clerkA, f.manager]) {
       expect(await findParts(forStaff(f.actor(who)), "ผ้าเบรก"), who.role).toEqual([
-        { id: rows.part, name: "ผ้าเบรกหน้า (ทดสอบ)", priceSatang: 90_000 },
+        { id: rows.part, name: "ผ้าเบรกหน้า (ทดสอบ)", priceSatang: 90_000, counted: false },
       ]);
     }
   });

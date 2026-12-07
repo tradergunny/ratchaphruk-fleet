@@ -5,6 +5,7 @@ import { formatDate, formatDateDigits, formatTime, parseDateInput } from "@/lib/
 import { exportRange } from "@/lib/office";
 import { signedParts, type UsedPart } from "@/lib/overview";
 import { can } from "@/lib/permissions";
+import { leftAt, stockLeft } from "@/lib/stock";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { columnName, workbook, type Sheet, type SheetCell, type StyleName } from "@/lib/xlsx";
 
@@ -24,8 +25,10 @@ import { columnName, workbook, type Sheet, type SheetCell, type StyleName } from
  * read, so a day at a Branch always agrees with the screen. Its text is
  * always Thai (messages: partsFile).
  *
- * Not here yet: what is left in stock (คงเหลือ), which needs stock coming
- * in (issue 61). It becomes a column of สรุป, after quantity.
+ * สรุป also says what is left in stock (คงเหลือ) of each part the Manager
+ * counts (issue 61), at the end of the period, at the Branch or at all of
+ * them (lib/stock.ts). A counted part is listed even when none was handed
+ * out, as on the owner's own stock sheet; a part not counted has no figure.
  */
 
 function assertManager(actor: Actor) {
@@ -52,6 +55,16 @@ export async function partsReport(manager: Actor, branchId: string | null, from:
     ...(branchId ? { branchId } : {}),
     signedAt: { gte: range.start, lt: range.end },
   });
+  // What remains at the end of the period: no later than now.
+  const at = new Date(Math.min(range.end.getTime(), Date.now()));
+  const left = await stockLeft(db, { at });
+  const counted = left.size
+    ? await db.part.findMany({
+        where: { id: { in: [...left.keys()] } },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, priceSatang: true },
+      })
+    : [];
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
   return {
     workshopName: workshop.name,
@@ -60,6 +73,13 @@ export async function partsReport(manager: Actor, branchId: string | null, from:
     from,
     to,
     parts: parts.map((part) => ({ ...part, branchName: branchName.get(part.branchId) ?? "" })),
+    /** Each counted part and what is left of it. */
+    stock: counted.map((part) => ({
+      partId: part.id,
+      name: part.name,
+      unitSatang: part.priceSatang as number,
+      left: leftAt(left.get(part.id) ?? [], branchId),
+    })),
   };
 }
 
@@ -76,21 +96,43 @@ export type PartTotal = {
   /** Null for a typed part not on the Parts List. */
   unitSatang: number | null;
   totalSatang: number | null;
+  /** What is left in stock; null for a part that is not counted. */
+  left: number | null;
 };
 
-/** สรุป's rows: one per part, the most pieces first, then the most money, then by name. */
-export function partTotals(parts: UsedPart[]): PartTotal[] {
+/** A counted part and what is left of it (issue 61). */
+export type CountedStock = { partId: string; name: string; unitSatang: number; left: number };
+
+/**
+ * สรุป's rows: one per part, the most pieces first, then the most money, then
+ * by name. A counted part (`stock`) says what is left, and is listed even
+ * when none was handed out.
+ */
+export function partTotals(parts: UsedPart[], stock: CountedStock[] = []): PartTotal[] {
+  const leftOf = new Map(stock.map((s) => [s.partId, s]));
   const totals = new Map<string, PartTotal>();
   for (const part of parts) {
     // A typed part has no id: the same typed name is the same part here.
     const key = part.partId ?? `typed:${part.partName}`;
     const entry =
       totals.get(key) ??
-      ({ key, name: part.partName, quantity: 0, handouts: 0, unitSatang: part.unitSatang, totalSatang: null } as PartTotal);
+      ({ key, name: part.partName, quantity: 0, handouts: 0, unitSatang: part.unitSatang, totalSatang: null, left: part.partId ? (leftOf.get(part.partId)?.left ?? null) : null } as PartTotal);
     entry.quantity += part.quantity;
     entry.handouts += 1;
     if (part.totalSatang != null) entry.totalSatang = (entry.totalSatang ?? 0) + part.totalSatang;
     totals.set(key, entry);
+  }
+  for (const counted of stock) {
+    if (totals.has(counted.partId)) continue;
+    totals.set(counted.partId, {
+      key: counted.partId,
+      name: counted.name,
+      quantity: 0,
+      handouts: 0,
+      unitSatang: counted.unitSatang,
+      totalSatang: 0,
+      left: counted.left,
+    });
   }
   return [...totals.values()].sort(
     (a, b) => b.quantity - a.quantity || (b.totalSatang ?? 0) - (a.totalSatang ?? 0) || a.name.localeCompare(b.name, "th"),
@@ -104,11 +146,12 @@ const baht = (satang: number) => satang / 100;
 
 type Column = { key: string; width: number };
 
-/** สรุป's columns. Issue 61 adds what is left (คงเหลือ) after quantity. */
+/** สรุป's columns: what is left (คงเหลือ, issue 61) after quantity. */
 export const SUMMARY_COLUMNS = [
   { key: "number", width: 7 },
   { key: "part", width: 38 },
   { key: "quantity", width: 12 },
+  { key: "left", width: 12 },
   { key: "unitPrice", width: 15 },
   { key: "amount", width: 16 },
   { key: "note", width: 32 },
@@ -231,7 +274,7 @@ export function partsFile(report: PartsReport, madeAt: Date): Uint8Array<ArrayBu
   const totalSatang = report.parts.reduce((sum, part) => sum + (part.totalSatang ?? 0), 0);
   const unpriced = report.parts.filter((part) => part.totalSatang == null).length;
 
-  const totals = partTotals(report.parts);
+  const totals = partTotals(report.parts, report.stock);
   const summary = table(
     t("summarySheet"),
     SUMMARY_COLUMNS,
@@ -241,6 +284,7 @@ export function partsFile(report: PartsReport, madeAt: Date): Uint8Array<ArrayBu
       number(i + 1, "cellCentre"),
       text(row.name),
       number(row.quantity, "cellCount"),
+      row.left == null ? blank("cellCount") : number(row.left, "cellCount"),
       row.unitSatang == null ? blank("cellAmount") : number(baht(row.unitSatang), "cellAmount"),
       row.totalSatang == null ? blank("cellAmount") : number(baht(row.totalSatang), "cellAmount"),
       text(
@@ -254,11 +298,13 @@ export function partsFile(report: PartsReport, madeAt: Date): Uint8Array<ArrayBu
       totals.length
         ? [
             sumCell(SUMMARY_COLUMNS, "quantity", first, last, totalQuantity, "totalCount"),
+            // Different parts' pieces left are not added up.
+            blank("total"),
             blank("total"),
             sumCell(SUMMARY_COLUMNS, "amount", first, last, baht(totalSatang), "totalAmount"),
             text(unpriced ? t("unpricedLeftOut", { count: unpriced }) : "", "total"),
           ]
-        : [number(0, "totalCount"), blank("total"), number(0, "totalAmount")],
+        : [number(0, "totalCount"), blank("total"), blank("total"), number(0, "totalAmount")],
     footer,
   );
 

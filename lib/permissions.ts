@@ -48,6 +48,12 @@ export const PERMISSIONS = {
   "parts.view": ["MANAGER", "CLERK"],
   /** Add a part, or change its name or price. */
   "parts.manage": ["MANAGER"],
+  /**
+   * Record stock of a counted part coming into a Branch's parts room, or a
+   * correction, and see what remains there (issue 61). A Storekeeper only
+   * at their own Branch. Choosing which parts are counted is "parts.manage".
+   */
+  "stock.record": ["MANAGER", "STOREKEEPER"],
   /** Ask the parts room for parts (issue 17). */
   "requisition.create": ["MECHANIC"],
   /**

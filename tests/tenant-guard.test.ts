@@ -977,6 +977,31 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
         await prismaUnscoped.appointment.deleteMany({ where: { id: { in: [appointments.A, appointments.B] } } });
         await prismaUnscoped.driver.deleteMany({ where: { id: { in: [drivers.A, drivers.B] } } });
       });
+
+      it("issue 61: a stock entry points only into the same Workshop", async () => {
+        await prismaUnscoped.part.updateMany({ where: { id: { in: [req.A.part, req.B.part] } }, data: { counted: true } });
+        const entry = {
+          workshopId: workshopA.id,
+          branchId: made.A.branch,
+          partId: req.A.part,
+          kind: "RECEIVED" as const,
+          quantity: 4,
+          day: new Date("2030-01-07"),
+          recordedByStaffId: staffA.id,
+          recordedByName: "x",
+        };
+        for (const wrong of [{ branchId: made.B.branch }, { partId: req.B.part }, { recordedByStaffId: staffB.id }]) {
+          await expect(prismaUnscoped.stockEntry.create({ data: { ...entry, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+        }
+        const made1 = await forWorkshop(workshopA.id).stockEntry.create({ data: entry });
+        expect((await forWorkshop(workshopB.id).stockEntry.findMany({})).map((r) => r.id)).not.toContain(made1.id);
+        expect(await forWorkshop(workshopB.id).stockEntry.findUnique({ where: { id: made1.id } })).toBeNull();
+        // An entry is never deleted, but for removing a whole test Workshop's data.
+        await prismaUnscoped.$transaction([
+          prismaUnscoped.$executeRaw`SELECT set_config('fleet.purging_workshop', ${workshopA.id}, true)`,
+          prismaUnscoped.stockEntry.deleteMany({ where: { workshopId: workshopA.id } }),
+        ]);
+      });
     });
   });
 

@@ -42,7 +42,8 @@
     "parts": "Parts",
     "overview": "Overview",
     "requisitions": "Requisitions",
-    "office": "Office"
+    "office": "Office",
+    "stock": "Stock"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -188,7 +189,13 @@
     "price": "Price (baht)",
     "pricePlaceholder": "e.g. 1,250",
     "edit": "Edit",
-    "save": "Save"
+    "save": "Save",
+    "left": "Left",
+    "notStarted": "not counted yet",
+    "countOn": "Count this part’s stock",
+    "countOff": "Stop counting stock",
+    "countHint": "A counted part takes stock coming in on the Stock page and shows what is left",
+    "stockLink": "Record stock in"
   },
   "req": {
     "new": "Request parts",
@@ -541,7 +548,10 @@
     "appointmentGone": "This Appointment arrived or was cancelled meanwhile. Open the Visit without the planned work.",
     "requestAnswered": "This request was already answered. Look again.",
     "sameDay": "That is the day the driver asked for: confirm it instead.",
-    "invalidInterval": "Type the interval as a whole number of km, between 500 and 100,000."
+    "invalidInterval": "Type the interval as a whole number of km, between 500 and 100,000.",
+    "futureDay": "That day has not come yet",
+    "notCounted": "This part’s stock is not counted",
+    "openingNotFirst": "An opening count is only the Branch’s first entry. Use received or a correction."
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",
@@ -867,6 +877,7 @@
       "number": "No.",
       "part": "Part",
       "quantity": "Handed out (pieces)",
+      "left": "Left (pieces)",
       "unitPrice": "Unit price (baht)",
       "amount": "Total (baht)",
       "note": "Note"
@@ -885,5 +896,35 @@
       "storekeeper": "Handed over by",
       "note": "Note"
     }
+  },
+  "stock": {
+    "title": "Parts stock",
+    "hint": "Left = everything received minus everything handed out and signed for, since the Branch’s first entry. Never typed in.",
+    "branch": "Branch",
+    "show": "Show",
+    "emptyTitle": "No part is counted yet",
+    "emptyManager": "Choose the parts to count on the Parts List",
+    "emptyStaff": "The Manager chooses which parts are counted",
+    "left": "Left",
+    "notStarted": "not counted yet",
+    "pieces": "{count} pcs",
+    "record": "Record stock",
+    "part": "Part",
+    "kind": "Kind",
+    "quantity": "Quantity (pieces)",
+    "quantityHint": "A correction can be below zero, e.g. -2",
+    "day": "Date",
+    "note": "Note",
+    "notePlaceholder": "A correction needs its reason",
+    "save": "Save",
+    "kinds": {
+      "OPENING": "Opening count",
+      "RECEIVED": "Received",
+      "CORRECTION": "Correction"
+    },
+    "recent": "Latest entries",
+    "noEntries": "No entries yet",
+    "by": "by {name}",
+    "neverDeleted": "An entry is never changed or deleted. Correct a mistake with a correction and its reason."
   }
 }

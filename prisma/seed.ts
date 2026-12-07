@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prismaUnscoped } from "../lib/db";
 import type { StaffRole } from "../lib/generated/prisma/enums";
+import { parseDateInput, todayInput } from "../lib/dates";
 import { normalizePhone, normalizePlate } from "../lib/normalize";
 import { forWorkshop } from "../lib/tenant";
 import { allocateVisitNumber } from "../lib/visit-number";
@@ -278,6 +279,15 @@ const PARTS: [string, number][] = [
   ["ใบปัดน้ำฝน (คู่)", 220],
 ];
 
+/**
+ * The two kinds of tyres the owner counts on paper (issue 61), made up.
+ * Their stock is counted, and each Branch starts with a made-up opening count.
+ */
+const COUNTED_PARTS: [string, number, number][] = [
+  ["ยางรถ MG EP (ตัวอย่าง)", 2900, 12],
+  ["ยางรถสันดาป (ตัวอย่าง)", 1650, 20],
+];
+
 /** The made-up Parts List. Adds what is missing; never changes a price. */
 async function seedParts(workshopId: string) {
   const db = forWorkshop(workshopId);
@@ -289,6 +299,32 @@ async function seedParts(workshopId: string) {
     });
   }
   console.log(`parts: ${PARTS.length} made-up`);
+  for (const [name, baht, opening] of COUNTED_PARTS) {
+    const part = await db.part.upsert({
+      where: { workshopId_name: { workshopId, name } },
+      update: {},
+      create: { workshopId, name, priceSatang: baht * 100, counted: true },
+    });
+    if (!part.counted) continue;
+    for (const storekeeper of await db.staff.findMany({ where: { role: "STOREKEEPER", active: true } })) {
+      const branchId = storekeeper.branchId!;
+      if ((await db.stockEntry.count({ where: { branchId, partId: part.id } })) > 0) continue;
+      await db.stockEntry.create({
+        data: {
+          workshopId,
+          branchId,
+          partId: part.id,
+          kind: "OPENING",
+          quantity: opening,
+          day: parseDateInput(todayInput())!,
+          note: "ยอดยกมา (ตัวอย่าง)",
+          recordedByStaffId: storekeeper.id,
+          recordedByName: storekeeper.name,
+        },
+      });
+    }
+  }
+  console.log(`counted parts: ${COUNTED_PARTS.length} made-up tyres`);
 }
 
 /** The drafted Repair Type list (prisma/repair-types.ts). Adds what is missing. */

@@ -216,17 +216,19 @@ describe("a range of several days lists every handout in it, with correct totals
       "คลิปล็อก",
     ]);
     expect(s.get("C4")?.value).toBe(6);
-    expect(s.get("D4")?.value).toBe(900);
-    expect(s.get("E4")?.value).toBe(5400);
-    expect(s.get("E6")?.value).toBe(541.5);
+    // No part here is counted: none says what is left (issue 61).
+    expect([4, 5, 6, 7].map((row) => s.get(`D${row}`)?.value)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(s.get("E4")?.value).toBe(900);
+    expect(s.get("F4")?.value).toBe(5400);
+    expect(s.get("F6")?.value).toBe(541.5);
     // A typed part has no price, and says so.
-    expect(s.get("D5")?.value).toBeUndefined();
-    expect(s.get("F5")?.text).toContain("ไม่มีราคา");
+    expect(s.get("E5")?.value).toBeUndefined();
+    expect(s.get("G5")?.text).toContain("ไม่มีราคา");
     // Yellow totals: 15 pieces, 5,941.50 baht, as formulas that add what a filter shows.
     expect(s.get("A8")).toMatchObject({ text: "รวมทั้งหมด", style: STYLE.total });
     expect(s.get("C8")).toMatchObject({ value: 15, formula: "SUBTOTAL(109,C4:C7)", style: STYLE.totalCount });
-    expect(s.get("E8")).toMatchObject({ value: 5941.5, formula: "SUBTOTAL(109,E4:E7)", style: STYLE.totalAmount });
-    expect(s.get("F8")?.text).toBe("ไม่รวม 2 รายการที่ไม่มีราคา");
+    expect(s.get("F8")).toMatchObject({ value: 5941.5, formula: "SUBTOTAL(109,F4:F7)", style: STYLE.totalAmount });
+    expect(s.get("G8")?.text).toBe("ไม่รวม 2 รายการที่ไม่มีราคา");
 
     const d = readCells(detail);
     expect(rowCount(detail)).toBe(3 + 6 + 1);
@@ -261,10 +263,11 @@ describe("it opens in Excel with Thai text, BE dates, frozen header and filters,
     const { workbook, summary, detail } = sheets(partsFile(await report(today, today), new Date()));
     expect(workbook.indexOf('name="สรุป"')).toBeLessThan(workbook.indexOf('name="รายการเบิก"'));
     const s = readCells(summary);
-    expect(SUMMARY_COLUMNS.map((_, i) => s.get(`${"ABCDEF"[i]}3`)?.text)).toEqual([
+    expect(SUMMARY_COLUMNS.map((_, i) => s.get(`${"ABCDEFG"[i]}3`)?.text)).toEqual([
       "ลำดับ",
       "อะไหล่",
       "จำนวนที่เบิก (ชิ้น)",
+      "คงเหลือ (ชิ้น)",
       "ราคาต่อหน่วย (บาท)",
       "รวม (บาท)",
       "หมายเหตุ",
@@ -284,7 +287,7 @@ describe("it opens in Excel with Thai text, BE dates, frozen header and filters,
       "ผู้จ่ายของ",
       "หมายเหตุ",
     ]);
-    expect(SUMMARY_COLUMNS.every((_, i) => s.get(`${"ABCDEF"[i]}3`)?.style === STYLE.header)).toBe(true);
+    expect(SUMMARY_COLUMNS.every((_, i) => s.get(`${"ABCDEFG"[i]}3`)?.style === STYLE.header)).toBe(true);
   });
 
   it("names the Workshop, the Branch and the period in a yellow band, and dates in the Buddhist era", async () => {
@@ -294,7 +297,7 @@ describe("it opens in Excel with Thai text, BE dates, frozen header and filters,
     expect(s.get("A1")).toMatchObject({ text: `รายงานการเบิกอะไหล่ · ${run} Workshop`, style: STYLE.title });
     expect(s.get("A2")?.text).toBe(`สาขา: สาขา A  ·  ${periodText(twoDaysAgo, today)}`);
     expect(s.get("A2")?.text).toMatch(/25\d\d ถึง .* 25\d\d$/);
-    expect(summary).toContain('<mergeCell ref="A1:F1"/>');
+    expect(summary).toContain('<mergeCell ref="A1:G1"/>');
     // The band and the totals are yellow; the band is in Thai, in Tahoma, a font with Thai.
     expect(styles).toContain('<fgColor rgb="FFFFFF00"/>');
     expect(styles).toContain('<name val="Tahoma"/>');
@@ -312,7 +315,7 @@ describe("it opens in Excel with Thai text, BE dates, frozen header and filters,
     for (const sheet of [summary, detail]) {
       expect(sheet).toContain('<pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/>');
     }
-    expect(summary).toContain('<autoFilter ref="A3:F7"/>');
+    expect(summary).toContain('<autoFilter ref="A3:G7"/>');
     expect(detail).toContain('<autoFilter ref="A3:L9"/>');
     expect(workbook).toContain(`<definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'รายการเบิก'!$A$3:$L$9</definedName>`);
   });
@@ -366,6 +369,7 @@ describe("what each row says", () => {
       from: "2026-12-08",
       to: "2026-12-08",
       parts: [],
+      stock: [],
     };
     expect(unzipText(partsFile(tricky, new Date()), "xl/worksheets/sheet1.xml")).toContain("A &amp; B &lt;อู่&gt;");
   });

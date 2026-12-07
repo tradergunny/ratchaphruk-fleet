@@ -29,17 +29,17 @@ datasource db {
 
 /// The tenant: the garage business (CONTEXT.md: Workshop).
 model Workshop {
-  id        String   @id @default(cuid())
-  name      String
+  id                  String   @id @default(cuid())
+  name                String
   /// Last issued Visit number, atomically incremented (lib/visit-number.ts).
   /// Starts at 1000 so the first Visit is number 1001.
-  visitSeq  Int      @default(1000) @map("visit_seq")
+  visitSeq            Int      @default(1000) @map("visit_seq")
   /// How many km between oil changes (issue 31). Null until a Manager sets
   /// it: the workshop's own interval is not known yet, and nothing is due
   /// while it is unset (lib/oil-change.ts).
-  oilChangeIntervalKm Int? @map("oil_change_interval_km")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  oilChangeIntervalKm Int?     @map("oil_change_interval_km")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   branches Branch[]
   staff    Staff[]
@@ -65,6 +65,7 @@ model Workshop {
   lineLinks           LineLink[]
   appointments        Appointment[]
   appointmentRequests AppointmentRequest[]
+  stockEntries        StockEntry[]
 
   @@map("workshops")
 }
@@ -92,6 +93,7 @@ model Branch {
   visitPhotos         VisitPhoto[]
   appointments        Appointment[]
   appointmentRequests AppointmentRequest[]
+  stockEntries        StockEntry[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -139,6 +141,7 @@ model Staff {
   addedPhotos   VisitPhoto[]
   lineLinks     LineLink[]
   appointments  Appointment[]
+  stockEntries  StockEntry[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -542,12 +545,16 @@ model Part {
   workshopId  String   @map("workshop_id")
   name        String
   priceSatang Int      @map("price_satang")
+  /// The Manager counts this part's stock on the shelf (issue 61): stock
+  /// coming in is recorded, and what remains at each Branch is shown.
+  counted     Boolean  @default(false)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  workshop Workshop          @relation(fields: [workshopId], references: [id])
-  lines    RequisitionLine[] @relation("asked")
-  given    RequisitionLine[] @relation("given")
+  workshop     Workshop          @relation(fields: [workshopId], references: [id])
+  lines        RequisitionLine[] @relation("asked")
+  given        RequisitionLine[] @relation("given")
+  stockEntries StockEntry[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -906,4 +913,46 @@ model AppointmentRequest {
   @@index([workshopId, branchId, status])
   @@index([workshopId, driverId, status])
   @@map("appointment_requests")
+}
+
+/// What one stock entry is (issue 61).
+enum StockEntryKind {
+  /// The count on the shelf when counting starts. Only a Branch's first entry for a part.
+  OPENING
+  /// Stock that came in.
+  RECEIVED
+  /// More or fewer than the record says, with its reason. May be below zero.
+  CORRECTION
+}
+
+/// Stock of a counted part coming into one Branch's parts room, or a
+/// correction (issue 61). What remains is never typed: it is every entry
+/// minus every part handed out and signed for at that Branch since its first
+/// entry (lib/stock.ts). An entry is never changed or deleted: a mistake is
+/// corrected by a new entry with its reason (see the migration's trigger).
+model StockEntry {
+  id                String         @id @default(cuid())
+  workshopId        String         @map("workshop_id")
+  branchId          String         @map("branch_id")
+  partId            String         @map("part_id")
+  kind              StockEntryKind
+  /// Pieces: above zero, except a correction, which is never zero.
+  quantity          Int
+  /// The day it came in or was counted, as the person gives it.
+  day               DateTime       @db.Date
+  /// Free text; a correction's reason, which it must have.
+  note              String?
+  recordedByStaffId String         @map("recorded_by_staff_id")
+  /// Who recorded it, copied, so it reads the same after a rename.
+  recordedByName    String         @map("recorded_by_name")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  workshop   Workshop @relation(fields: [workshopId], references: [id])
+  branch     Branch   @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  part       Part     @relation(fields: [workshopId, partId], references: [workshopId, id])
+  recordedBy Staff    @relation(fields: [workshopId, recordedByStaffId], references: [workshopId, id])
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId, branchId, partId, createdAt])
+  @@map("stock_entries")
 }

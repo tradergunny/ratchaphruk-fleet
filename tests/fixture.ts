@@ -91,6 +91,8 @@ export async function createFixture(run: string) {
       prismaUnscoped.visitPhoto.deleteMany({ where: { workshopId } }),
       prismaUnscoped.requisitionLine.deleteMany({ where: { workshopId } }),
       prismaUnscoped.partsRequisition.deleteMany({ where: { workshopId } }),
+      // Stock entries are never deleted either (issue 61), but for this.
+      prismaUnscoped.stockEntry.deleteMany({ where: { workshopId } }),
     ]);
     await prismaUnscoped.visitReopening.deleteMany({ where: { workshopId } });
     await prismaUnscoped.appointmentRequest.deleteMany({ where: { workshopId } });

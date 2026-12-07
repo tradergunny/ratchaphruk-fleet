@@ -77,6 +77,7 @@ const TENANT_OWNED = [
   "LineLink",
   "Appointment",
   "AppointmentRequest",
+  "StockEntry",
 ] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */

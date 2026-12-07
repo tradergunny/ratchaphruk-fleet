@@ -169,6 +169,14 @@ export const POLICY = {
   // answer it. The driver's side is written by the webhook with
   // forWorkshop() (lib/appointment-requests.ts), since nobody is signed in.
   AppointmentRequest: { scope: "branch", read: SEES_DRIVERS, write: SEES_DRIVERS },
+  // Issue 61. Stock of a counted part coming into one Branch's parts room.
+  // Its Storekeeper and the Manager record it; the counter reads it, to
+  // show what remains on the Parts List. It carries no price.
+  StockEntry: {
+    scope: "branch",
+    read: ["MANAGER", "CLERK", "STOREKEEPER"],
+    write: ["MANAGER", "STOREKEEPER"],
+  },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

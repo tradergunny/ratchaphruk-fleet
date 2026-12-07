@@ -33,7 +33,7 @@ const fail = (error: PartError) => ({ ok: false, error }) as const;
  */
 export async function findParts(db: StaffDb, typed: string) {
   const q = squash(typed);
-  const select = { id: true, name: true, priceSatang: true } as const;
+  const select = { id: true, name: true, priceSatang: true, counted: true } as const;
   if (!q) return db.part.findMany({ orderBy: { name: "asc" }, take: PART_SEARCH_LIMIT, select });
   // Names that start with it first, BEFORE the limit, so an exact name is
   // never pushed off the list by many names that merely contain it.
@@ -100,4 +100,14 @@ export async function updatePart(
     if (isUniqueViolation(error)) return fail("partTaken");
     throw error;
   }
+}
+
+/**
+ * A Manager chooses whether a part's stock is counted (issue 61): counted
+ * parts take stock coming in and show what remains. Turning it off keeps
+ * every entry; the part only stops showing a remaining figure.
+ */
+export async function setPartCounted(db: StaffDb, partId: string, counted: boolean): Promise<PartResult> {
+  const { count } = await db.part.updateMany({ where: { id: partId }, data: { counted } });
+  return count === 1 ? { ok: true } : fail("notFound");
 }
