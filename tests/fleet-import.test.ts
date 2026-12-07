@@ -213,6 +213,31 @@ describe("a dry run", () => {
   });
 });
 
+describe("a dry run predicts the real run, and a rejected row writes nothing (Codex review)", () => {
+  it("rejects the same rows in both modes", async () => {
+    const file = csv(
+      `${plate()}1234567890123,,สหกรณ์นำเข้า ทดสอบ,,,`,
+      `${plate()},${"จ".repeat(41)},สหกรณ์นำเข้า ทดสอบ,,,`,
+      `${plate()},,${"ส".repeat(81)},,,`,
+      `${plate()},,สหกรณ์นำเข้า ทดสอบ,${"ช".repeat(81)},,`,
+    );
+    const reasons = (report: ImportReport) => report.rows.map((row) => (row.result === "rejected" ? row.reason : row.result));
+    const expected = ["the plate is too long", "the province is too long", "a name is too long", "a name is too long"];
+    expect(reasons(await load(file, true))).toEqual(expected);
+    expect(reasons(await load(file))).toEqual(expected);
+  });
+
+  it("a row whose holder is refused leaves the car's Cooperative and province as they were", async () => {
+    const p = plate();
+    await load(csv(`${p},กรุงเทพมหานคร,สหกรณ์นำเข้า ทดสอบ,ผู้ถือ เดิม,,2026-01-05`));
+    const before = await prismaUnscoped.car.findFirstOrThrow({ where: { workshopId: f.workshopId, plate: p } });
+    const report = await load(csv(`${p},นนทบุรี,สหกรณ์นำเข้า สอง,${"ช".repeat(81)},,`));
+    expect(report.rows[0]).toMatchObject({ result: "rejected", reason: "a name is too long" });
+    expect(await prismaUnscoped.car.findFirstOrThrow({ where: { workshopId: f.workshopId, plate: p } })).toEqual(before);
+    expect(await periods(p)).toEqual([{ name: "ผู้ถือ เดิม", phone: null, startsOn: "2026-01-05", endsOn: null }]);
+  });
+});
+
 describe("Visits are never touched", () => {
   it("a closed Visit keeps the name it charged, and a Clerk's correction stays a Contract Mismatch", async () => {
     const p = plate();

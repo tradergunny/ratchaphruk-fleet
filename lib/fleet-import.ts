@@ -1,5 +1,13 @@
 import { forStaff, type Actor, type StaffDb } from "@/lib/access";
-import { changeContractHolder, createCar, createCooperative, type CarError } from "@/lib/cars";
+import {
+  changeContractHolder,
+  checkCarInput,
+  checkCooperativeName,
+  checkPerson,
+  createCar,
+  createCooperative,
+  type CarError,
+} from "@/lib/cars";
 import { parseDateInput, todayInput } from "@/lib/dates";
 import { isValidPhone, normalizePhone, normalizePlate } from "@/lib/normalize";
 
@@ -26,6 +34,11 @@ import { isValidPhone, normalizePhone, normalizePlate } from "@/lib/normalize";
  * - Every row ends up in the report: created, changed, unchanged or rejected
  *   with the reason. A bad row never stops the rest.
  * - With dryRun, the report says what would happen and nothing is written.
+ *   Every row is checked in full before anything is read or written, the
+ *   same way in both modes, so a dry run rejects exactly what a real run
+ *   would.
+ * - A rejected row writes nothing: the Contract Holder, the only change
+ *   that can still be refused after those checks, is changed first.
  */
 
 /** The columns we read, each with the names a header may use. */
@@ -251,6 +264,14 @@ export async function importCars(
       continue;
     }
     const person = { name: row.holderName, phone: row.holderPhone };
+    const invalid =
+      checkCarInput({ plate, province: row.province }) ??
+      (row.cooperative ? checkCooperativeName(row.cooperative) : null) ??
+      (row.holderName ? checkPerson(person) : null);
+    if (invalid) {
+      reject(carError(invalid));
+      continue;
+    }
 
     const car = await db.car.findFirst({
       where: { plate },
@@ -331,8 +352,8 @@ export async function importCars(
       continue;
     }
     if (!dryRun) {
-      if (Object.keys(data).length > 0) await db.car.update({ where: { id: car.id }, data });
-      if (phoneChanges) await db.driver.update({ where: { id: current!.driver.id }, data: { phone } });
+      // The holder first: if it is refused (someone changed it a moment
+      // ago), the row is rejected with nothing else written.
       if (holderChanges) {
         const held = await changeContractHolder(db, workshopId, car.id, person, startsOn);
         if (!held.ok) {
@@ -340,6 +361,8 @@ export async function importCars(
           continue;
         }
       }
+      if (Object.keys(data).length > 0) await db.car.update({ where: { id: car.id }, data });
+      if (phoneChanges) await db.driver.update({ where: { id: current!.driver.id }, data: { phone } });
     }
     outcomes.push({ line: row.line, plate, result: "changed", what });
   }

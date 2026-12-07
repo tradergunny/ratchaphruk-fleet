@@ -119,6 +119,28 @@ export async function findCars(db: StaffDb, typed: string) {
 // ------------------------------------------------------------------- create
 
 /**
+ * The checks createCar() makes on what was typed, before it reads or writes
+ * anything, so the import's dry run can predict its answer
+ * (lib/fleet-import.ts).
+ */
+export function checkCarInput(input: { plate: string; province?: string }): CarError | null {
+  const plate = normalizePlate(input.plate);
+  if (!plate) return "required";
+  if (plate.length > MAX_PLATE) return "plateTooLong";
+  const province = squash(input.province ?? "");
+  if (province.length > MAX_PROVINCE) return "provinceTooLong";
+  return null;
+}
+
+/** The checks createCooperative() makes on a name, likewise. */
+export function checkCooperativeName(nameInput: string): CarError | null {
+  const name = squash(nameInput);
+  if (!name) return "required";
+  if (name.length > MAX_NAME) return "nameTooLong";
+  return null;
+}
+
+/**
  * A car typed in at the counter because the search did not find it. It
  * starts with no Contract Holder (issue 13).
  */
@@ -127,11 +149,11 @@ export async function createCar(
   workshopId: string,
   input: { plate: string; province?: string; cooperativeId: string },
 ): Promise<CarResult<{ id: string; plate: string }>> {
+  const invalid = checkCarInput(input);
+  if (invalid) return fail(invalid);
+  if (!input.cooperativeId) return fail("required");
   const plate = normalizePlate(input.plate);
-  if (!plate || !input.cooperativeId) return fail("required");
-  if (plate.length > MAX_PLATE) return fail("plateTooLong");
   const province = squash(input.province ?? "") || null;
-  if (province && province.length > MAX_PROVINCE) return fail("provinceTooLong");
 
   const cooperative = await db.cooperative.findUnique({
     where: { id: input.cooperativeId },
@@ -191,7 +213,7 @@ async function resolvePerson(
 }
 
 /** Validates a new person's fields before anything is written. */
-function checkPerson(input: PersonInput): CarError | null {
+export function checkPerson(input: PersonInput): CarError | null {
   if ("driverId" in input) return input.driverId ? null : "required";
   const person = cleanPerson(input);
   return typeof person === "string" ? person : null;
@@ -334,9 +356,9 @@ export async function createCooperative(
   workshopId: string,
   nameInput: string,
 ): Promise<CarResult<{ id: string }>> {
+  const invalid = checkCooperativeName(nameInput);
+  if (invalid) return fail(invalid);
   const name = squash(nameInput);
-  if (!name) return fail("required");
-  if (name.length > MAX_NAME) return fail("nameTooLong");
   try {
     const row = await db.cooperative.create({ data: { workshopId, name }, select: { id: true } });
     return { ok: true, id: row.id };
