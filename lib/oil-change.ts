@@ -74,7 +74,17 @@ export function estimateOilChange(readings: Reading[], lastOilChange: OilChange 
     lastOilChange.km == null
       ? lastOilChange.at.getTime() + (intervalKm / kmPerDay) * DAY
       : latest.at.getTime() + ((lastOilChange.km + intervalKm - latest.km) / kmPerDay) * DAY;
-  return { kind: "estimated", dueOn: parseDateInput(todayInput(new Date(dueAt)))!, kmPerDay, lastOilChange };
+  return { kind: "estimated", dueOn: calendarDay(dueAt), kmPerDay, lastOilChange };
+}
+
+/**
+ * The Bangkok calendar day of a moment, kept within years 1000–9999: a car
+ * that barely moves can project centuries ahead, and a date input holds four
+ * digits. Such a date is simply far from due.
+ */
+function calendarDay(at: number): Date {
+  const clamped = Math.min(Math.max(at, Date.UTC(1000, 0, 1)), Date.UTC(9999, 11, 30));
+  return parseDateInput(todayInput(new Date(clamped)))!;
 }
 
 /** Whether an estimated date is due: on or before `DUE_WITHIN_DAYS` days from today. */

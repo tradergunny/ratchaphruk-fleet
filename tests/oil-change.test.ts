@@ -160,6 +160,23 @@ describe("the estimate (rule: an estimated date from the interval and km per day
     expect(estimate.kind === "estimated" && todayInput(estimate.dueOn)).toBe(todayInput(at(40)));
   });
 
+  it("a car that barely moves gets a far date, never none, and is not due", () => {
+    // 1 km in 30 days with 100,000 km between changes: thousands of years ahead.
+    const estimate = estimateOilChange(
+      [
+        { at: at(0), km: 10_000 },
+        { at: at(30), km: 10_001 },
+      ],
+      { at: at(0), km: 10_000 },
+      100_000,
+    );
+    expect(estimate.kind).toBe("estimated");
+    if (estimate.kind !== "estimated") return;
+    expect(estimate.dueOn).toBeInstanceOf(Date);
+    expect(todayInput(estimate.dueOn)).toBe("9999-12-30");
+    expect(isDue(estimate.dueOn, NOW)).toBe(false);
+  });
+
   it("a car with fewer than two readings is not enough readings, not guessed", () => {
     expect(estimateOilChange([], null, 8_000)).toEqual({ kind: "notEnoughReadings" });
     expect(estimateOilChange([{ at: at(0), km: 10_000 }], { at: at(0), km: 10_000 }, 8_000)).toEqual({
