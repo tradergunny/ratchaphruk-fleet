@@ -17,7 +17,8 @@ import { MakeAppointmentForm } from "./make-form";
 // the problem the driver reports. Sales and the counter.
 export default async function NewAppointmentPage({ searchParams }: PageProps<"/appointments/new">) {
   const { session, db } = await tenantContext("appointment.make");
-  const carId = (await searchParams).car;
+  const params = await searchParams;
+  const carId = params.car;
   if (typeof carId !== "string") notFound();
   const car = await getCar(db, carId);
   if (!car) notFound();
@@ -70,6 +71,7 @@ export default async function NewAppointmentPage({ searchParams }: PageProps<"/a
             today={todayInput()}
             repairTypes={repairTypes}
             branches={branches}
+            initialRepairTypeId={typeof params.type === "string" ? params.type : undefined}
           />
         )}
       </section>

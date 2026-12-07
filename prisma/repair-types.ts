@@ -37,6 +37,12 @@ export const DRAFT_REPAIR_TYPES: { group: string; types: [name: string, payer?: 
 ];
 
 /**
+ * The drafted Repair Type that is an oil change (issue 31): the due list
+ * counts the next one from it. The Manager can mark others in the settings.
+ */
+export const DRAFT_OIL_CHANGE = "ถ่ายน้ำมันเครื่องพร้อมกรอง";
+
+/**
  * MADE-UP suggested prices in baht (issue 23), for the demo only, so a
  * suggestion fills in when a Clerk prices the work. Not the workshop's: their
  * own price list replaces these. A Repair Type left out has no suggestion.

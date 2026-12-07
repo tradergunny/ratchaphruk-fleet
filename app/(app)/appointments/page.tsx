@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, CircleCheck, MessageCircle } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, CircleCheck, Droplet, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/blocks/empty-state";
@@ -31,10 +31,11 @@ const REQUEST_DONE = [
 ] as const;
 export default async function AppointmentsPage({ searchParams }: PageProps<"/appointments">) {
   const session = await requirePermission("appointments.view");
-  const [t, tLine, tCars, rawLocale] = await Promise.all([
+  const [t, tLine, tCars, tOil, rawLocale] = await Promise.all([
     getTranslations("appointments"),
     getTranslations("lineLink"),
     getTranslations("cars"),
+    getTranslations("oilChange"),
     getLocale(),
   ]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
@@ -158,6 +159,22 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
             </ul>
           )}
         </section>
+      )}
+
+      {can(session.role, "oilchange.view") && (
+        <Link
+          href="/appointments/oil-changes"
+          className="flex items-center gap-3 rounded-card bg-card px-5 py-4 shadow-card hover:bg-muted"
+        >
+          <span aria-hidden className="grid size-10 flex-none place-items-center rounded-full bg-muted text-muted-foreground">
+            <Droplet className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold">{tOil("link")}</span>
+            <span className="block text-sm text-muted-foreground">{tOil("linkHint")}</span>
+          </span>
+          <ChevronRight className="size-5 flex-none text-faint" aria-hidden />
+        </Link>
       )}
 
       {open.length === 0 ? (

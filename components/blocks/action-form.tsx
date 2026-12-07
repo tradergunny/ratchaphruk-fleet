@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import type { CarError } from "@/lib/cars";
 import type { AppointmentError } from "@/lib/appointments";
 import type { LineLinkError } from "@/lib/line-link";
+import type { IntervalResult } from "@/lib/oil-change";
 import type { PartError } from "@/lib/parts";
 import type { RequisitionError } from "@/lib/requisitions";
 import type { WorkError } from "@/lib/work";
 import type { AdminError } from "@/lib/staff-admin";
 import { cn } from "@/lib/utils";
 
-export type FormState = { error?: AdminError | CarError | WorkError | PartError | RequisitionError | LineLinkError | AppointmentError; ok?: true };
+export type FormState = { error?: AdminError | CarError | WorkError | PartError | RequisitionError | LineLinkError | AppointmentError | Extract<IntervalResult, { ok: false }>["error"]; ok?: true };
 export type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 /**

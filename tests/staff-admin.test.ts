@@ -42,16 +42,16 @@ describe("the permission table", () => {
     expect(ROLES.filter((role) => can(role, "price.view"))).toEqual(["MANAGER", "CLERK"]);
   });
 
-  it("Sales may make Appointments and link a person's LINE to a car (decision 33), nothing else", () => {
+  it("Sales may make Appointments, see the oil changes due and link a person's LINE to a car (decision 33), nothing else", () => {
     const allowed = (Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]).filter((permission) =>
       can("SALES", permission),
     );
-    expect(allowed.sort()).toEqual(["appointment.make", "appointments.view", "line.link"]);
+    expect(allowed.sort()).toEqual(["appointment.make", "appointments.view", "line.link", "oilchange.view"]);
     expect(homePath("SALES")).toBe("/appointments");
   });
 
   it("only a Manager manages Branches and staff", () => {
-    for (const permission of ["branch.manage", "staff.manage"] as const) {
+    for (const permission of ["branch.manage", "staff.manage", "workshop.settings"] as const) {
       expect(ROLES.filter((role) => can(role, permission))).toEqual(["MANAGER"]);
     }
   });

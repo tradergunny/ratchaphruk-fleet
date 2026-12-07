@@ -116,6 +116,13 @@ export const PERMISSIONS = {
    * driver's answer given on the phone (issue 29, decision 33).
    */
   "appointment.make": ["MANAGER", "CLERK", "SALES"],
+  /**
+   * The cars whose oil change is due by mileage, to book them in, and the
+   * cars it cannot be estimated for (issue 31).
+   */
+  "oilchange.view": ["MANAGER", "CLERK", "SALES"],
+  /** The Workshop's own settings: the oil-change interval and which Repair Types are an oil change (issue 31). */
+  "workshop.settings": ["MANAGER"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
