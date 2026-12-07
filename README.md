@@ -120,6 +120,7 @@ lib/photos.ts           # photos on a Visit: add, remove, read
 lib/photo-resize.ts     # making a photo smaller in the browser before upload
 lib/line-link.ts        # a person's LINE linked to a car with a one-time link
 lib/abandoned-cars.ts   # a car its driver seems to have left, flagged to the office
+lib/fleet-import.ts     # the workshop's cars from a CSV file (scripts/fleet-import.ts)
 lib/line-webhook.ts     # what the Workshop's LINE account receives, and the replies
 lib/appointments.ts     # Appointments: booking, the driver's answer, arrived and missed
 lib/appointment-requests.ts # a driver's own request on LINE, and staff's answer
@@ -171,6 +172,22 @@ npx vercel env pull .env.demo.local --environment production
 ```bash
 (set -a; . ./.env.demo.local; set +a; SEED_PASSWORD='10 characters or more' SEED_PIN='4 digits' npm run db:seed)
 ```
+
+## Importing the workshop's cars
+
+We copy the workshop's list of cars, Cooperatives and Contract Holders from a CSV file exported from their own program ([issue 22](https://github.com/tradergunny/ratchaphruk-fleet/issues/22)). We run it; there is no upload screen. Their program stays the official record, and we never write to it.
+
+The header names the columns, in Thai or English: ทะเบียน (`plate`, required), จังหวัด (`province`), สหกรณ์ (`cooperative`, required for a new car), ผู้ถือสัญญา (`holder_name`), เบอร์โทร (`holder_phone`), วันเริ่มสัญญา (`holder_since`, `2026-01-05` or `5/1/2569`). Other columns are ignored and listed. A made-up example: [docs/import/cars-sample.csv](docs/import/cars-sample.csv). Excel saves this as "CSV UTF-8".
+
+See what it would do, writing nothing:
+
+```bash
+npm run fleet:import -- docs/import/cars-sample.csv --dry-run --made-up
+```
+
+Then run it without `--dry-run`. Running the same file again changes nothing. A different Contract Holder ends the old contract period, which is kept, and starts a new one; a blank holder never ends a contract. Visits are never touched. A plate on two rows is rejected, and every row is reported as created, changed, unchanged or rejected with its reason.
+
+`--made-up` says the file is invented. Real data needs `--permission-signed` instead, and only once the workshop has signed the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)). With one Workshop in the database it is chosen for you; otherwise name it with `--workshop <id>`. The columns are provisional until we see the workshop's real export.
 
 ## Connecting LINE
 
