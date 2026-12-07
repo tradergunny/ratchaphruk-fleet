@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, CalendarDays, ChartColumn, ClipboardList, FileSpreadsheet, House, Package, Settings, TabletSmartphone } from "lucide-react";
+import { Boxes, CalendarDays, ChartColumn, ClipboardList, Coins, FileSpreadsheet, House, Package, Settings, TabletSmartphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const ITEMS: { href: string; key: string; icon: typeof House; any: Permission[] }[] = [
   { href: "/", key: "home", icon: House, any: ["counter.view", "workfloor.view"] },
   { href: "/overview", key: "overview", icon: ChartColumn, any: ["overview.view"] },
+  { href: "/reports", key: "reports", icon: Coins, any: ["reports.view"] },
   { href: "/office", key: "office", icon: FileSpreadsheet, any: ["office.lists", "office.export"] },
   { href: "/requisitions", key: "requisitions", icon: ClipboardList, any: ["requisition.list"] },
   { href: "/appointments", key: "appointments", icon: CalendarDays, any: ["appointments.view"] },
