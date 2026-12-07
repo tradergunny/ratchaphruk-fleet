@@ -147,7 +147,7 @@ Greys carry the structure, one blue carries intent, and yellow belongs to the pl
 
 ### Primary
 - **Counter Blue** (`#0a6fe6`, with `#1a86f4` above and `#0559c6` below): the filled primary button and the active nav pill, as a top-to-bottom gradient from the lighter to the darker. Also the focus ring, the selected car's outline, "today" in a chart, and filled progress segments.
-- **Blue Wash** (`#e9f2fe`): the halo around a selected car row and the small "Cooperative pays" tag, with `#0559c6` text.
+- **Blue Wash** (`#e9f2fe`): the halo around a selected car row, the small "Cooperative pays" tag with `#0559c6` text, and the round icon behind a section heading or a Contract Holder.
 
 ### Neutral
 - **Workshop Grey** (`#e9e9ea`, deepening to `#c9c9cb` at the bottom edge): the ground behind everything, as a fixed gradient that stays flat for the top 62%.
@@ -260,6 +260,21 @@ Soft Grey, 18px radius, 11px by 14px: the plate chip, then the symptom or the wo
 ### Cards
 White, 22px radius, 20px padding, the card shadow, no border. A heading in Title or Emphasis, then the content. A card that exists for one number shows it as a Figure with a muted unit beside it.
 
+### Section heading
+Every card that holds a list or a form opens with one (`components/blocks/section-title.tsx`): a 36px Blue Wash circle with an 18px blue line icon, the title in 18px 600, a muted count in brackets where the card is a list, and at most one help line under it. The icon names the subject (a calendar for Appointments, a parcel for parts), never decorates. A link or button may sit at the right end.
+
+### Help line
+One short line in 14px Muted Ink under a section heading (founder's choice "trim all", 2026-12-08). It says what the reader could get wrong: what is left out, what cannot be undone, what the system will not do by itself. It does not explain the heading again. If it needs a second sentence, the screen is doing too much.
+
+### Icon fact
+A small fact in a row is an icon and a word, not a sentence (`components/blocks/fact.tsx`): a 16px line icon, 1.75 stroke, then the word in 14px Muted Ink, facts 16px apart. A place takes a pin, a person a figure, staff who recorded something a pen, a time a clock, a phone or LINE answer its own mark. The full phrase ("นัดโดย …") stays as the hover text and for screen readers. Where two names in one row could be mixed up (who is charged, who opened the Visit), the words stay beside the icons.
+
+### Person mark
+A 40px circle with a person icon beside a name (`components/blocks/avatar.tsx`): Blue Wash and blue for the Contract Holder or an active staff member, Soft Grey and Muted Ink for a regular Driver or someone inactive, a fainter circle with an "add person" icon where there is nobody yet.
+
+### Action pill
+A secondary action on a row or a card is a small pill, not a full-width bar: Soft Grey, full radius, 6px by 12px, a 16px icon and one or two words in blue, weight 500. It sits at the right end of the row, or under a thin rule at the foot of a card. If it opens a form, the form unfolds in place across the full width on Soft Grey with a 12px to 16px radius. An answer the reader is waited on for ("ตอบ") may use Blue Wash instead of Soft Grey.
+
 ### Buttons
 - **Primary:** 46px high, 14px radius, 0 by 22px, weight 500, white on the blue gradient. Hover brightens by 7%. One per view.
 - **Secondary:** the same shape in Soft Grey with Ink text; hover `#ececee`.
@@ -293,11 +308,14 @@ Printed on A4 with a 14mm margin, black on white, with the app's chrome hidden. 
 - **Do** take colours, the card radius and the card shadow from the tokens in `app/globals.css` (`bg-card`, `rounded-card`, `shadow-card`, `fill-primary`, `bg-shell`).
 - **Do** keep UI text in `messages/th.json` and `messages/en.json`, money through `formatBaht`, and dates through `lib/dates.ts`.
 - **Do** say in the pull request where a screen departs from the mockup, and why.
+- **Do** open a card with a section heading, and put small facts as icon and word.
 
 ### Don't:
 - **Don't** add a dark theme, an amber accent, or anything from the retired ClaimTrack skin.
 - **Don't** use blue for decoration, or yellow for anything but a plate.
 - **Don't** outline a card, or put a shadowed card inside a card.
+- **Don't** use emoji as icons: line icons only, so every device draws the same mark.
+- **Don't** write a help line longer than one short line, or a dot-joined sentence where icon facts would do.
 - **Don't** add a second accent colour, a gradient background, or a decorative glow.
 - **Don't** use uppercase labels, wide letter spacing, or a weight above 600.
 - **Don't** invent a new layout for a screen the mockup already shows.
