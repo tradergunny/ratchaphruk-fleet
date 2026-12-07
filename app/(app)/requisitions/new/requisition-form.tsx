@@ -1,21 +1,14 @@
 "use client";
 
-import { Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import type { FormState } from "@/components/blocks/action-form";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { createRequisitionAction } from "../actions";
-
-/** A part on the Parts List, by name only: no price reaches this screen. */
-export type PartOption = { id: string; name: string };
+import { PartPicker, QuantityStepper, type PartOption } from "../controls";
 
 type Line = { key: number; partId: string | null; name: string | null; query: string; quantity: number };
-
-const SUGGESTIONS = 6;
-const TOUCH_INPUT =
-  "h-14 w-full rounded-[14px] border border-input bg-card px-4 text-lg outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 
 let nextKey = 1;
 const blank = (): Line => ({ key: nextKey++, partId: null, name: null, query: "", quantity: 1 });
@@ -52,38 +45,7 @@ export function RequisitionForm({ workItemId, parts }: { workItemId: string | nu
                   <p className="text-lg font-semibold">{line.name}</p>
                   {line.partId == null && <p className="text-sm text-muted-foreground">{t("req.typed")}</p>}
                 </div>
-                <div className="flex items-center gap-1" role="group" aria-label={t("req.quantity")}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="size-12"
-                    aria-label={t("req.less")}
-                    disabled={line.quantity <= 1}
-                    onClick={() => update(line.key, { quantity: line.quantity - 1 })}
-                  >
-                    <Minus className="size-5" aria-hidden />
-                  </Button>
-                  <input
-                    inputMode="numeric"
-                    aria-label={t("req.quantity")}
-                    value={line.quantity}
-                    onChange={(event) => {
-                      const n = Number(event.target.value.replace(/\D/g, ""));
-                      update(line.key, { quantity: Math.min(999, Math.max(1, n || 1)) });
-                    }}
-                    className="h-12 w-16 rounded-[12px] border border-input bg-card text-center text-lg tabular-nums"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="size-12"
-                    aria-label={t("req.more")}
-                    disabled={line.quantity >= 999}
-                    onClick={() => update(line.key, { quantity: line.quantity + 1 })}
-                  >
-                    <Plus className="size-5" aria-hidden />
-                  </Button>
-                </div>
+                <QuantityStepper value={line.quantity} min={1} onChange={(quantity) => update(line.key, { quantity })} />
                 <Button
                   type="button"
                   variant="outline"
@@ -140,73 +102,5 @@ export function RequisitionForm({ workItemId, parts }: { workItemId: string | nu
         {pending ? t("req.sending") : t("req.send")}
       </Button>
     </form>
-  );
-}
-
-function PartPicker({
-  parts,
-  query,
-  onQuery,
-  onPick,
-}: {
-  parts: PartOption[];
-  query: string;
-  onQuery: (query: string) => void;
-  onPick: (partId: string | null, name: string) => void;
-}) {
-  const t = useTranslations("req");
-  const q = query.trim();
-  const lower = q.toLowerCase();
-  const matches = q ? parts.filter((part) => part.name.toLowerCase().includes(lower)).slice(0, SUGGESTIONS) : [];
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <input
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-          onKeyDown={(event) => {
-            // Enter picks the first match, or keeps the typed name.
-            if (event.key !== "Enter" || !q) return;
-            event.preventDefault();
-            if (matches[0]) onPick(matches[0].id, matches[0].name);
-            else onPick(null, q);
-          }}
-          placeholder={t("partSearch")}
-          aria-label={t("partSearch")}
-          autoComplete="off"
-          className={cn(TOUCH_INPUT, "pl-12")}
-        />
-      </div>
-      {q && (
-        <ul className="flex flex-col gap-1.5">
-          {matches.map((part) => (
-            <li key={part.id}>
-              <button
-                type="button"
-                onClick={() => onPick(part.id, part.name)}
-                className="flex min-h-14 w-full items-center rounded-[14px] bg-card px-4 py-2 text-left text-lg ring-1 ring-border hover:bg-ground"
-              >
-                {part.name}
-              </button>
-            </li>
-          ))}
-          <li>
-            <button
-              type="button"
-              onClick={() => onPick(null, q)}
-              className="flex min-h-14 w-full items-center gap-3 rounded-[14px] bg-card px-4 py-2 text-left ring-1 ring-border hover:bg-ground"
-            >
-              <Pencil className="size-5 flex-none text-muted-foreground" aria-hidden />
-              <span className="flex-1 text-lg">{t("typeFree", { text: q })}</span>
-              {matches.length === 0 && <span className="text-sm text-muted-foreground">{t("typed")}</span>}
-            </button>
-          </li>
-        </ul>
-      )}
-    </div>
   );
 }

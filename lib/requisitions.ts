@@ -147,18 +147,28 @@ type RequisitionHead = {
   id: string;
   visitId: string | null;
   workItemId: string | null;
+  requestedByStaffId: string;
   requestedByName: string;
   status: RequisitionStatus;
   createdAt: Date;
+  handedOverByName: string | null;
+  handedOverAt: Date | null;
+  receivedByName: string | null;
+  signedAt: Date | null;
 };
 
 const HEAD = {
   id: true,
   visitId: true,
   workItemId: true,
+  requestedByStaffId: true,
   requestedByName: true,
   status: true,
   createdAt: true,
+  handedOverByName: true,
+  handedOverAt: true,
+  receivedByName: true,
+  signedAt: true,
 } as const;
 
 /** Each requisition with its rows, its car and Visit number, and its piece of work. */
@@ -171,7 +181,16 @@ async function describe(db: StaffDb, heads: RequisitionHead[]) {
     ? await db.requisitionLine.findMany({
         where: { requisitionId: { in: ids } },
         orderBy: { position: "asc" },
-        select: { id: true, requisitionId: true, partId: true, name: true, quantity: true },
+        select: {
+          id: true,
+          requisitionId: true,
+          partId: true,
+          name: true,
+          quantity: true,
+          givenPartId: true,
+          givenName: true,
+          givenQuantity: true,
+        },
       })
     : [];
   const visits = visitIds.length
@@ -210,14 +229,27 @@ export async function myRequisitions(db: StaffDb, staffId: string) {
   return describe(db, heads);
 }
 
-/** The parts room's queue: this Branch's requisitions not yet handed over, oldest first. */
+/**
+ * The parts room's queue: this Branch's requisitions not yet signed for,
+ * oldest first. Those still to hand over, then those waiting for the
+ * Mechanic's signature.
+ */
 export async function waitingRequisitions(db: StaffDb) {
   const heads = await db.partsRequisition.findMany({
-    where: { status: "WAITING" },
+    where: { status: { in: ["WAITING", "HANDED_OVER"] } },
     orderBy: { createdAt: "asc" },
     select: HEAD,
   });
   return describe(db, heads);
+}
+
+/** One requisition, as its own page shows it; null when out of reach. */
+export async function getRequisition(db: StaffDb, id: string) {
+  const head = await db.partsRequisition.findUnique({ where: { id }, select: { ...HEAD, signature: true } });
+  if (!head) return null;
+  const { signature, ...rest } = head;
+  const [described] = await describe(db, [rest]);
+  return { ...described!, signature };
 }
 
 /** The work on a Visit and which pieces already have a requisition, for picking what parts are for. */

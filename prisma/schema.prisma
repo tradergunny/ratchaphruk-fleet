@@ -115,7 +115,9 @@ model Staff {
   pairedTablets Tablet[]
   openedVisits  Visit[]
   workItems     WorkItem[]
-  requisitions  PartsRequisition[]
+  requisitions  PartsRequisition[] @relation("requestedBy")
+  handedOver    PartsRequisition[] @relation("handedOverBy")
+  received      PartsRequisition[] @relation("receivedBy")
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -485,7 +487,8 @@ model Part {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   workshop Workshop          @relation(fields: [workshopId], references: [id])
-  lines    RequisitionLine[]
+  lines    RequisitionLine[] @relation("asked")
+  given    RequisitionLine[] @relation("given")
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -507,25 +510,37 @@ enum RequisitionStatus {
 /// For one piece of work on a car's open Visit, or "for the workshop" with
 /// neither. Never carries a price.
 model PartsRequisition {
-  id                 String            @id @default(cuid())
-  workshopId         String            @map("workshop_id")
-  branchId           String            @map("branch_id")
+  id                  String            @id @default(cuid())
+  workshopId          String            @map("workshop_id")
+  branchId            String            @map("branch_id")
   /// Both set (for a car) or both null (for the workshop).
-  visitId            String?           @map("visit_id")
-  workItemId         String?           @map("work_item_id")
-  requestedByStaffId String            @map("requested_by_staff_id")
+  visitId             String?           @map("visit_id")
+  workItemId          String?           @map("work_item_id")
+  requestedByStaffId  String            @map("requested_by_staff_id")
   /// Who asked, copied, so it reads the same after a rename.
-  requestedByName    String            @map("requested_by_name")
-  status             RequisitionStatus @default(WAITING)
-  createdAt          DateTime          @default(now()) @map("created_at")
-  updatedAt          DateTime          @updatedAt @map("updated_at")
+  requestedByName     String            @map("requested_by_name")
+  status              RequisitionStatus @default(WAITING)
+  /// The Storekeeper who handed the parts over (issue 18), name copied.
+  handedOverByStaffId String?           @map("handed_over_by_staff_id")
+  handedOverByName    String?           @map("handed_over_by_name")
+  handedOverAt        DateTime?         @map("handed_over_at")
+  /// The Mechanic who signed for what was received (decision 27), name copied.
+  receivedByStaffId   String?           @map("received_by_staff_id")
+  receivedByName      String?           @map("received_by_name")
+  signedAt            DateTime?         @map("signed_at")
+  /// The drawn signature: SVG path data in a SIGNATURE_WIDTH × SIGNATURE_HEIGHT box (lib/signature.ts).
+  signature           String?
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
 
-  workshop    Workshop          @relation(fields: [workshopId], references: [id])
-  branch      Branch            @relation(fields: [workshopId, branchId], references: [workshopId, id])
-  visit       Visit?            @relation(fields: [workshopId, visitId], references: [workshopId, id])
-  workItem    WorkItem?         @relation(fields: [workshopId, workItemId], references: [workshopId, id])
-  requestedBy Staff             @relation(fields: [workshopId, requestedByStaffId], references: [workshopId, id])
-  lines       RequisitionLine[]
+  workshop     Workshop          @relation(fields: [workshopId], references: [id])
+  branch       Branch            @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit        Visit?            @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  workItem     WorkItem?         @relation(fields: [workshopId, workItemId], references: [workshopId, id])
+  requestedBy  Staff             @relation("requestedBy", fields: [workshopId, requestedByStaffId], references: [workshopId, id])
+  handedOverBy Staff?            @relation("handedOverBy", fields: [workshopId, handedOverByStaffId], references: [workshopId, id])
+  receivedBy   Staff?            @relation("receivedBy", fields: [workshopId, receivedByStaffId], references: [workshopId, id])
+  lines        RequisitionLine[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, branchId, status, createdAt])
@@ -547,6 +562,13 @@ model RequisitionLine {
   /// The part's name when picked, or the typed name.
   name          String
   quantity      Int
+  /// What the parts room actually handed over (issue 18, decision 26), set
+  /// at handover; the request above stays as first made. A different part
+  /// is a swap, or a typed name matched to the Parts List; 0 is
+  /// "unavailable". Only these count as used once signed.
+  givenPartId   String?  @map("given_part_id")
+  givenName     String?  @map("given_name")
+  givenQuantity Int?     @map("given_quantity")
   /// Order on the requisition.
   position      Int
   createdAt     DateTime @default(now()) @map("created_at")
@@ -555,7 +577,8 @@ model RequisitionLine {
   workshop    Workshop         @relation(fields: [workshopId], references: [id])
   branch      Branch           @relation(fields: [workshopId, branchId], references: [workshopId, id])
   requisition PartsRequisition @relation(fields: [workshopId, requisitionId], references: [workshopId, id])
-  part        Part?            @relation(fields: [workshopId, partId], references: [workshopId, id])
+  part        Part?            @relation("asked", fields: [workshopId, partId], references: [workshopId, id])
+  givenPart   Part?            @relation("given", fields: [workshopId, givenPartId], references: [workshopId, id])
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, requisitionId, position])

@@ -75,8 +75,13 @@ export async function createFixture(run: string) {
   const actor = (who: Person): Actor => ({ workshopId, branchId: who.branchId, role: who.role });
 
   async function cleanup() {
-    await prismaUnscoped.requisitionLine.deleteMany({ where: { workshopId } });
-    await prismaUnscoped.partsRequisition.deleteMany({ where: { workshopId } });
+    // Signed requisitions refuse deletion; removing a whole test Workshop is
+    // the one purpose allowed past that (see the migration's trigger).
+    await prismaUnscoped.$transaction([
+      prismaUnscoped.$executeRaw`SELECT set_config('fleet.purging_workshop', ${workshopId}, true)`,
+      prismaUnscoped.requisitionLine.deleteMany({ where: { workshopId } }),
+      prismaUnscoped.partsRequisition.deleteMany({ where: { workshopId } }),
+    ]);
     await prismaUnscoped.part.deleteMany({ where: { workshopId } });
     await prismaUnscoped.workItem.deleteMany({ where: { workshopId } });
     await prismaUnscoped.repairType.deleteMany({ where: { workshopId } });
