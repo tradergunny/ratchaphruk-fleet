@@ -1,4 +1,4 @@
-import { ArrowRight, History, MessageCircle } from "lucide-react";
+import { ArrowRight, History, MessageCircle, Phone, UserRound, UserRoundPen, UserRoundPlus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -9,6 +9,7 @@ import type { CarSummary } from "@/lib/cars";
 import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
 import { formatPhone } from "@/lib/normalize";
 import { INPUT_CLASS } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
 import {
   addRegularDriverAction,
@@ -30,9 +31,11 @@ async function PersonLine({ person, lineLinked }: { person: Person; lineLinked: 
       {(person.phone || person.lineContact) && (
         <span className="block text-sm text-muted-foreground">
           {person.phone && (
-            <>
-              {t("phone")} <a href={`tel:${person.phone}`} className="tabular-nums hover:underline">{formatPhone(person.phone)}</a>
-            </>
+            <span className="inline-flex items-center gap-1">
+              <Phone className="size-3.5" aria-hidden />
+              <span className="sr-only">{t("phone")}</span>
+              <a href={`tel:${person.phone}`} className="tabular-nums hover:underline">{formatPhone(person.phone)}</a>
+            </span>
           )}
           {person.phone && person.lineContact && " · "}
           {person.lineContact && `${t("line")} ${person.lineContact}`}
@@ -78,10 +81,30 @@ async function PersonFields({ drivers }: { drivers: Person[] }) {
   );
 }
 
-function Disclosure({ summary, hint, children }: { summary: string; hint: string; children: ReactNode }) {
+/** The round mark beside a person: blue for the Contract Holder, grey for the rest. */
+function Avatar({ tone }: { tone: "holder" | "driver" | "empty" }) {
+  const Icon = tone === "empty" ? UserRoundPlus : UserRound;
   return (
-    <details className="group rounded-[16px] bg-muted/60 open:bg-muted">
-      <summary className="cursor-pointer list-none rounded-[16px] px-4 py-2.5 font-medium text-primary marker:hidden hover:bg-muted">
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-10 flex-none place-items-center rounded-full",
+        tone === "holder" && "bg-primary-soft text-primary",
+        tone === "driver" && "bg-muted text-muted-foreground",
+        tone === "empty" && "bg-muted/60 text-faint",
+      )}
+    >
+      <Icon className="size-5" strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/** A small pill that opens its form in place, full width. */
+function Disclosure({ summary, hint, icon: Icon, children }: { summary: string; hint: string; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <details className="group rounded-full open:basis-full open:rounded-[16px] open:bg-muted">
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-muted px-3.5 py-2 text-sm font-medium text-primary marker:hidden hover:bg-ground group-open:bg-transparent [&::-webkit-details-marker]:hidden">
+        <Icon className="size-4" strokeWidth={1.75} aria-hidden />
         {summary}
       </summary>
       <div className="flex flex-col gap-3 px-4 pb-4">
@@ -179,31 +202,36 @@ export async function CarCard({
         )
       )}
 
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <div>
-          <dt className="mb-1 text-sm font-semibold text-muted-foreground">{t("contractHolder")}</dt>
-          <dd>
+          <dt className="mb-2 text-sm font-semibold text-muted-foreground">{t("contractHolder")}</dt>
+          <dd className="flex items-start gap-3">
+            <Avatar tone={holder ? "holder" : "empty"} />
             {holder ? (
-              <>
+              <span className="min-w-0 flex-1">
                 <PersonLine person={holder.driver} lineLinked={linked(holder.driver.id)} />
                 <span className="block text-sm text-muted-foreground">
                   {t("since", { date: formatDate(holder.startsOn, locale) })}
                 </span>
-              </>
+              </span>
             ) : (
-              <span className="text-muted-foreground">{t("noContractHolder")}</span>
+              <span className="self-center text-muted-foreground">{t("noContractHolder")}</span>
             )}
           </dd>
         </div>
         <div>
-          <dt className="mb-1 text-sm font-semibold text-muted-foreground">{t("regularDrivers")}</dt>
+          <dt className="mb-2 text-sm font-semibold text-muted-foreground">{t("regularDrivers")}</dt>
           <dd>
             {car.regularDrivers.length === 0 ? (
-              <span className="text-muted-foreground">{t("noRegularDrivers")}</span>
+              <span className="flex items-center gap-3 text-muted-foreground">
+                <Avatar tone="empty" />
+                {t("noRegularDrivers")}
+              </span>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-3">
                 {car.regularDrivers.map((regular) => (
                   <li key={regular.id} className="flex items-start gap-3">
+                    <Avatar tone="driver" />
                     <span className="min-w-0 flex-1">
                       <PersonLine person={regular.driver} lineLinked={linked(regular.driver.id)} />
                     </span>
@@ -226,8 +254,9 @@ export async function CarCard({
       </dl>
 
       {canManage && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2 border-t pt-4">
           <Disclosure
+            icon={UserRoundPen}
             summary={holder ? t("changeContractHolder") : t("setContractHolder")}
             hint={t("changeContractHolderHint")}
           >
@@ -239,7 +268,7 @@ export async function CarCard({
               </Field>
             </ActionForm>
           </Disclosure>
-          <Disclosure summary={t("addRegularDriver")} hint={t("addRegularDriverHint")}>
+          <Disclosure icon={UserRoundPlus} summary={t("addRegularDriver")} hint={t("addRegularDriverHint")}>
             <ActionForm action={addRegularDriverAction} submitLabel={t("addRegularDriver")}>
               <input type="hidden" name="carId" value={car.id} />
               <PersonFields drivers={drivers} />
