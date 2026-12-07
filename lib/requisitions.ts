@@ -145,6 +145,7 @@ export async function carForRequisition(db: StaffDb, workshopId: string, typed: 
 
 export type RequisitionHead = {
   id: string;
+  branchId: string;
   visitId: string | null;
   workItemId: string | null;
   requestedByStaffId: string;
@@ -160,6 +161,7 @@ export type RequisitionHead = {
 
 export const HEAD = {
   id: true,
+  branchId: true,
   visitId: true,
   workItemId: true,
   requestedByStaffId: true,
@@ -243,6 +245,39 @@ export async function waitingRequisitions(db: StaffDb) {
     select: HEAD,
   });
   return describe(db, heads);
+}
+
+/** Every requisition on one Visit, oldest first: what the counter checks before closing it. */
+export async function visitRequisitions(db: StaffDb, visitId: string) {
+  const heads = await db.partsRequisition.findMany({
+    where: { visitId },
+    orderBy: { createdAt: "asc" },
+    select: HEAD,
+  });
+  return describe(db, heads);
+}
+
+/** How many signed requisitions the counter's list shows. */
+export const RECENT_SIGNED = 30;
+
+/**
+ * The counter's list (issue 23): every requisition not yet signed for,
+ * oldest first, then the latest signed ones, newest first. A Clerk sees
+ * their Branch; a Manager every Branch (lib/access.ts).
+ */
+export async function counterRequisitions(db: StaffDb) {
+  // One after another: the local dev database mixes up simultaneous queries.
+  const open = await waitingRequisitions(db);
+  const signed = await describe(
+    db,
+    await db.partsRequisition.findMany({
+      where: { status: "SIGNED" },
+      orderBy: { signedAt: "desc" },
+      take: RECENT_SIGNED,
+      select: HEAD,
+    }),
+  );
+  return { open, signed };
 }
 
 /** One requisition, as its own page shows it; null when out of reach. */

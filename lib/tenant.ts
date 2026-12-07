@@ -34,7 +34,9 @@ import { Prisma } from "@/lib/generated/prisma/client";
  * Visit→{Branch, Car, Staff, Driver}, ContractMismatch→{Branch, Visit, Car, Driver},
  * RepairType→RepairGroup, WorkItem→{Branch, Visit, RepairType, Staff},
  * PartsRequisition→{Branch, Visit, WorkItem, Staff}, RequisitionLine→{Branch,
- * PartsRequisition, Part}).
+ * PartsRequisition, Part}, PartCharge→{Branch, Visit, WorkItem, RequisitionLine},
+ * VisitReopening→{Branch, Visit, Staff}, Visit→Staff (closed by),
+ * WorkItem→Staff (price changed by)).
  * The database then rejects any link across Workshops that a nested write
  * could attempt. Keep that rule when adding a model, and prove it in
  * tests/tenant-guard.test.ts.
@@ -65,6 +67,8 @@ const TENANT_OWNED = [
   "Part",
   "PartsRequisition",
   "RequisitionLine",
+  "PartCharge",
+  "VisitReopening",
 ] as const satisfies readonly Prisma.ModelName[];
 
 /** The tenant itself: readable/updatable only as the Workshop's own row. */

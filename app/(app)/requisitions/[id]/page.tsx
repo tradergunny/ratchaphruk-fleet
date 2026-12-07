@@ -48,7 +48,8 @@ export default async function RequisitionPage({ params, searchParams }: PageProp
       <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            href="/"
+            // Back to the car's Visit for those who can open it; else home.
+            href={requisition.visitId && can(session.role, "visit.view") ? `/visits/${requisition.visitId}` : "/"}
             aria-label={t("work.back")}
             className="grid size-12 flex-none place-items-center rounded-full bg-muted hover:bg-ground"
           >

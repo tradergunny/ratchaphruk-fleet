@@ -52,6 +52,8 @@ beforeAll(async () => {
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
   const inThem = { where: { workshopId: { in: workshopIds } } };
+  await prismaUnscoped.partCharge.deleteMany(inThem);
+  await prismaUnscoped.visitReopening.deleteMany(inThem);
   await prismaUnscoped.requisitionLine.deleteMany(inThem);
   await prismaUnscoped.partsRequisition.deleteMany(inThem);
   await prismaUnscoped.part.deleteMany(inThem);
@@ -571,6 +573,9 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
           // Closed, so the refusals below come from the FKs and not from
           // the one-open-Visit-per-car index.
           closedAt: new Date(),
+          closedByStaffId: staffId,
+          closedByName: "x",
+          noRepairReason: "x",
         },
       });
       await prismaUnscoped.contractMismatch.create({
@@ -761,6 +766,53 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
         }
         const row = await prismaUnscoped.partsRequisition.findUniqueOrThrow({ where: { id: req.A.requisition } });
         expect(row.status).toBe("WAITING");
+      });
+
+      it("issue 23: a part's charge and a reopening point only into the same Workshop", async () => {
+        const charge = {
+          workshopId: workshopA.id,
+          branchId: made.A.branch,
+          visitId: made.A.visit,
+          workItemId: list.A.work,
+          requisitionLineId: req.A.line,
+        };
+        for (const wrong of [
+          { branchId: made.B.branch },
+          { visitId: made.B.visit },
+          { workItemId: list.B.work },
+          { requisitionLineId: req.B.line },
+        ]) {
+          await expect(prismaUnscoped.partCharge.create({ data: { ...charge, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+        }
+        const made1 = await forWorkshop(workshopA.id).partCharge.create({ data: charge });
+        expect((await forWorkshop(workshopB.id).partCharge.findMany({})).map((c) => c.id)).not.toContain(made1.id);
+        await prismaUnscoped.partCharge.delete({ where: { id: made1.id } });
+
+        const reopening = {
+          workshopId: workshopA.id,
+          branchId: made.A.branch,
+          visitId: made.A.visit,
+          reason: "x",
+          reopenedByStaffId: staffA.id,
+          reopenedByName: "x",
+          closedAt: new Date(),
+        };
+        for (const wrong of [{ branchId: made.B.branch }, { visitId: made.B.visit }, { reopenedByStaffId: staffB.id }]) {
+          await expect(prismaUnscoped.visitReopening.create({ data: { ...reopening, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+        }
+        // Who closed a Visit, and who changed a price, are staff of its Workshop.
+        await expect(
+          prismaUnscoped.visit.update({
+            where: { id: made.A.visit },
+            data: { closedAt: new Date(), closedByStaffId: staffB.id, closedByName: "x", totalSatang: 0 },
+          }),
+        ).rejects.toThrow();
+        await expect(
+          prismaUnscoped.workItem.update({
+            where: { id: list.A.work },
+            data: { priceChangedByStaffId: staffB.id, priceChangedByName: "x", priceChangedAt: new Date() },
+          }),
+        ).rejects.toThrow();
       });
     });
   });

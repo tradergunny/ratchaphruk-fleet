@@ -12,6 +12,7 @@ The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fle
 - At the counter (Manager, Clerk), typing part of a plate finds the car with its Cooperative, its Contract Holder and its regular Drivers. A car that is not found is added there. Changing the Contract Holder ends the old period and keeps it. A Manager adds Cooperatives under ตั้งค่า.
 - A Mechanic asks the parts room for parts (เบิกอะไหล่), for a piece of work on a car or for the workshop. The Branch's Storekeeper sees each one arrive on their screen within a few seconds, without reloading, and hands the parts over: changing a quantity, swapping a part or marking one unavailable. The Mechanic then signs with a finger and their PIN on the same Tablet. What was asked for stays beside what was received, and a signed requisition cannot be changed, not even directly in the database. Signing saves one PDF of it, in Thai and with no prices, which the Storekeeper, Clerk and Manager can open later (เปิด PDF).
 - The Manager reads a Daily Overview (ภาพรวม) for one Branch and one day, on a phone if they like: cars in, parts signed for with their cost from the Parts List, the same parts by car and by Mechanic, and the requisitions still waiting.
+- The Clerk closes a Visit on its page (ราคาและผู้จ่าย): each piece of work takes its Repair Type's suggested price and Payer, either of which the Clerk can change; the parts signed for sit under their work at Parts List prices. The total is only what the Contract Holder owes. A changed price records who changed it and from what amount. A requisition still in the parts room is warned about before closing. A car that left without a repair closes with a reason and no bill. A closed Visit no longer changes; a Manager can reopen it with a reason. The suggested prices in the seed are made up.
 - The other home screens are still empty. The rest of release 1 comes with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
 
 It runs on made-up data only, locally and at the [demo address](#the-demo-address). No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
@@ -101,6 +102,7 @@ lib/handover.ts         # the parts room hands over; the Mechanic signs with nam
 lib/signature.ts        # a drawn signature as SVG path data
 lib/requisition-pdf.ts  # the frozen PDF made at signing (fonts in lib/pdf-fonts, OFL)
 lib/overview.ts         # the Manager's Daily Overview: only signed quantities count
+lib/closing.ts          # pricing a Visit, Payers per work and part, closing and reopening
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time

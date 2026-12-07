@@ -138,6 +138,11 @@ export const POLICY = {
     read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
     write: ["MECHANIC", "STOREKEEPER"],
   },
+  // Issue 23. Closing a Visit is the counter's: how each part signed for is
+  // charged, and the record of a Manager reopening a closed Visit. Both
+  // belong to the Visit's Branch and carry prices or what was charged.
+  PartCharge: { scope: "branch", read: COUNTER, write: COUNTER },
+  VisitReopening: { scope: "branch", read: COUNTER, write: MANAGER_ONLY },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

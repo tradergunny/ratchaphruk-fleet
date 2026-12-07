@@ -1,5 +1,7 @@
 import { AccessError, forStaff, type Actor, type StaffDb } from "@/lib/access";
+import type { Payer } from "@/lib/generated/prisma/enums";
 import { can } from "@/lib/permissions";
+import { forWorkshop } from "@/lib/tenant";
 
 /**
  * The work on a Visit (issue 15; decisions 9 and 23; CONTEXT.md: Mechanic,
@@ -63,15 +65,16 @@ async function resolveWork(db: StaffDb, input: WorkInput) {
   if (input.repairTypeId) {
     const type = await db.repairType.findUnique({
       where: { id: input.repairTypeId },
-      select: { id: true, name: true, active: true },
+      select: { id: true, name: true, active: true, payer: true },
     });
     if (!type || !type.active) return fail("notFound");
-    return { ok: true as const, repairTypeId: type.id, title: type.name, note };
+    return { ok: true as const, repairTypeId: type.id, title: type.name, note, payer: type.payer };
   }
   const title = squash(input.text ?? "");
   if (!title) return fail("required");
   if (title.length > MAX_TITLE) return fail("workTooLong");
-  return { ok: true as const, repairTypeId: null, title, note };
+  // Freely typed work is paid by the Contract Holder until the Clerk says otherwise (ADR-001).
+  return { ok: true as const, repairTypeId: null, title, note, payer: "CONTRACT_HOLDER" as Payer };
 }
 
 /** The Visit, if this person can reach it and it is still open. */
@@ -118,6 +121,7 @@ export async function addWork(
       repairTypeId: work.repairTypeId,
       title: work.title,
       note: work.note,
+      payer: work.payer,
       addedByStaffId: recorder.staffId,
       addedByName: recorder.name,
     },
@@ -138,11 +142,39 @@ export async function updateWork(recorder: Recorder, workItemId: string, input: 
     ? await resolveWork(db, { text: found.item.title, note: input.note })
     : await resolveWork(db, input);
   if (!work.ok) return work;
+  const changedKind = !same && (work.repairTypeId !== found.item.repairTypeId || work.title !== found.item.title);
   await db.workItem.update({
     where: { id: found.item.id },
-    data: { repairTypeId: same ? found.item.repairTypeId : work.repairTypeId, title: work.title, note: work.note },
+    data: {
+      repairTypeId: same ? found.item.repairTypeId : work.repairTypeId,
+      title: work.title,
+      note: work.note,
+      // Different work is paid for as that work is (ADR-001).
+      ...(changedKind ? { payer: work.payer } : {}),
+    },
   });
+  if (changedKind) await forgetPriceOfChangedWork(recorder.workshopId, found.item.id);
   return { ok: true };
+}
+
+/**
+ * Work that became different work drops the price set for what it was, so
+ * its new Repair Type's suggested price fills in again (lib/closing.ts). A
+ * Mechanic may change their work but never reads or writes a price (rule 3
+ * of lib/access.ts), so this one write goes through forWorkshop(). It only
+ * ever clears a price; it never sets one.
+ */
+async function forgetPriceOfChangedWork(workshopId: string, workItemId: string) {
+  await forWorkshop(workshopId).workItem.update({
+    where: { id: workItemId },
+    data: {
+      priceSatang: null,
+      priceChangedByStaffId: null,
+      priceChangedByName: null,
+      priceChangedFromSatang: null,
+      priceChangedAt: null,
+    },
+  });
 }
 
 /** Remove a piece of work, say one added by mistake. */

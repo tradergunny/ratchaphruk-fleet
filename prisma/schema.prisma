@@ -55,6 +55,8 @@ model Workshop {
   parts            Part[]
   requisitions     PartsRequisition[]
   requisitionLines RequisitionLine[]
+  partCharges      PartCharge[]
+  reopenings       VisitReopening[]
 
   @@map("workshops")
 }
@@ -77,6 +79,8 @@ model Branch {
   workItems        WorkItem[]
   requisitions     PartsRequisition[]
   requisitionLines RequisitionLine[]
+  partCharges      PartCharge[]
+  reopenings       VisitReopening[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -113,11 +117,14 @@ model Staff {
   branch        Branch?            @relation(fields: [workshopId, branchId], references: [workshopId, id])
   user          User?
   pairedTablets Tablet[]
-  openedVisits  Visit[]
-  workItems     WorkItem[]
+  openedVisits  Visit[]            @relation("openedBy")
+  workItems     WorkItem[]         @relation("addedBy")
   requisitions  PartsRequisition[] @relation("requestedBy")
   handedOver    PartsRequisition[] @relation("handedOverBy")
   received      PartsRequisition[] @relation("receivedBy")
+  closedVisits  Visit[]            @relation("closedBy")
+  pricedWork    WorkItem[]         @relation("priceChangedBy")
+  reopenings    VisitReopening[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -318,17 +325,27 @@ model Visit {
   chargedDriverId      String?               @map("charged_driver_id")
   /// The name this Visit charges. Never changes once the Visit is closed.
   chargedName          String                @map("charged_name")
+  /// Who closed it (issue 23), copied, so it reads the same after a rename.
+  closedByStaffId      String?               @map("closed_by_staff_id")
+  closedByName         String?               @map("closed_by_name")
+  /// Set when the car left without a repair: closed with no work and no bill.
+  noRepairReason       String?               @map("no_repair_reason")
+  /// What the Contract Holder owes, fixed at closing; null with no bill.
+  totalSatang          Int?                  @map("total_satang")
   createdAt            DateTime              @default(now()) @map("created_at")
   updatedAt            DateTime              @updatedAt @map("updated_at")
 
   workshop      Workshop           @relation(fields: [workshopId], references: [id])
   branch        Branch             @relation(fields: [workshopId, branchId], references: [workshopId, id])
   car           Car                @relation(fields: [workshopId, carId], references: [workshopId, id])
-  openedBy      Staff              @relation(fields: [workshopId, openedByStaffId], references: [workshopId, id])
+  openedBy      Staff              @relation("openedBy", fields: [workshopId, openedByStaffId], references: [workshopId, id])
+  closedBy      Staff?             @relation("closedBy", fields: [workshopId, closedByStaffId], references: [workshopId, id])
   chargedDriver Driver?            @relation(fields: [workshopId, chargedDriverId], references: [workshopId, id])
   mismatch      ContractMismatch?
   workItems     WorkItem[]
   requisitions  PartsRequisition[]
+  partCharges   PartCharge[]
+  reopenings    VisitReopening[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, number])
@@ -421,16 +438,18 @@ model RepairGroup {
 /// One entry of the Workshop's own short list of common repairs, in its own
 /// words (CONTEXT.md: Repair Type). Its suggested price comes with issue 23.
 model RepairType {
-  id         String   @id @default(cuid())
-  workshopId String   @map("workshop_id")
-  groupId    String   @map("group_id")
-  name       String
+  id                   String   @id @default(cuid())
+  workshopId           String   @map("workshop_id")
+  groupId              String   @map("group_id")
+  name                 String
   /// Who usually pays for it; the Clerk can change it on a Visit (issue 23).
-  payer      Payer    @default(CONTRACT_HOLDER)
+  payer                Payer    @default(CONTRACT_HOLDER)
+  /// The price that fills in when it is picked (issue 23, decision 10).
+  suggestedPriceSatang Int?     @map("suggested_price_satang")
   /// A retired Repair Type stays on past work but is no longer offered.
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  active               Boolean  @default(true)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
 
   workshop  Workshop    @relation(fields: [workshopId], references: [id])
   group     RepairGroup @relation(fields: [workshopId, groupId], references: [workshopId, id])
@@ -446,29 +465,43 @@ model RepairType {
 /// a Repair Type, or freely typed text when nothing fits, and a note
 /// (issue 15, decision 23). Work is never marked finished.
 model WorkItem {
-  id             String   @id @default(cuid())
-  workshopId     String   @map("workshop_id")
+  id                     String    @id @default(cuid())
+  workshopId             String    @map("workshop_id")
   /// The Visit's Branch, so each Branch sees only its own.
-  branchId       String   @map("branch_id")
-  visitId        String   @map("visit_id")
+  branchId               String    @map("branch_id")
+  visitId                String    @map("visit_id")
   /// Null for freely typed work, which counts toward history but not toward
   /// repeat warnings.
-  repairTypeId   String?  @map("repair_type_id")
+  repairTypeId           String?   @map("repair_type_id")
   /// The Repair Type's name when it was picked, or the typed text.
-  title          String
-  note           String?
-  addedByStaffId String   @map("added_by_staff_id")
+  title                  String
+  note                   String?
+  addedByStaffId         String    @map("added_by_staff_id")
   /// Who added it, copied, so it reads the same after a rename.
-  addedByName    String   @map("added_by_name")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  addedByName            String    @map("added_by_name")
+  /// Who pays for it (ADR-001): from its Repair Type, the Contract Holder
+  /// for typed work; the Clerk can change it.
+  payer                  Payer     @default(CONTRACT_HOLDER)
+  /// Its price, once the Clerk set it or the Visit closed. Until then the
+  /// Repair Type's suggested price stands in (lib/closing.ts).
+  priceSatang            Int?      @map("price_satang")
+  /// The last time the Clerk changed a price that was already there: who,
+  /// from what amount, and when (decision 10). The Manager sees these.
+  priceChangedByStaffId  String?   @map("price_changed_by_staff_id")
+  priceChangedByName     String?   @map("price_changed_by_name")
+  priceChangedFromSatang Int?      @map("price_changed_from_satang")
+  priceChangedAt         DateTime? @map("price_changed_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
 
-  workshop     Workshop           @relation(fields: [workshopId], references: [id])
-  branch       Branch             @relation(fields: [workshopId, branchId], references: [workshopId, id])
-  visit        Visit              @relation(fields: [workshopId, visitId], references: [workshopId, id])
-  repairType   RepairType?        @relation(fields: [workshopId, repairTypeId], references: [workshopId, id])
-  addedBy      Staff              @relation(fields: [workshopId, addedByStaffId], references: [workshopId, id])
-  requisitions PartsRequisition[]
+  workshop       Workshop           @relation(fields: [workshopId], references: [id])
+  branch         Branch             @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit          Visit              @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  repairType     RepairType?        @relation(fields: [workshopId, repairTypeId], references: [workshopId, id])
+  addedBy        Staff              @relation("addedBy", fields: [workshopId, addedByStaffId], references: [workshopId, id])
+  priceChangedBy Staff?             @relation("priceChangedBy", fields: [workshopId, priceChangedByStaffId], references: [workshopId, id])
+  requisitions   PartsRequisition[]
+  partCharges    PartCharge[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, visitId, createdAt])
@@ -582,8 +615,66 @@ model RequisitionLine {
   requisition PartsRequisition @relation(fields: [workshopId, requisitionId], references: [workshopId, id])
   part        Part?            @relation("asked", fields: [workshopId, partId], references: [workshopId, id])
   givenPart   Part?            @relation("given", fields: [workshopId, givenPartId], references: [workshopId, id])
+  charge      PartCharge?
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId, requisitionId, position])
   @@map("requisition_lines")
+}
+
+/// How one part signed for on a Visit is charged (issue 23, decision 28).
+/// The signed requisition row itself is frozen, so this sits beside it. A
+/// row exists once the Clerk changed the part's Payer, and for every part
+/// once the Visit closed.
+model PartCharge {
+  id                String   @id @default(cuid())
+  workshopId        String   @map("workshop_id")
+  /// The Visit's Branch.
+  branchId          String   @map("branch_id")
+  visitId           String   @map("visit_id")
+  workItemId        String   @map("work_item_id")
+  requisitionLineId String   @map("requisition_line_id")
+  /// Null: the part follows the Payer of its piece of work.
+  payer             Payer?
+  /// The Parts List price per unit, fixed when the Visit closed; null before
+  /// that, and for a typed part not on the Parts List.
+  unitPriceSatang   Int?     @map("unit_price_satang")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop        @relation(fields: [workshopId], references: [id])
+  branch   Branch          @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit    Visit           @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  workItem WorkItem        @relation(fields: [workshopId, workItemId], references: [workshopId, id])
+  line     RequisitionLine @relation(fields: [workshopId, requisitionLineId], references: [workshopId, id])
+
+  @@unique([workshopId, requisitionLineId])
+  @@index([workshopId, visitId])
+  @@map("part_charges")
+}
+
+/// A Manager reopened a closed Visit (issue 23), with the reason, and what
+/// the Visit had been closed with.
+model VisitReopening {
+  id                String   @id @default(cuid())
+  workshopId        String   @map("workshop_id")
+  /// The Visit's Branch.
+  branchId          String   @map("branch_id")
+  visitId           String   @map("visit_id")
+  reason            String
+  reopenedByStaffId String   @map("reopened_by_staff_id")
+  reopenedByName    String   @map("reopened_by_name")
+  /// As it was closed.
+  closedAt          DateTime @map("closed_at")
+  closedByName      String?  @map("closed_by_name")
+  totalSatang       Int?     @map("total_satang")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  workshop   Workshop @relation(fields: [workshopId], references: [id])
+  branch     Branch   @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit      Visit    @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  reopenedBy Staff    @relation(fields: [workshopId, reopenedByStaffId], references: [workshopId, id])
+
+  @@index([workshopId, visitId, createdAt])
+  @@map("visit_reopenings")
 }

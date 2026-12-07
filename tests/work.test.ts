@@ -170,7 +170,7 @@ describe("the Mechanic edits and removes a piece of work on an open Visit in the
   it("changes nothing once the Visit is closed", async () => {
     const visitId = await openAt(f.clerkA);
     const id = await added(f.mechanicA, visitId, { text: "ปะยาง" });
-    await prismaUnscoped.visit.update({ where: { id: visitId }, data: { closedAt: new Date() } });
+    await prismaUnscoped.visit.update({ where: { id: visitId }, data: f.closedNow() });
     expect(await addWork(as(f.mechanicA), visitId, { text: "x" })).toEqual({ ok: false, error: "visitClosed" });
     expect(await updateWork(as(f.mechanicA), id, { text: "x" })).toEqual({ ok: false, error: "visitClosed" });
     expect(await removeWork(as(f.mechanicA), id)).toEqual({ ok: false, error: "visitClosed" });

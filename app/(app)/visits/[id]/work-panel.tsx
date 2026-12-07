@@ -127,13 +127,15 @@ function WorkLine({
       <div className="min-w-0 flex-1">
         <p className="text-lg font-semibold">{row.title}</p>
         <p className="text-sm text-muted-foreground">
-          {[
-            row.group ?? t("work.typed"),
-            t("work.by", { name: row.addedByName }),
-            row.requisitions > 0 ? t("work.requisitions", { count: row.requisitions }) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {[row.group ?? t("work.typed"), t("work.by", { name: row.addedByName })].join(" · ")}
+          {row.requisitions > 0 && (
+            <>
+              {" · "}
+              <a href="#requisitions" className="font-medium text-primary hover:underline">
+                {t("work.requisitions", { count: row.requisitions })}
+              </a>
+            </>
+          )}
         </p>
         {row.note && <p className="mt-1">{row.note}</p>}
       </div>

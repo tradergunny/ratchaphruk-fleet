@@ -85,7 +85,7 @@ export async function dailyOverview(manager: Actor, branchId: string, day: strin
     orderBy: { openedAt: "asc" },
     select: { id: true, number: true, openedAt: true, symptom: true, car: { select: { plate: true } } },
   });
-  // Nothing closes a Visit until release 2: this stays empty until then.
+  // Visits the Clerk closed that day (lib/closing.ts).
   const carsDone = await db.visit.findMany({
     where: { branchId, closedAt: within },
     orderBy: { closedAt: "asc" },

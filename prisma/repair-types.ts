@@ -35,3 +35,25 @@ export const DRAFT_REPAIR_TYPES: { group: string; types: [name: string, payer?: 
     ],
   },
 ];
+
+/**
+ * MADE-UP suggested prices in baht (issue 23), for the demo only, so a
+ * suggestion fills in when a Clerk prices the work. Not the workshop's: their
+ * own price list replaces these. A Repair Type left out has no suggestion.
+ */
+export const DRAFT_SUGGESTED_PRICES_BAHT: Record<string, number> = {
+  ถ่ายน้ำมันเครื่องพร้อมกรอง: 300,
+  ตรวจเช็กตามระยะ: 200,
+  เปลี่ยนโช้คอัพหน้า: 800,
+  เปลี่ยนโช้คอัพหลัง: 800,
+  เปลี่ยนผ้าเบรกหน้า: 400,
+  เปลี่ยนผ้าเบรกหลัง: 400,
+  เจียรจานเบรก: 500,
+  ตั้งศูนย์ถ่วงล้อ: 600,
+  เปลี่ยนน้ำมันเกียร์: 300,
+  ปะยาง: 150,
+  "เปลี่ยนแบตเตอรี่ 12V": 100,
+  เติมน้ำยาแอร์: 700,
+  เคาะพ่นสีบานประตู: 3500,
+  ซ่อมสีรอยขูด: 1500,
+};

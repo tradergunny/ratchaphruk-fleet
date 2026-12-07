@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { PlateChip } from "@/components/blocks/plate-chip";
-import { formatTime } from "@/lib/dates";
+import { isLocale } from "@/i18n/config";
+import { formatDate, formatTime } from "@/lib/dates";
 import type { RequisitionView } from "@/lib/requisitions";
 import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
@@ -13,8 +14,22 @@ const STATUS_CLASS = {
 } as const;
 
 /** One Parts Requisition: its car and work (or the workshop), its parts, where it stands. No price. */
-export async function RequisitionCard({ requisition, showWho = false }: { requisition: RequisitionView; showWho?: boolean }) {
+export async function RequisitionCard({
+  requisition,
+  showWho = false,
+  showDate = false,
+  branchName,
+}: {
+  requisition: RequisitionView;
+  showWho?: boolean;
+  /** With the date, for lists that reach back past today. */
+  showDate?: boolean;
+  /** For a Manager's list across Branches. */
+  branchName?: string;
+}) {
   const t = await getTranslations("req");
+  const rawLocale = await getLocale();
+  const locale = isLocale(rawLocale) ? rawLocale : "th";
   return (
     <Link
       href={`/requisitions/${requisition.id}`}
@@ -42,7 +57,13 @@ export async function RequisitionCard({ requisition, showWho = false }: { requis
       </header>
       <RequisitionLines lines={requisition.lines} />
       <p className="text-sm text-muted-foreground">
-        {[showWho ? t("by", { name: requisition.requestedByName }) : null, formatTime(requisition.createdAt)]
+        {[
+          branchName ?? null,
+          showWho ? t("by", { name: requisition.requestedByName }) : null,
+          showDate
+            ? `${formatDate(requisition.createdAt, locale, "short")} ${formatTime(requisition.createdAt)}`
+            : formatTime(requisition.createdAt),
+        ]
           .filter(Boolean)
           .join(" · ")}
       </p>

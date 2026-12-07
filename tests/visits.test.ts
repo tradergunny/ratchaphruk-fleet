@@ -51,7 +51,7 @@ describe("typing a plate shows the car, its Cooperative, its Contract Holder and
     const c = await car("เจ้าของสัญญา ทดสอบ");
     const first = await openVisit(opener(f.clerkB), { carId: c.id, ...basics, mileage: "90000" });
     if (!first.ok) throw new Error(first.error);
-    await prismaUnscoped.visit.update({ where: { id: first.id }, data: { closedAt: new Date() } });
+    await prismaUnscoped.visit.update({ where: { id: first.id }, data: f.closedNow() });
     const second = await openVisit(opener(f.clerkA), { carId: c.id, ...basics, mileage: "95000" });
     if (!second.ok) throw new Error(second.error);
 
@@ -178,7 +178,7 @@ describe("a mileage below the car's last reading asks the Clerk to check, and do
     const c = await car("ไมล์ต่ำ ทดสอบ");
     const first = await openVisit(opener(f.clerkB), { carId: c.id, ...basics, mileage: "200000" });
     if (!first.ok) throw new Error(first.error);
-    await prismaUnscoped.visit.update({ where: { id: first.id }, data: { closedAt: new Date() } });
+    await prismaUnscoped.visit.update({ where: { id: first.id }, data: f.closedNow() });
 
     // The last reading was taken at another Branch: it still counts.
     expect(await openVisit(opener(f.clerkA), { carId: c.id, ...basics, mileage: "190000" })).toEqual({
@@ -256,7 +256,7 @@ describe("the open Visits list is the list of cars now in that Branch", () => {
     const b = await openVisit(opener(f.clerkB), { carId: inB.id, ...basics });
     const closed = await openVisit(opener(f.clerkA), { carId: closedOne.id, ...basics });
     if (!a.ok || !b.ok || !closed.ok) throw new Error("open");
-    await prismaUnscoped.visit.update({ where: { id: closed.id }, data: { closedAt: new Date() } });
+    await prismaUnscoped.visit.update({ where: { id: closed.id }, data: f.closedNow() });
 
     const listA = await listOpenVisits(forStaff(f.actor(f.clerkA)));
     const ids = listA.map((v) => v.id);

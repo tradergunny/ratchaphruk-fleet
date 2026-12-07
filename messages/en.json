@@ -40,7 +40,8 @@
     "tablet": "Tablet",
     "settings": "Settings",
     "parts": "Parts",
-    "overview": "Overview"
+    "overview": "Overview",
+    "requisitions": "Requisitions"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -134,7 +135,8 @@
     "openEmptyBody": "Type a plate above to open a Visit when a car arrives.",
     "openedAt": "in {time}",
     "openedOn": "in {date} {time}",
-    "opened": "Visit {number} opened"
+    "opened": "Visit {number} opened",
+    "closed": "Closed"
   },
   "work": {
     "title": "Work done",
@@ -230,7 +232,9 @@
     "by": "by {name}",
     "at": "{time}",
     "lineCount": "{count, plural, one {# part} other {# parts}}",
-    "workshopUse": "For the workshop"
+    "workshopUse": "For the workshop",
+    "ofVisit": "Requisitions for this car ({count})",
+    "ofVisitHint": "Tap one to see whether it was handed over, who signed, and its PDF"
   },
   "appointments": {
     "title": "Appointments",
@@ -362,7 +366,14 @@
     "changed": "This requisition was just changed. Look again, then retry.",
     "notSigned": "Sign first.",
     "wrongPin": "Wrong PIN.",
-    "lockedPin": "Too many wrong PINs. Wait 5 minutes and try again."
+    "lockedPin": "Too many wrong PINs. Wait 5 minutes and try again.",
+    "noWork": "No work yet, so it cannot close. If the car left without a repair, give the reason",
+    "hasWork": "It has work, so it cannot close as no repair",
+    "workUnpriced": "Some work has no price. Price it before closing",
+    "pendingRequisitions": "Some requisitions still wait for handover or a signature",
+    "reasonRequired": "Give a reason",
+    "reasonTooLong": "The reason is too long",
+    "notClosed": "This Visit is not closed"
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",
@@ -437,9 +448,57 @@
     "carsInTitle": "Cars that came in",
     "noCarsIn": "No cars came in.",
     "carsDoneTitle": "Cars finished",
-    "noCarsDone": "None yet: closing a visit comes with the next release.",
+    "noCarsDone": "No Visit closed this day yet.",
     "waitingTitle": "Still waiting for handover or signature",
     "waitingHint": "Every requisition still open now, sent on or before this day.",
     "noWaiting": "Nothing waiting."
+  },
+  "closing": {
+    "title": "Prices and payers",
+    "hint": "Suggested prices fill in and can be changed at once. The Manager sees every changed price",
+    "price": "Price (baht)",
+    "priceOf": "Price of {title}",
+    "save": "Save",
+    "suggested": "Suggested",
+    "noPrice": "No price yet",
+    "changed": "Changed from {from} by {name}",
+    "payer": "Payer",
+    "CONTRACT_HOLDER": "Contract Holder",
+    "COOPERATIVE": "Cooperative",
+    "parts": "Parts signed for",
+    "partLine": "{name} × {quantity}",
+    "unit": "{price} each",
+    "notOnList": "Not on the Parts List: not charged",
+    "ownPayer": "Payer differs from its work",
+    "owed": "Contract Holder pays",
+    "cooperative": "Cooperative pays {amount} (not in the total)",
+    "chargedTo": "Charged to {name}",
+    "unpricedParts": "{count} parts are not on the Parts List, so they are not charged",
+    "pendingWarning": "{count} requisitions still wait for handover or a signature. Their parts will not be on the bill",
+    "closeAnyway": "Close anyway",
+    "cancel": "Cancel",
+    "close": "Close the Visit",
+    "closing": "Closing…",
+    "closeHint": "Once closed, the counter cannot change it. A Manager can reopen it",
+    "noRepairTitle": "Car left without a repair",
+    "noRepairHint": "No work yet. If the car left without a repair, close it with the reason. There is no bill",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g. the driver took the car back",
+    "closeNoRepair": "Close without a repair",
+    "closedBy": "Closed by {name} {date} {time}",
+    "closedNoRepair": "Left without a repair: {reason}",
+    "reopenTitle": "Reopen",
+    "reopenHint": "Lets the counter change it again. The reason is kept",
+    "reopen": "Reopen",
+    "reopenings": "Reopened",
+    "reopened": "{date} {time} {name}: {reason}"
+  },
+  "reqList": {
+    "openTitle": "Still in the parts room ({count})",
+    "openHint": "Waiting for handover, or handed over but not yet signed. Oldest first, updates by itself",
+    "noOpen": "Nothing waiting",
+    "signedTitle": "Latest signed",
+    "signedHint": "Requisitions a Mechanic signed for, newest first",
+    "noSigned": "None signed yet"
   }
 }

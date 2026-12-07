@@ -72,6 +72,14 @@ export async function createFixture(run: string) {
   const tabletA = await tablet(branchA.id, "ชั้น 1", clerkA.id);
   const tabletB = await tablet(branchB.id, "ชั้น 1", clerkB.id);
 
+  /** A Visit's columns when closed straight in the database, past lib/closing.ts. */
+  const closedNow = () => ({
+    closedAt: new Date(),
+    closedByStaffId: clerkA.id,
+    closedByName: clerkA.name,
+    noRepairReason: "ปิดในการทดสอบ",
+  });
+
   const actor = (who: Person): Actor => ({ workshopId, branchId: who.branchId, role: who.role });
 
   async function cleanup() {
@@ -79,9 +87,11 @@ export async function createFixture(run: string) {
     // the one purpose allowed past that (see the migration's trigger).
     await prismaUnscoped.$transaction([
       prismaUnscoped.$executeRaw`SELECT set_config('fleet.purging_workshop', ${workshopId}, true)`,
+      prismaUnscoped.partCharge.deleteMany({ where: { workshopId } }),
       prismaUnscoped.requisitionLine.deleteMany({ where: { workshopId } }),
       prismaUnscoped.partsRequisition.deleteMany({ where: { workshopId } }),
     ]);
+    await prismaUnscoped.visitReopening.deleteMany({ where: { workshopId } });
     await prismaUnscoped.part.deleteMany({ where: { workshopId } });
     await prismaUnscoped.workItem.deleteMany({ where: { workshopId } });
     await prismaUnscoped.repairType.deleteMany({ where: { workshopId } });
@@ -114,6 +124,7 @@ export async function createFixture(run: string) {
     tabletA,
     tabletB,
     actor,
+    closedNow,
     cleanup,
   };
 }
