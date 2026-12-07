@@ -104,6 +104,11 @@ export const PERMISSIONS = {
    * linked, and unlink them (issue 28, decision 33).
    */
   "line.link": ["MANAGER", "CLERK", "SALES"],
+  /**
+   * Check that the Workshop's own LINE Official Account is connected (issue
+   * 32). Read-only: it never shows the channel's token or secret.
+   */
+  "line.connection": ["MANAGER"],
   /** Appointments. The only thing Sales sees (decision 29). */
   "appointments.view": ["MANAGER", "CLERK", "SALES"],
   /**

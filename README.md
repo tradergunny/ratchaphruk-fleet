@@ -116,6 +116,7 @@ lib/line-link.ts        # a person's LINE linked to a car with a one-time link
 lib/line-webhook.ts     # what the Workshop's LINE account receives, and the replies
 lib/appointments.ts     # Appointments: booking, the driver's answer, arrived and missed
 lib/line-messages.ts    # what LINE shows the driver, in Thai, and the push to LINE
+lib/line-status.ts      # the Manager's read-only check that the LINE account is connected
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time
@@ -162,6 +163,18 @@ npx vercel env pull .env.demo.local --environment production
 ```bash
 (set -a; . ./.env.demo.local; set +a; SEED_PASSWORD='10 characters or more' SEED_PIN='4 digits' npm run db:seed)
 ```
+
+## Connecting LINE
+
+Nothing reaches LINE until the workshop's own LINE Official Account is connected ([issue 32](https://github.com/tradergunny/ratchaphruk-fleet/issues/32)). Only the account's owner, or an Admin on it, can do that. A guided script opens each console page and says what to click:
+
+```bash
+./scripts/connect-line.sh
+```
+
+It walks through finding who owns the account, turning on its Messaging API, pasting `LINE_OA_BASIC_ID`, `LINE_CHANNEL_SECRET` and `LINE_CHANNEL_ACCESS_TOKEN` into the Vercel project's Production settings by hand, redeploying, pointing the webhook at `/api/line/webhook` with "Use webhook" on, and turning off the account's Auto-response so a driver's link message is not answered twice. The script never asks for the token or the secret.
+
+To check it without sending anything, a Manager opens Settings, then LINE ของอู่ (`/settings/line`). It asks LINE which account the token belongs to and where the webhook points, and never shows the token or the secret. LINE's own Verify button on the webhook gets 200 for its empty test, and nothing changes.
 
 ## Other things in this repo
 
