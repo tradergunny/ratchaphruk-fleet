@@ -35,6 +35,8 @@ export const PERMISSIONS = {
   "counter.view": ["MANAGER", "CLERK"],
   /** Add a car, change its Contract Holder, name its regular Drivers (issue 13). */
   "car.manage": ["MANAGER", "CLERK"],
+  /** Open a Visit when a car arrives (issue 14). */
+  "visit.open": ["MANAGER", "CLERK"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */
