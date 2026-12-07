@@ -540,7 +540,8 @@
     "settled": "This Appointment arrived, was cancelled or just changed. Look again and retry.",
     "appointmentGone": "This Appointment arrived or was cancelled meanwhile. Open the Visit without the planned work.",
     "requestAnswered": "This request was already answered. Look again.",
-    "sameDay": "That is the day the driver asked for: confirm it instead."
+    "sameDay": "That is the day the driver asked for: confirm it instead.",
+    "invalidInterval": "Type the interval as a whole number of km, between 500 and 100,000."
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",
@@ -804,5 +805,37 @@
       "notAllowed": "This link no longer works: you are not this car's Contract Holder or one of its regular drivers. Please contact the workshop counter.",
       "lineTaken": "This LINE account is already linked to someone else at the workshop. Please contact the workshop counter."
     }
+  },
+  "oilChange": {
+    "title": "Oil changes due",
+    "link": "Oil changes due",
+    "linkHint": "Cars whose oil change is due by mileage, to book them in",
+    "intro": "Each date is an estimate: the car's last oil change plus {km} km, at the distance per day between its recorded mileage readings. Nothing guesses today's mileage.",
+    "intervalUnset": "The oil-change interval is not set yet",
+    "intervalUnsetBody": "Nothing is due until the Manager sets how many km there are between oil changes, in Settings.",
+    "intervalUnsetManager": "Set it in Settings",
+    "due": "Due within {days} days or overdue",
+    "dueEmpty": "No car is due in the next {days} days.",
+    "dueOn": "Due about {date}",
+    "overdue": "Overdue",
+    "lastChange": "Last oil change {date}",
+    "lastChangeKm": "Last oil change {date} at {km} km",
+    "perDay": "about {km} km a day",
+    "unknown": "Cannot be estimated",
+    "unknownHint": "These cars get no date until their Visits give enough to work with.",
+    "reasons": {
+      "notEnoughReadings": "Not enough readings",
+      "readingsUnclear": "Mileage readings do not go up",
+      "noOilChange": "No oil change on record"
+    },
+    "settingsTitle": "Oil change",
+    "settingsHint": "The due list counts from the last oil change on each car. It stays empty until the interval is set.",
+    "interval": "Interval between oil changes (km)",
+    "intervalPlaceholder": "Not set",
+    "intervalHint": "Leave empty to turn the due list off.",
+    "saveInterval": "Save interval",
+    "types": "Repair Types that are an oil change",
+    "typesHint": "Work of these types counts as an oil change. Freely typed work never does.",
+    "saveTypes": "Save Repair Types"
   }
 }

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/blocks/action-form";
 import { createCooperative } from "@/lib/cars";
-import { tenantContext } from "@/lib/session";
+import { setOilChangeInterval, setOilChangeTypes } from "@/lib/oil-change";
+import { actorOf, tenantContext } from "@/lib/session";
 import {
   createBranch,
   createStaff,
@@ -97,5 +98,25 @@ export async function addCooperative(_prev: FormState, formData: FormData): Prom
   const result = await createCooperative(db, session.workshopId, text(formData, "name"));
   if (!result.ok) return { error: result.error };
   revalidatePath("/settings");
+  return { ok: true };
+}
+
+export async function setOilChangeIntervalAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { session } = await tenantContext("workshop.settings");
+  const result = await setOilChangeInterval(actorOf(session), text(formData, "intervalKm"));
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/settings");
+  revalidatePath("/appointments/oil-changes");
+  return { ok: true };
+}
+
+export async function setOilChangeTypesAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { db } = await tenantContext("workshop.settings");
+  await setOilChangeTypes(
+    db,
+    formData.getAll("repairTypeId").map(String),
+  );
+  revalidatePath("/settings");
+  revalidatePath("/appointments/oil-changes");
   return { ok: true };
 }

@@ -18,6 +18,7 @@ export function MakeAppointmentForm({
   today,
   repairTypes,
   branches,
+  initialRepairTypeId = "",
 }: {
   carId: string;
   /** Today in Bangkok, "YYYY-MM-DD". */
@@ -25,12 +26,16 @@ export function MakeAppointmentForm({
   repairTypes: { id: string; name: string; group: string }[];
   /** For a Manager, who chooses the Branch. Null for everyone else. */
   branches: { id: string; name: string }[] | null;
+  /** A Repair Type picked to start with: the oil change, from the due list (issue 31). */
+  initialRepairTypeId?: string;
 }) {
   const t = useTranslations();
   const [state, action, pending] = useActionState<MakeState, FormData>(makeAppointmentAction, {});
   const [day, setDay] = useState(today);
   const [half, setHalf] = useState<string>("MORNING");
-  const [repairTypeId, setRepairTypeId] = useState("");
+  const [repairTypeId, setRepairTypeId] = useState(
+    repairTypes.some((type) => type.id === initialRepairTypeId) ? initialRepairTypeId : "",
+  );
   const [work, setWork] = useState("");
   const [problem, setProblem] = useState("");
   const [branchId, setBranchId] = useState(branches?.length === 1 ? branches[0]!.id : "");

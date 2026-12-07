@@ -4,7 +4,7 @@ import type { StaffRole } from "../lib/generated/prisma/enums";
 import { normalizePhone, normalizePlate } from "../lib/normalize";
 import { forWorkshop } from "../lib/tenant";
 import { allocateVisitNumber } from "../lib/visit-number";
-import { DRAFT_REPAIR_TYPES, DRAFT_SUGGESTED_PRICES_BAHT } from "./repair-types";
+import { DRAFT_OIL_CHANGE, DRAFT_REPAIR_TYPES, DRAFT_SUGGESTED_PRICES_BAHT } from "./repair-types";
 
 // Made-up data only. No real person's name, phone or LINE contact goes in
 // before the workshop signs the data permission (decision 21, issue 35), so
@@ -304,7 +304,13 @@ async function seedRepairTypes(workshopId: string) {
       await db.repairType.upsert({
         where: { workshopId_name: { workshopId, name } },
         update: {},
-        create: { workshopId, groupId: group.id, name, payer: payer ?? "CONTRACT_HOLDER" },
+        create: {
+          workshopId,
+          groupId: group.id,
+          name,
+          payer: payer ?? "CONTRACT_HOLDER",
+          countsAsOilChange: name === DRAFT_OIL_CHANGE,
+        },
       });
       // Made-up suggestions, filled in only where none is set yet.
       const baht = DRAFT_SUGGESTED_PRICES_BAHT[name];
@@ -323,6 +329,7 @@ async function seedRepairTypes(workshopId: string) {
 // Type or typed text, note].
 const WORK: [string, string, { type: string } | { text: string }, string | null][] = [
   ["ทก 1202", "สมชาย ตัวอย่าง", { type: "ถ่ายน้ำมันเครื่องพร้อมกรอง" }, null],
+  ["ทก 1201", "สมชาย ตัวอย่าง", { type: "ถ่ายน้ำมันเครื่องพร้อมกรอง" }, null],
   ["ทข 3410", "สมชาย ตัวอย่าง", { type: "เปลี่ยนผ้าเบรกหน้า" }, "ผ้าเบรกเหลือน้อย"],
   ["ทข 3410", "วิชัย ตัวอย่าง", { text: "ขันน็อตล้อหน้าซ้าย" }, null],
 ];
@@ -370,9 +377,13 @@ type SeedVisit = {
   symptom: string;
 };
 
-// Two cars in the workshop now, one at each Branch, and a finished Visit so a
-// car has history beside the form.
+// Two cars in the workshop now, one at each Branch, and finished Visits so a
+// car has history beside the form. ทก 1201 has two mileage readings and an
+// oil change, so the oil-change list (issue 31) has a car to estimate once a
+// Manager sets the interval.
 const VISITS: SeedVisit[] = [
+  { plate: "ทก 1201", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 120, closedAfterDays: 1, mileageKm: 152300, symptom: "เปลี่ยนน้ำมันเครื่องตามระยะ" },
+  { plate: "ทก 1201", branch: "สาขา 2", openedBy: "อรุณี ตัวอย่าง", daysAgo: 40, closedAfterDays: 1, mileageKm: 158900, symptom: "ยางรั่ว" },
   { plate: "ทก 1202", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 30, closedAfterDays: 1, mileageKm: 401200, symptom: "ถึงรอบเปลี่ยนน้ำมันเครื่อง" },
   { plate: "ทข 3410", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 0, closedAfterDays: null, mileageKm: 288430, symptom: "เบรกมีเสียงดัง" },
   { plate: "ทข 3411", branch: "สาขา 2", openedBy: "อรุณี ตัวอย่าง", daysAgo: 1, closedAfterDays: null, mileageKm: null, missingReason: "DISPLAY_BROKEN", symptom: "แอร์ไม่เย็น" },
@@ -387,8 +398,8 @@ async function seedVisits(workshopId: string) {
       select: { id: true, contractPeriods: { where: { endsOn: null }, select: { driver: { select: { id: true, name: true } } } } },
     });
     if (!car) continue;
-    if ((await db.visit.count({ where: { carId: car.id } })) > 0) {
-      console.log(`exists: Visits of ${spec.plate}`);
+    if ((await db.visit.count({ where: { carId: car.id, symptom: spec.symptom } })) > 0) {
+      console.log(`exists: a Visit of ${spec.plate}`);
       continue;
     }
     const holder = car.contractPeriods[0]?.driver;

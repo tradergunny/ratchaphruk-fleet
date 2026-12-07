@@ -34,6 +34,10 @@ model Workshop {
   /// Last issued Visit number, atomically incremented (lib/visit-number.ts).
   /// Starts at 1000 so the first Visit is number 1001.
   visitSeq  Int      @default(1000) @map("visit_seq")
+  /// How many km between oil changes (issue 31). Null until a Manager sets
+  /// it: the workshop's own interval is not known yet, and nothing is due
+  /// while it is unset (lib/oil-change.ts).
+  oilChangeIntervalKm Int? @map("oil_change_interval_km")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -466,6 +470,9 @@ model RepairType {
   suggestedPriceSatang Int?     @map("suggested_price_satang")
   /// A retired Repair Type stays on past work but is no longer offered.
   active               Boolean  @default(true)
+  /// Work of this type is an oil change (issue 31): the due list counts the
+  /// next one from it. Freely typed work never counts.
+  countsAsOilChange    Boolean  @default(false) @map("counts_as_oil_change")
   createdAt            DateTime @default(now()) @map("created_at")
   updatedAt            DateTime @updatedAt @map("updated_at")
 
