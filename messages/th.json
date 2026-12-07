@@ -52,7 +52,18 @@
     "mechanicEmptyTitle": "ยังไม่มีงานซ่อม",
     "mechanicEmptyBody": "เมื่อเคาน์เตอร์เปิดงานซ่อมของรถแล้ว งานจะขึ้นที่หน้านี้",
     "storekeeperEmptyTitle": "ยังไม่มีใบเบิกอะไหล่",
-    "storekeeperEmptyBody": "เมื่อช่างเบิกอะไหล่ ใบเบิกของสาขานี้จะขึ้นที่หน้านี้"
+    "storekeeperEmptyBody": "เมื่อช่างเบิกอะไหล่ ใบเบิกของสาขานี้จะขึ้นที่หน้านี้",
+    "whichCar": "รถคันไหนเข้ามา",
+    "todayAside": "รถวันนี้",
+    "summaryAside": "สรุปวันนี้",
+    "todo": "รอทำ",
+    "todoRequests": "คำขอนัดจาก LINE รอตอบ",
+    "todoRequisitions": "ใบเบิกค้างที่ห้องอะไหล่",
+    "closedToday": "ปิดงานวันนี้",
+    "stillIn": "คัน · ยังอยู่ในอู่ {count} คัน",
+    "latestBills": "บิลล่าสุด",
+    "noBills": "ยังไม่มีบิล",
+    "workAndMore": "{title} และอีก {count} งาน"
   },
   "cars": {
     "plateLabel": "ทะเบียนรถ",
