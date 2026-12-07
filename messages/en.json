@@ -52,7 +52,18 @@
     "mechanicEmptyTitle": "No repair work yet",
     "mechanicEmptyBody": "Once the counter opens a Visit for a car, its work shows here.",
     "storekeeperEmptyTitle": "No Parts Requisitions yet",
-    "storekeeperEmptyBody": "When a Mechanic requests parts, this Branch's requisitions show here."
+    "storekeeperEmptyBody": "When a Mechanic requests parts, this Branch's requisitions show here.",
+    "whichCar": "Which car has come in?",
+    "todayAside": "Today's cars",
+    "summaryAside": "Today in brief",
+    "todo": "To do",
+    "todoRequests": "LINE requests waiting for an answer",
+    "todoRequisitions": "Requisitions still in the parts room",
+    "closedToday": "Closed today",
+    "stillIn": "closed · {count} still in the workshop",
+    "latestBills": "Latest bills",
+    "noBills": "No bills yet",
+    "workAndMore": "{title} and {count} more"
   },
   "cars": {
     "plateLabel": "Plate",
