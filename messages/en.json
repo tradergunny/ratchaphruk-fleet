@@ -164,7 +164,8 @@
     "back": "Back",
     "mechanicTitle": "Cars in this Branch",
     "mechanicHint": "Tap a car to record the work done",
-    "workCount": "{count, plural, one {# job} other {# jobs}}"
+    "workCount": "{count, plural, one {# job} other {# jobs}}",
+    "requisitions": "{count, plural, one {# requisition} other {# requisitions}}"
   },
   "parts": {
     "title": "Parts List",
@@ -184,6 +185,51 @@
     "pricePlaceholder": "e.g. 1,250",
     "edit": "Edit",
     "save": "Save"
+  },
+  "req": {
+    "new": "Request parts",
+    "title": "Parts Requisition",
+    "forWorkshop": "For the workshop",
+    "forWorkshopHint": "Not for one car: rags, gloves, a tool",
+    "chooseTitle": "What are the parts for?",
+    "chooseCar": "Pick the work on a car in the workshop",
+    "noWorkYet": "No work yet. Add the work before requesting parts.",
+    "addWork": "Add work",
+    "noCars": "No car in this Branch's workshop",
+    "plateLabel": "Car not listed? Type its plate",
+    "platePlaceholder": "e.g. ทก 1234",
+    "check": "Check",
+    "unknownCar": "No car with plate {plate}. Send it to the counter first.",
+    "notCheckedIn": "{plate} has no open Visit. Send it to the counter to open one before requesting parts.",
+    "otherBranch": "{plate} is open at {branch}. Request its parts there.",
+    "openHere": "{plate} is in the workshop. Pick its work above.",
+    "forWork": "For",
+    "part": "Part",
+    "partSearch": "Type a part's name",
+    "typed": "Not on the list",
+    "typeFree": "Use the typed name: {text}",
+    "quantity": "Quantity",
+    "less": "Less",
+    "more": "More",
+    "removeLine": "Remove",
+    "addLine": "Add another part",
+    "send": "Send requisition",
+    "sending": "Sending…",
+    "sent": "Requisition sent. The parts room sees it now.",
+    "mine": "My requisitions",
+    "mineEmpty": "No requisitions yet",
+    "status": {
+      "WAITING": "Waiting",
+      "HANDED_OVER": "Handed over, to sign",
+      "SIGNED": "Signed"
+    },
+    "queue": "Waiting to hand over",
+    "queueHint": "New requisitions appear by themselves; no need to reload.",
+    "queueEmpty": "Nothing waiting",
+    "by": "by {name}",
+    "at": "{time}",
+    "lineCount": "{count, plural, one {# part} other {# parts}}",
+    "workshopUse": "For the workshop"
   },
   "appointments": {
     "title": "Appointments",
@@ -304,6 +350,11 @@
     "noteTooLong": "The note is too long",
     "notYours": "You can only change work you added",
     "invalidPrice": "The price is not valid",
-    "partTaken": "A part with this name already exists"
+    "partTaken": "A part with this name already exists",
+    "noLines": "Add at least one part",
+    "tooManyLines": "A requisition holds at most 30 parts",
+    "invalidQuantity": "Quantity must be 1 to 999",
+    "partNameRequired": "Pick or type the part's name",
+    "hasRequisition": "Parts were requested for this work; it cannot be removed"
   }
 }

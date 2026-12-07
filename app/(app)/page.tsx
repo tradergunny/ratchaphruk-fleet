@@ -13,6 +13,9 @@ import { requireSession, tenantDb, type AppSession } from "@/lib/session";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { listOpenVisits, openVisitsOfCars } from "@/lib/visits";
 import { countWork } from "@/lib/work";
+import { myRequisitions, waitingRequisitions } from "@/lib/requisitions";
+import { AutoRefresh } from "@/components/blocks/auto-refresh";
+import { RequisitionCard } from "./requisitions/requisition-card";
 import { AddCarForm } from "./add-car-form";
 import { CarCard } from "./car-card";
 import { PlateSearch } from "./plate-search";
@@ -66,13 +69,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           locale={locale}
         />
       ) : session.role === "STOREKEEPER" ? (
-        <EmptyState
-          icon={ClipboardList}
-          title={t("storekeeperEmptyTitle")}
-          body={t("storekeeperEmptyBody")}
-        />
+        <PartsRoom />
       ) : (
-        <Workfloor locale={locale} />
+        <Workfloor session={session} locale={locale} sent={params.sent === "1"} />
       )}
     </div>
   );
@@ -174,27 +173,88 @@ async function Counter({
   );
 }
 
-/** The Mechanic's home on the Tablet: the cars in their Branch now. */
-async function Workfloor({ locale }: { locale: Locale }) {
+/**
+ * The Mechanic's home on the Tablet: the cars in their Branch now, to record
+ * work on (issue 15), and their own Parts Requisitions (issue 17).
+ */
+async function Workfloor({ session, locale, sent }: { session: AppSession; locale: Locale; sent: boolean }) {
   const db = await tenantDb();
-  const [t, tVisits] = await Promise.all([getTranslations("work"), getTranslations("home")]);
+  const [t, tHome, tReq] = await Promise.all([
+    getTranslations("work"),
+    getTranslations("home"),
+    getTranslations("req"),
+  ]);
+  // One after another: the local dev database mixes up simultaneous queries.
   const visits = await listOpenVisits(db);
-  if (visits.length === 0) {
-    return <EmptyState icon={Wrench} title={tVisits("mechanicEmptyTitle")} body={tVisits("mechanicEmptyBody")} />;
-  }
   const counts = await countWork(
     db,
     visits.map((visit) => visit.id),
   );
+  const mine = await myRequisitions(db, session.staffId);
   return (
-    <OpenVisitList
-      title={t("mechanicTitle")}
-      hint={t("mechanicHint")}
-      visits={visits}
-      locale={locale}
-      workCounts={counts}
-      large
-    />
+    <>
+      {/* Where each requisition stands changes in the parts room. */}
+      <AutoRefresh />
+      {sent && (
+        <p role="status" className="flex items-center gap-2 rounded-card bg-ok/10 px-5 py-3 text-lg font-medium text-ok">
+          <CircleCheck className="size-5" aria-hidden />
+          {tReq("sent")}
+        </p>
+      )}
+      <Link
+        href="/requisitions/new"
+        className="flex h-16 items-center justify-center gap-2 rounded-card fill-primary text-lg font-medium shadow-card hover:brightness-105"
+      >
+        <ClipboardList className="size-6" aria-hidden />
+        {tReq("new")}
+      </Link>
+      {visits.length === 0 ? (
+        <EmptyState icon={Wrench} title={tHome("mechanicEmptyTitle")} body={tHome("mechanicEmptyBody")} />
+      ) : (
+        <OpenVisitList
+          title={t("mechanicTitle")}
+          hint={t("mechanicHint")}
+          visits={visits}
+          locale={locale}
+          workCounts={counts}
+          large
+        />
+      )}
+      <section className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
+        <h2 className="text-lg font-semibold">{tReq("mine")}</h2>
+        {mine.length === 0 ? (
+          <p className="text-muted-foreground">{tReq("mineEmpty")}</p>
+        ) : (
+          mine.map((requisition) => <RequisitionCard key={requisition.id} requisition={requisition} />)
+        )}
+      </section>
+    </>
+  );
+}
+
+/** The Storekeeper's home on the parts-room Tablet: requisitions waiting, as they arrive. */
+async function PartsRoom() {
+  const db = await tenantDb();
+  const [t, tHome] = await Promise.all([getTranslations("req"), getTranslations("home")]);
+  const waiting = await waitingRequisitions(db);
+  return (
+    <>
+      {/* A Mechanic's requisition shows here within seconds, without reloading. */}
+      <AutoRefresh />
+      {waiting.length === 0 ? (
+        <EmptyState icon={ClipboardList} title={tHome("storekeeperEmptyTitle")} body={tHome("storekeeperEmptyBody")} />
+      ) : (
+        <section className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
+          <h2 className="text-lg font-semibold">
+            {t("queue")} <span className="text-sm font-normal text-muted-foreground">({waiting.length})</span>
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("queueHint")}</p>
+          {waiting.map((requisition) => (
+            <RequisitionCard key={requisition.id} requisition={requisition} showWho />
+          ))}
+        </section>
+      )}
+    </>
   );
 }
 

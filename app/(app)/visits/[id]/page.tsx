@@ -9,6 +9,7 @@ import { can } from "@/lib/permissions";
 import { tenantContext } from "@/lib/session";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { getVisit } from "@/lib/visits";
+import { requisitionCounts } from "@/lib/requisitions";
 import { listRepairTypes, listWork } from "@/lib/work";
 import { WorkPanel } from "./work-panel";
 
@@ -31,6 +32,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
   // One after another: the local dev database mixes up simultaneous queries.
   const work = await listWork(db, visit.id);
   const options = canRecord ? await listRepairTypes(db) : [];
+  const requisitions = await requisitionCounts(db, visit.id);
   // The people behind the car are for the counter (lib/access.ts).
   const counter = can(session.role, "counter.view");
 
@@ -96,6 +98,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
         <WorkPanel
           visitId={visit.id}
           canRecord={canRecord}
+          canRequest={visit.closedAt == null && can(session.role, "requisition.create")}
           options={options}
           rows={work.map((row) => ({
             id: row.id,
@@ -106,6 +109,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
             addedByName: row.addedByName,
             // A Mechanic changes only their own work; the counter any (lib/work.ts).
             mine: session.role !== "MECHANIC" || row.addedByStaffId === session.staffId,
+            requisitions: requisitions.get(row.id) ?? 0,
           }))}
         />
       </section>

@@ -10,7 +10,8 @@ The product is set up ([issue 11](https://github.com/tradergunny/ratchaphruk-fle
 - Managers, Clerks and Sales sign in with email and password. Mechanics and Storekeepers tap their name on a Branch's Tablet and type a four-digit PIN.
 - A Manager adds Branches and staff and sets or resets a PIN, under ตั้งค่า.
 - At the counter (Manager, Clerk), typing part of a plate finds the car with its Cooperative, its Contract Holder and its regular Drivers. A car that is not found is added there. Changing the Contract Holder ends the old period and keeps it. A Manager adds Cooperatives under ตั้งค่า.
-- The other home screens are still empty. Visits and Parts Requisitions come with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
+- A Mechanic asks the parts room for parts (เบิกอะไหล่), for a piece of work on a car or for the workshop. The Branch's Storekeeper sees each one arrive on their screen within a few seconds, without reloading.
+- The other home screens are still empty. The rest of release 1 comes with the issues under [release 1](https://github.com/tradergunny/ratchaphruk-fleet/issues/7).
 
 It runs on made-up data only, locally and at the [demo address](#the-demo-address). No real person's name, phone or LINE contact goes in before the workshop signs the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)).
 
@@ -59,7 +60,7 @@ Each Branch also has Mechanics and a Storekeeper, who have no email. To sign in 
 
 1. Sign in as the Manager or a Clerk and open แท็บเล็ต.
 2. Set this browser up as a Tablet. You are signed out and shown the Branch's names.
-3. Tap a name and type the PIN, `1234`. A Mechanic sees the Branch's cars in the workshop and records the work on each.
+3. Tap a name and type the PIN, `1234`. A Mechanic sees the Branch's cars in the workshop, records the work on each and asks for parts. The Storekeeper (วิไล) sees the requisitions waiting.
 
 That password and PIN only ever exist on a local database: the seed refuses to use them on a hosted one.
 
@@ -94,6 +95,7 @@ lib/cars.ts             # cars, Cooperatives, Contract Holder periods, regular D
 lib/visits.ts           # opening a Visit, open Visits, a car's Visits across Branches
 lib/work.ts             # the work on a Visit, and the Repair Type list
 lib/parts.ts            # the Parts List; its prices are stripped for those who never see one
+lib/requisitions.ts     # Parts Requisitions: a Mechanic asks, the parts room's queue
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time

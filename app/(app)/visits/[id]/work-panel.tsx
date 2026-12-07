@@ -1,6 +1,7 @@
 "use client";
 
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { ClipboardList, Pencil, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "@/components/blocks/action-form";
@@ -21,6 +22,8 @@ export type Row = {
   addedByName: string;
   /** This person may change or remove it. */
   mine: boolean;
+  /** How many Parts Requisitions name it. */
+  requisitions: number;
 };
 
 /** How many Repair Types a search suggests at once. */
@@ -40,12 +43,15 @@ export function WorkPanel({
   rows,
   options,
   canRecord,
+  canRequest,
 }: {
   visitId: string;
   rows: Row[];
   options: Option[];
   /** The Visit is open and this person records work. */
   canRecord: boolean;
+  /** The Visit is open and this person asks the parts room for parts. */
+  canRequest: boolean;
 }) {
   const t = useTranslations("work");
   const [editing, setEditing] = useState<string | null>(null);
@@ -76,6 +82,7 @@ export function WorkPanel({
                 visitId={visitId}
                 row={row}
                 canChange={canRecord && row.mine}
+                canRequest={canRequest}
                 onEdit={() => setEditing(row.id)}
               />
             ),
@@ -102,11 +109,13 @@ function WorkLine({
   visitId,
   row,
   canChange,
+  canRequest,
   onEdit,
 }: {
   visitId: string;
   row: Row;
   canChange: boolean;
+  canRequest: boolean;
   onEdit: () => void;
 }) {
   const t = useTranslations();
@@ -118,10 +127,25 @@ function WorkLine({
       <div className="min-w-0 flex-1">
         <p className="text-lg font-semibold">{row.title}</p>
         <p className="text-sm text-muted-foreground">
-          {[row.group ?? t("work.typed"), t("work.by", { name: row.addedByName })].join(" · ")}
+          {[
+            row.group ?? t("work.typed"),
+            t("work.by", { name: row.addedByName }),
+            row.requisitions > 0 ? t("work.requisitions", { count: row.requisitions }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
         {row.note && <p className="mt-1">{row.note}</p>}
       </div>
+      {canRequest && !confirming && (
+        <Link
+          href={`/requisitions/new?work=${row.id}`}
+          className="flex h-12 items-center gap-2 rounded-[12px] fill-primary px-4 text-base font-medium hover:brightness-105"
+        >
+          <ClipboardList className="size-5" aria-hidden />
+          {t("req.new")}
+        </Link>
+      )}
       {canChange && (
         <div className="flex gap-2">
           {confirming ? (

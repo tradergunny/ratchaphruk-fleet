@@ -52,6 +52,8 @@ beforeAll(async () => {
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
   const inThem = { where: { workshopId: { in: workshopIds } } };
+  await prismaUnscoped.requisitionLine.deleteMany(inThem);
+  await prismaUnscoped.partsRequisition.deleteMany(inThem);
   await prismaUnscoped.part.deleteMany(inThem);
   await prismaUnscoped.workItem.deleteMany(inThem);
   await prismaUnscoped.repairType.deleteMany(inThem);
@@ -640,6 +642,85 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
         await expect(prismaUnscoped.workItem.create({ data: { ...work, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
       }
     });
+
+    describe("issue 17 models (PartsRequisition, RequisitionLine)", () => {
+      const req = {} as Record<"A" | "B", { requisition: string; line: string; part: string }>;
+
+      beforeAll(async () => {
+        for (const [key, workshopId, staffId] of [
+          ["A", workshopA.id, staffA.id],
+          ["B", workshopB.id, staffB.id],
+        ] as const) {
+          const part = await prismaUnscoped.part.create({ data: { workshopId, name: `${run} น็อต`, priceSatang: 100 } });
+          const requisition = await prismaUnscoped.partsRequisition.create({
+            data: {
+              workshopId,
+              branchId: made[key].branch,
+              visitId: made[key].visit,
+              workItemId: list[key].work,
+              requestedByStaffId: staffId,
+              requestedByName: "x",
+            },
+          });
+          const line = await prismaUnscoped.requisitionLine.create({
+            data: {
+              workshopId,
+              branchId: made[key].branch,
+              requisitionId: requisition.id,
+              partId: part.id,
+              name: "x",
+              quantity: 1,
+              position: 0,
+            },
+          });
+          req[key] = { requisition: requisition.id, line: line.id, part: part.id };
+        }
+      });
+
+      it("each Workshop sees only its own requisitions and their rows", async () => {
+        const db = forWorkshop(workshopA.id);
+        expect((await db.partsRequisition.findMany({})).map((r) => r.id)).toEqual([req.A.requisition]);
+        expect((await db.requisitionLine.findMany({})).map((l) => l.id)).toEqual([req.A.line]);
+        await expect(
+          db.requisitionLine.update({ where: { id: req.B.line }, data: { quantity: 9 } }),
+        ).rejects.toThrow(TenantGuardError);
+      });
+
+      it("the composite FKs reject a requisition or row that points into another Workshop", async () => {
+        const requisition = {
+          workshopId: workshopA.id,
+          branchId: made.A.branch,
+          requestedByStaffId: staffA.id,
+          requestedByName: "x",
+        };
+        for (const wrong of [
+          { branchId: made.B.branch },
+          { requestedByStaffId: staffB.id },
+          { visitId: made.B.visit, workItemId: list.A.work },
+          { visitId: made.A.visit, workItemId: list.B.work },
+        ]) {
+          await expect(
+            prismaUnscoped.partsRequisition.create({ data: { ...requisition, ...wrong } }),
+            JSON.stringify(wrong),
+          ).rejects.toThrow();
+        }
+        const line = { workshopId: workshopA.id, branchId: made.A.branch, requisitionId: req.A.requisition, name: "x", quantity: 1, position: 1 };
+        for (const wrong of [{ branchId: made.B.branch }, { requisitionId: req.B.requisition }, { partId: req.B.part }]) {
+          await expect(prismaUnscoped.requisitionLine.create({ data: { ...line, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+        }
+      });
+
+      it("the database holds a requisition to a car with its work, or to neither", async () => {
+        const requisition = { workshopId: workshopA.id, branchId: made.A.branch, requestedByStaffId: staffA.id, requestedByName: "x" };
+        await expect(prismaUnscoped.partsRequisition.create({ data: { ...requisition, visitId: made.A.visit } })).rejects.toThrow();
+        await expect(prismaUnscoped.partsRequisition.create({ data: { ...requisition, workItemId: list.A.work } })).rejects.toThrow();
+        await expect(
+          prismaUnscoped.requisitionLine.create({
+            data: { workshopId: workshopA.id, branchId: made.A.branch, requisitionId: req.A.requisition, name: "x", quantity: 0, position: 2 },
+          }),
+        ).rejects.toThrow();
+      });
+    });
   });
 
   it("each Workshop sees only its own Visits and Contract Mismatches", async () => {
@@ -696,7 +777,7 @@ describe("issue 16 model is scoped (Part) and pinned to its Workshop", () => {
 
   it("each Workshop sees and changes only its own Parts List", async () => {
     const db = forWorkshop(workshopA.id);
-    expect((await db.part.findMany({})).map((p) => p.id)).toEqual([parts.A]);
+    expect((await db.part.findMany({ where: { name: "ผ้าเบรกหน้า" } })).map((p) => p.id)).toEqual([parts.A]);
     expect(await db.part.findUnique({ where: { id: parts.B } })).toBeNull();
     await expect(db.part.update({ where: { id: parts.B }, data: { priceSatang: 1 } })).rejects.toThrow(TenantGuardError);
     expect(await db.part.updateMany({ where: { id: parts.B }, data: { priceSatang: 1 } })).toEqual({ count: 0 });
