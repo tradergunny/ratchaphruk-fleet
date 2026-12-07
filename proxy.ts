@@ -9,13 +9,22 @@ import { TABLET_COOKIE } from "@/lib/tablet";
 // - /tablet: name and PIN. It is not open to the world: the page itself shows
 //   nothing unless this browser holds a Tablet's secret (lib/tablet.ts).
 //
-// Whoever adds another public route (the driver's LINE pages in release 3)
-// must name it here and say what protects it.
+// Whoever adds another public route must name it here and say what protects
+// it.
 const PUBLIC_PATHS = new Set(["/login", "/tablet"]);
 
+// Open to anyone, signed in or not (issue 28):
+// - /line/link/<secret>: the page a person opens from a LINE link. The
+//   secret protects it; it shows a plate and changes nothing (lib/line-link.ts).
+// - /api/line/webhook: LINE's calls, refused without LINE's signature
+//   (lib/line-webhook.ts).
+const OPEN_PREFIXES = ["/line/link/", "/api/line/webhook"];
+
 export const proxy = auth((req) => {
+  const path = req.nextUrl.pathname;
+  if (OPEN_PREFIXES.some((prefix) => path.startsWith(prefix))) return;
   const isLoggedIn = !!req.auth;
-  const isPublic = PUBLIC_PATHS.has(req.nextUrl.pathname);
+  const isPublic = PUBLIC_PATHS.has(path);
 
   if (!isLoggedIn && !isPublic) {
     // A set-up Tablet goes back to its list of names, not to the email form.

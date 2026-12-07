@@ -273,6 +273,29 @@ describe("cars and their people (issue 13)", () => {
   });
 });
 
+describe("a person's LINE linked to a car (issue 28)", () => {
+  it("follows the car's people: Workshop-wide, and only the counter and Sales read or write it", () => {
+    expect(BRANCH_SCOPED_MODELS).not.toContain("LineLink");
+    expect([...POLICY.LineLink.read].sort()).toEqual(["CLERK", "MANAGER", "SALES"]);
+    expect([...POLICY.LineLink.write].sort()).toEqual(["CLERK", "MANAGER", "SALES"]);
+  });
+
+  it("a Mechanic or Storekeeper cannot reach it through the car", async () => {
+    for (const who of [f.mechanicA, f.storekeeperA]) {
+      const db = forStaff(f.actor(who));
+      await expect(db.car.findMany({ include: { lineLinks: true } })).rejects.toThrow(AccessError);
+      await expect(db.car.findMany({ where: { lineLinks: { some: {} } } })).rejects.toThrow(AccessError);
+    }
+  });
+
+  it("the LINE user a link holds is a secret, like a token hash", () => {
+    for (const role of ROLES) {
+      expect(hiddenFor(role)("lineUserId"), role).toBe(true);
+      expect(hiddenFor(role)("tokenHash"), role).toBe(true);
+    }
+  });
+});
+
 describe("the Repair Type list and the work on a Visit (issue 15)", () => {
   it("the list is Workshop-wide: everyone reads it, only a Manager changes it", () => {
     for (const model of ["RepairGroup", "RepairType"] as const) {

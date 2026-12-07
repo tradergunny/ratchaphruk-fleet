@@ -4,13 +4,14 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { CarError } from "@/lib/cars";
+import type { LineLinkError } from "@/lib/line-link";
 import type { PartError } from "@/lib/parts";
 import type { RequisitionError } from "@/lib/requisitions";
 import type { WorkError } from "@/lib/work";
 import type { AdminError } from "@/lib/staff-admin";
 import { cn } from "@/lib/utils";
 
-export type FormState = { error?: AdminError | CarError | WorkError | PartError | RequisitionError; ok?: true };
+export type FormState = { error?: AdminError | CarError | WorkError | PartError | RequisitionError | LineLinkError; ok?: true };
 export type FormAction = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 /**

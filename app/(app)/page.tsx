@@ -147,6 +147,7 @@ async function Counter({
               locale={locale}
               canManage={canManage}
               canOpen={canOpen}
+              canLink={can(session.role, "line.link")}
               openVisit={inWorkshop.get(car.id) ?? null}
               // Its page is in reach only at the Visit's own Branch (lib/access.ts).
               visitInReach={!session.branchId || inWorkshop.get(car.id)?.branchId === session.branchId}
