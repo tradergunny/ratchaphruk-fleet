@@ -220,7 +220,15 @@ describe("the Storekeeper sees it arrive; the Mechanic sees where their own stan
   it("a Mechanic's own list shows only theirs, newest first, with where each stands", async () => {
     const sent = await createRequisition(as(f.mechanicA), { lines: [{ name: "ผ้าเช็ดมือ", quantity: 3 }] });
     if (!sent.ok) throw new Error(sent.error);
-    await prismaUnscoped.partsRequisition.update({ where: { id: sent.id }, data: { status: "HANDED_OVER" } });
+    await prismaUnscoped.partsRequisition.update({
+      where: { id: sent.id },
+      data: {
+        status: "HANDED_OVER",
+        handedOverByStaffId: f.storekeeperA.id,
+        handedOverByName: f.storekeeperA.name,
+        handedOverAt: new Date(),
+      },
+    });
     const mine = await myRequisitions(forStaff(f.actor(f.mechanicA)), f.mechanicA.id);
     expect(mine[0]).toMatchObject({ id: sent.id, status: "HANDED_OVER", plate: null, workTitle: null });
     expect(mine.every((requisition) => requisition.requestedByName === f.mechanicA.name)).toBe(true);

@@ -720,6 +720,48 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
           }),
         ).rejects.toThrow();
       });
+
+      it("issue 18: handover and signature point only into the same Workshop, and each step is whole", async () => {
+        const handed = { status: "HANDED_OVER" as const, handedOverByName: "x", handedOverAt: new Date() };
+        // Who handed over and who signed must be staff of this Workshop.
+        await expect(
+          prismaUnscoped.partsRequisition.update({
+            where: { id: req.A.requisition },
+            data: { ...handed, handedOverByStaffId: staffB.id },
+          }),
+        ).rejects.toThrow();
+        // A part handed over must be on this Workshop's Parts List.
+        await expect(
+          prismaUnscoped.requisitionLine.update({
+            where: { id: req.A.line },
+            data: { givenPartId: req.B.part, givenName: "x", givenQuantity: 1 },
+          }),
+        ).rejects.toThrow();
+        // A step never half-recorded: handed over without who, signed without a signature.
+        await expect(
+          prismaUnscoped.partsRequisition.update({ where: { id: req.A.requisition }, data: { status: "HANDED_OVER" } }),
+        ).rejects.toThrow();
+        await expect(
+          prismaUnscoped.partsRequisition.update({
+            where: { id: req.A.requisition },
+            data: { ...handed, handedOverByStaffId: staffA.id, status: "SIGNED", receivedByStaffId: staffA.id, receivedByName: "x", signedAt: new Date() },
+          }),
+        ).rejects.toThrow();
+        // What was handed over is named and counted together, and never below 0.
+        for (const wrong of [
+          { givenQuantity: 1 },
+          { givenName: "x" },
+          { givenName: "x", givenQuantity: -1 },
+          { givenName: " ", givenQuantity: 1 },
+        ]) {
+          await expect(
+            prismaUnscoped.requisitionLine.update({ where: { id: req.A.line }, data: wrong }),
+            JSON.stringify(wrong),
+          ).rejects.toThrow();
+        }
+        const row = await prismaUnscoped.partsRequisition.findUniqueOrThrow({ where: { id: req.A.requisition } });
+        expect(row.status).toBe("WAITING");
+      });
     });
   });
 

@@ -50,8 +50,13 @@ export const PERMISSIONS = {
   "parts.manage": ["MANAGER"],
   /** Ask the parts room for parts (issue 17). */
   "requisition.create": ["MECHANIC"],
-  /** The parts room's screen: this Branch's Parts Requisitions (issues 17 and 18). */
+  /**
+   * The parts room's screen: this Branch's Parts Requisitions, handing parts
+   * over, and the Mechanic signing for them on the same Tablet (issues 17, 18).
+   */
   "requisition.handle": ["STOREKEEPER"],
+  /** Open one Parts Requisition: what was asked for, handed over and signed (issue 18). */
+  "requisition.view": ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

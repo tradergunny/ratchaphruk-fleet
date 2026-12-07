@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { formatTime } from "@/lib/dates";
@@ -15,7 +16,10 @@ const STATUS_CLASS = {
 export async function RequisitionCard({ requisition, showWho = false }: { requisition: RequisitionView; showWho?: boolean }) {
   const t = await getTranslations("req");
   return (
-    <article className="flex flex-col gap-3 rounded-[16px] bg-card px-4 py-3 ring-1 ring-border">
+    <Link
+      href={`/requisitions/${requisition.id}`}
+      className="flex flex-col gap-3 rounded-[16px] bg-card px-4 py-3 ring-1 ring-border hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {requisition.plate ? (
           <>
@@ -36,22 +40,70 @@ export async function RequisitionCard({ requisition, showWho = false }: { requis
           {t(`status.${requisition.status}`)}
         </span>
       </header>
-      <ul className="flex flex-col gap-1">
-        {requisition.lines.map((line) => (
-          <li key={line.id} className="flex items-baseline gap-3 text-lg">
-            <span className="min-w-0 flex-1">
-              {line.name}
-              {line.partId == null && <span className="ml-2 text-sm text-muted-foreground">({t("typed")})</span>}
-            </span>
-            <span className="font-semibold tabular-nums">× {line.quantity}</span>
-          </li>
-        ))}
-      </ul>
+      <RequisitionLines lines={requisition.lines} />
       <p className="text-sm text-muted-foreground">
         {[showWho ? t("by", { name: requisition.requestedByName }) : null, formatTime(requisition.createdAt)]
           .filter(Boolean)
           .join(" · ")}
       </p>
-    </article>
+    </Link>
+  );
+}
+
+/**
+ * Each part: as asked for, and once handed over, what was actually given
+ * beside it (decision 26). A swap, a typed name matched to the Parts List, a
+ * changed quantity and an unavailable part each say so.
+ */
+export async function RequisitionLines({ lines }: { lines: RequisitionView["lines"] }) {
+  const t = await getTranslations();
+  return (
+    <ul className="flex flex-col gap-2">
+      {lines.map((line) => {
+        const asked = (
+          <>
+            {line.name}
+            {line.partId == null && <span className="ml-2 text-sm text-muted-foreground">({t("req.typed")})</span>}
+          </>
+        );
+        if (line.givenQuantity == null || line.givenName == null) {
+          return (
+            <li key={line.id} className="flex items-baseline gap-3 text-lg">
+              <span className="min-w-0 flex-1">{asked}</span>
+              <span className="font-semibold tabular-nums">× {line.quantity}</span>
+            </li>
+          );
+        }
+        const unavailable = line.givenQuantity === 0;
+        const otherPart = line.givenPartId !== line.partId || line.givenName !== line.name;
+        const matched = otherPart && line.partId == null && line.givenPartId != null;
+        return (
+          <li key={line.id} className="flex flex-col gap-0.5">
+            <div className="flex items-baseline gap-3 text-lg">
+              <span className={cn("min-w-0 flex-1", unavailable && "text-muted-foreground line-through")}>
+                {line.givenName}
+              </span>
+              {unavailable ? (
+                <span className="rounded-full bg-bad/10 px-2.5 py-0.5 text-sm font-medium text-bad">
+                  {t("handover.unavailable")}
+                </span>
+              ) : (
+                <span className="font-semibold tabular-nums">× {line.givenQuantity}</span>
+              )}
+            </div>
+            {(otherPart || line.givenQuantity !== line.quantity) && (
+              <p className="text-sm text-muted-foreground">
+                {otherPart && (
+                  <span className="mr-2 rounded-full bg-warn/15 px-2 py-0.5 font-medium text-warn">
+                    {matched ? t("handover.matched") : t("handover.swapped")}
+                  </span>
+                )}
+                {t("handover.askedFor", { name: line.name, quantity: line.quantity })}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

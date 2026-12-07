@@ -1,15 +1,13 @@
 "use client";
 
-import { ArrowLeft, Delete } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
+import { PinPad } from "@/components/blocks/pin-pad";
 import { PIN_LENGTH } from "@/lib/pin-format";
-import { cn } from "@/lib/utils";
 import { pinSignIn, type PinSignInState } from "./actions";
 
 type Person = { id: string; name: string; role: "MECHANIC" | "STOREKEEPER" };
-
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 /**
  * The Tablet's two steps: tap your name, type your PIN. The PIN goes in on
@@ -101,74 +99,15 @@ export function TabletSignIn({ people }: { people: Person[] }) {
         {t("tablet.enterPin", { name: person.name })}
       </h2>
 
-      <div
-        role="status"
-        aria-label={t("tablet.pinDigits", { count: pin.length, total: PIN_LENGTH })}
-        className="flex gap-4"
-      >
-        {Array.from({ length: PIN_LENGTH }, (_, index) => (
-          <span
-            key={index}
-            className={cn(
-              "size-4 rounded-full border-2",
-              index < pin.length ? "border-primary bg-primary" : "border-input",
-            )}
-          />
-        ))}
-      </div>
-
-      <p role="alert" className={cn("min-h-6 text-center text-bad", !error && !pending && "invisible")}>
-        {pending
-          ? t("tablet.checking")
-          : error === "locked"
-            ? t("tablet.lockedPin")
-            : error === "wrong"
-              ? t("tablet.wrongPin")
-              : "."}
-      </p>
-
-      <div className="grid w-full grid-cols-3 gap-3">
-        {KEYS.map((digit) => (
-          <PadKey key={digit} onClick={() => press(digit)} disabled={pending}>
-            {digit}
-          </PadKey>
-        ))}
-        <span />
-        <PadKey onClick={() => press("0")} disabled={pending}>
-          0
-        </PadKey>
-        <PadKey
-          onClick={() => setPin((value) => value.slice(0, -1))}
-          disabled={pending || pin.length === 0}
-          label={t("tablet.delete")}
-        >
-          <Delete className="size-7" aria-hidden />
-        </PadKey>
-      </div>
+      <PinPad
+        filled={pin.length}
+        pending={pending}
+        message={
+          error === "locked" ? t("tablet.lockedPin") : error === "wrong" ? t("tablet.wrongPin") : undefined
+        }
+        onDigit={press}
+        onDelete={() => setPin((value) => value.slice(0, -1))}
+      />
     </div>
-  );
-}
-
-function PadKey({
-  children,
-  onClick,
-  disabled,
-  label,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  label?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="grid h-[72px] place-items-center rounded-[18px] bg-muted text-[28px] font-medium outline-none select-none hover:bg-border focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px disabled:opacity-50"
-    >
-      {children}
-    </button>
   );
 }
