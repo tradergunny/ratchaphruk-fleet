@@ -1,7 +1,9 @@
-import { ArrowLeft, Clock, Gauge, Lock, Printer, Wrench } from "lucide-react";
+import { ArrowLeft, Banknote, Building2, Camera, CircleSlash, Clock, Gauge, History, Lock, MapPin, Package, PenLine, Printer, RotateCcw, Store, TriangleAlert, UserRound, Wrench } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
 import { listReopenings, visitBill } from "@/lib/closing";
@@ -90,8 +92,10 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
             </span>
           )}
         </div>
-        <p className="text-muted-foreground">
-          {[visit.car.province, visit.car.cooperative.name, visit.branchName].filter(Boolean).join(" · ")}
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+          {visit.car.province && <Fact icon={MapPin} label={visit.car.province} />}
+          <Fact icon={Building2} label={visit.car.cooperative.name} />
+          {visit.branchName && <Fact icon={Store} label={visit.branchName} />}
         </p>
 
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-lg">
@@ -112,22 +116,17 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
         </ul>
 
         {counter && (
-          <p className="rounded-[14px] bg-muted px-4 py-3 text-sm text-muted-foreground">
-            {[
-              t("charged", { name: visit.chargedName }),
-              visit.chargedDriverId == null ? t("mismatch") : null,
-              visit.broughtByName ? t("broughtBy", { name: visit.broughtByName }) : null,
-              t("openedBy", { name: visit.openedByName }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-[14px] bg-muted px-4 py-3 text-sm text-muted-foreground">
+            <Fact icon={Banknote} label={t("charged", { name: visit.chargedName })} className="font-medium text-foreground" />
+            {visit.chargedDriverId == null && <Fact icon={TriangleAlert} label={t("mismatch")} className="text-warn" />}
+            {visit.broughtByName && <Fact icon={UserRound} label={t("broughtBy", { name: visit.broughtByName })} />}
+            <Fact icon={PenLine} label={t("openedBy", { name: visit.openedByName })} />
           </p>
         )}
       </section>
 
       <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-        <h2 className="text-xl font-semibold">{t("title")}</h2>
-        {visit.closedAt != null && <p className="text-muted-foreground">{t("closedNote")}</p>}
+        <SectionTitle icon={Wrench} title={t("title")} hint={visit.closedAt != null ? t("closedNote") : undefined} />
         <WorkPanel
           visitId={visit.id}
           canRecord={canRecord}
@@ -148,10 +147,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
       </section>
 
       <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">{tPhotos("title", { count: photos.length })}</h2>
-          <p className="text-muted-foreground">{closed ? tPhotos("closedNote") : tPhotos("hint")}</p>
-        </div>
+        <SectionTitle icon={Camera} title={tPhotos("title", { count: photos.length })} hint={closed ? tPhotos("closedNote") : tPhotos("hint")} />
         <PhotoPanel
           visitId={visit.id}
           canChange={!closed && can(session.role, "photo.add")}
@@ -175,10 +171,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
           id="requisitions"
           className="flex scroll-mt-24 flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8"
         >
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">{tReq("ofVisit", { count: requisitionList.length })}</h2>
-            <p className="text-muted-foreground">{tReq("ofVisitHint")}</p>
-          </div>
+          <SectionTitle icon={Package} title={tReq("ofVisit", { count: requisitionList.length })} hint={tReq("ofVisitHint")} />
           <ul className="flex flex-col gap-2">
             {requisitionList.map((requisition) => (
               <li key={requisition.id}>
@@ -191,12 +184,11 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
 
       {bill && bill.items.length > 0 && (
         <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">{tClosing("title")}</h2>
-            <p className="text-muted-foreground">
-              {closed ? tClosing("chargedTo", { name: visit.chargedName }) : tClosing("hint")}
-            </p>
-          </div>
+          <SectionTitle
+            icon={Banknote}
+            title={tClosing("title")}
+            hint={closed ? tClosing("chargedTo", { name: visit.chargedName }) : tClosing("hint")}
+          />
           <BillPanel
             visitId={visit.id}
             items={bill.items}
@@ -218,8 +210,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
 
       {bill && !closed && bill.items.length === 0 && (
         <section className="flex flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-          <h2 className="text-xl font-semibold">{tClosing("noRepairTitle")}</h2>
-          <p className="text-muted-foreground">{tClosing("noRepairHint")}</p>
+          <SectionTitle icon={CircleSlash} title={tClosing("noRepairTitle")} hint={tClosing("noRepairHint")} />
           <ReasonForm visitId={visit.id} kind="noRepair" />
         </section>
       )}
@@ -253,8 +244,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
           )}
           {can(session.role, "visit.reopen") && (
             <div className="flex flex-col gap-2 border-t border-border pt-3">
-              <h2 className="text-lg font-semibold">{tClosing("reopenTitle")}</h2>
-              <p className="text-muted-foreground">{tClosing("reopenHint")}</p>
+              <SectionTitle icon={RotateCcw} title={tClosing("reopenTitle")} hint={tClosing("reopenHint")} />
               <ReasonForm visitId={visit.id} kind="reopen" />
             </div>
           )}
@@ -263,7 +253,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
 
       {reopenings.length > 0 && (
         <section className="flex flex-col gap-2 rounded-card bg-card px-5 py-5 shadow-card sm:px-8">
-          <h2 className="font-semibold">{tClosing("reopenings")}</h2>
+          <SectionTitle icon={History} title={tClosing("reopenings")} />
           <ul className="flex flex-col gap-1 text-muted-foreground">
             {reopenings.map((reopening) => (
               <li key={reopening.id}>

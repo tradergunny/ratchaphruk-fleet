@@ -1,7 +1,10 @@
-import { ArrowLeft, ArrowRight, CarFront, Gauge, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, CalendarDays, CarFront, Gauge, History, MapPin, MessageCircle, Store } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Avatar } from "@/components/blocks/avatar";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
@@ -59,19 +62,20 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
             {car.cooperative.name}
           </span>
         </div>
-        {car.province && <p className="text-muted-foreground">{car.province}</p>}
+        {car.province && <Fact icon={MapPin} label={car.province} className="text-muted-foreground" />}
         <p className="flex items-center gap-2 text-lg">
           <Gauge className="size-5 text-muted-foreground" aria-hidden />
           {lastMileageKm != null ? t("lastMileage", { km: lastMileageKm.toLocaleString("en-US") }) : t("noMileage")}
         </p>
 
         {regularDrivers && (
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <div>
-              <dt className="mb-1 text-sm font-semibold text-muted-foreground">{tCars("contractHolder")}</dt>
-              <dd>
+              <dt className="mb-2 text-sm font-semibold text-muted-foreground">{tCars("contractHolder")}</dt>
+              <dd className="flex items-start gap-3">
+                <Avatar tone={contract ? "holder" : "empty"} />
                 {contract ? (
-                  <>
+                  <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2 font-semibold">
                       {contract.driver.name}
                       {lineLinked.includes(contract.driver.id) && <LineBadge />}
@@ -79,23 +83,29 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
                     <span className="block text-sm text-muted-foreground">
                       {tCars("since", { date: formatDate(contract.startsOn, locale) })}
                     </span>
-                  </>
+                  </span>
                 ) : (
-                  <span className="text-muted-foreground">{tCars("noContractHolder")}</span>
+                  <span className="self-center text-muted-foreground">{tCars("noContractHolder")}</span>
                 )}
               </dd>
             </div>
             <div>
-              <dt className="mb-1 text-sm font-semibold text-muted-foreground">{tCars("regularDrivers")}</dt>
+              <dt className="mb-2 text-sm font-semibold text-muted-foreground">{tCars("regularDrivers")}</dt>
               <dd>
                 {regularDrivers.length === 0 ? (
-                  <span className="text-muted-foreground">{tCars("noRegularDrivers")}</span>
+                  <span className="flex items-center gap-3 text-muted-foreground">
+                    <Avatar tone="empty" />
+                    {tCars("noRegularDrivers")}
+                  </span>
                 ) : (
-                  <ul className="flex flex-col gap-1">
+                  <ul className="flex flex-col gap-3">
                     {regularDrivers.map((regular) => (
-                      <li key={regular.id} className="flex flex-wrap items-center gap-2 font-semibold">
-                        {regular.driver.name}
-                        {lineLinked.includes(regular.driver.id) && <LineBadge />}
+                      <li key={regular.id} className="flex items-center gap-3 font-semibold">
+                        <Avatar tone="driver" />
+                        <span className="flex flex-wrap items-center gap-2">
+                          {regular.driver.name}
+                          {lineLinked.includes(regular.driver.id) && <LineBadge />}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -129,11 +139,7 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
           </section>
         ) : (
           <section className="flex flex-col gap-2 rounded-card bg-card px-5 py-4 shadow-card sm:px-8">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <CarFront className="size-5 text-muted-foreground" aria-hidden />
-              {tFlag("title")}
-            </h2>
-            <p className="text-sm text-muted-foreground">{tFlag("hint")}</p>
+            <SectionTitle icon={CarFront} title={tFlag("title")} hint={tFlag("hint")} />
             <ActionForm action={flagAbandonedAction.bind(null, car.id)} submitLabel={tFlag("flag")} variant="outline">
               <Field label={tFlag("note")}>
                 <input
@@ -148,10 +154,7 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
         ))}
 
       <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">{t("visitsTitle", { count: visits.length })}</h2>
-          <p className="text-muted-foreground">{t("visitsHint")}</p>
-        </div>
+        <SectionTitle icon={History} title={t("visitsTitle", { count: visits.length })} hint={t("visitsHint")} />
         {visits.length === 0 ? (
           <p className="rounded-[16px] bg-muted px-4 py-4 text-muted-foreground">{t("noVisits")}</p>
         ) : (
@@ -180,25 +183,32 @@ async function VisitEntry({ visit, locale }: { visit: HistoryVisit; locale: Date
     <article className="flex flex-col gap-3 rounded-[16px] border border-border px-4 py-4">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-lg font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
-        <span className="font-medium">{visit.branchName}</span>
-        <span className="text-muted-foreground">
-          {t("openedOn", { date: formatDate(visit.openedAt, locale) })}
-          {visit.closedAt && ` · ${t("closedOn", { date: formatDate(visit.closedAt, locale) })}`}
-        </span>
+        <Fact icon={Store} label={visit.branchName} className="self-center font-medium" />
+        <Fact
+          icon={CalendarDays}
+          className="self-center text-muted-foreground"
+          label={
+            t("openedOn", { date: formatDate(visit.openedAt, locale) }) +
+            (visit.closedAt ? ` · ${t("closedOn", { date: formatDate(visit.closedAt, locale) })}` : "")
+          }
+        />
         {open && (
           <span className="ml-auto rounded-full bg-ok/10 px-3 py-0.5 text-sm font-medium text-ok">{t("stillOpen")}</span>
         )}
       </header>
 
-      <p className="text-sm text-muted-foreground">
-        {[
-          visit.mileageKm != null
-            ? t("mileage", { km: visit.mileageKm.toLocaleString("en-US") })
-            : visit.mileageMissingReason && tVisits(`reasons.${visit.mileageMissingReason}`),
-          visit.chargedName && t("charged", { name: visit.chargedName }),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        {(visit.mileageKm != null || visit.mileageMissingReason) && (
+          <Fact
+            icon={Gauge}
+            label={
+              visit.mileageKm != null
+                ? t("mileage", { km: visit.mileageKm.toLocaleString("en-US") })
+                : tVisits(`reasons.${visit.mileageMissingReason!}`)
+            }
+          />
+        )}
+        {visit.chargedName && <Fact icon={Banknote} label={t("charged", { name: visit.chargedName })} />}
       </p>
       <p className="font-medium">{visit.symptom}</p>
 

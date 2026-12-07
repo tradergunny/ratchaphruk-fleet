@@ -1,5 +1,7 @@
+import { Clock, MapPin, Wrench } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
 import { formatDate, formatTime } from "@/lib/dates";
@@ -56,16 +58,22 @@ export async function RequisitionCard({
         </span>
       </header>
       <RequisitionLines lines={requisition.lines} />
-      <p className="text-sm text-muted-foreground">
-        {[
-          branchName ?? null,
-          showWho ? t("by", { name: requisition.requestedByName }) : null,
-          showDate
-            ? `${formatDate(requisition.createdAt, locale, "short")} ${formatTime(requisition.createdAt)}`
-            : formatTime(requisition.createdAt),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        {branchName && <Fact icon={MapPin} label={branchName} />}
+        {showWho && (
+          <Fact icon={Wrench} label={t("by", { name: requisition.requestedByName })}>
+            {requisition.requestedByName}
+          </Fact>
+        )}
+        <Fact
+          icon={Clock}
+          className="tabular-nums"
+          label={
+            showDate
+              ? `${formatDate(requisition.createdAt, locale, "short")} ${formatTime(requisition.createdAt)}`
+              : formatTime(requisition.createdAt)
+          }
+        />
       </p>
     </Link>
   );

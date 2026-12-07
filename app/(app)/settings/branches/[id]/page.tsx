@@ -1,7 +1,9 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Store, TabletSmartphone, UserRoundPlus, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Avatar } from "@/components/blocks/avatar";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { INPUT_CLASS } from "@/lib/ui";
 import { isLocale } from "@/i18n/config";
@@ -73,9 +75,7 @@ export default async function BranchPage({ params }: PageProps<"/settings/branch
       </div>
 
       <section className="rounded-card bg-card p-2 shadow-card">
-        <h2 className="px-4 pt-3 pb-2 text-sm font-semibold text-muted-foreground">
-          {t("settings.staff")}
-        </h2>
+        <SectionTitle icon={UsersRound} title={t("settings.staff")} count={staff.length} className="px-4 pt-3 pb-2" />
         {staff.length === 0 ? (
           <p className="px-4 pb-4 text-muted-foreground">{t("settings.staffEmpty")}</p>
         ) : (
@@ -85,11 +85,12 @@ export default async function BranchPage({ params }: PageProps<"/settings/branch
               const locked = !!person.pinLockedUntil && person.pinLockedUntil > now;
               return (
                 <li key={person.id} className="flex flex-col gap-3 px-4 py-4">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <Avatar tone={person.active ? "holder" : "driver"} className="size-9" />
                     <span className={person.active ? "text-base font-semibold" : "text-base font-semibold text-muted-foreground line-through"}>
                       {person.name}
                     </span>
-                    <span className="text-sm text-muted-foreground">{t(`roles.${person.role}`)}</span>
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm text-muted-foreground">{t(`roles.${person.role}`)}</span>
                     <span className="ml-auto text-sm text-muted-foreground">
                       {!person.active
                         ? t("settings.inactive")
@@ -162,14 +163,13 @@ export default async function BranchPage({ params }: PageProps<"/settings/branch
 
       {branch.active && (
         <section className="rounded-card bg-card px-6 py-5 shadow-card">
-          <h2 className="mb-3 text-base font-semibold">{t("settings.addStaff")}</h2>
+          <SectionTitle icon={UserRoundPlus} title={t("settings.addStaff")} className="mb-3" />
           <AddStaffForm branchId={branch.id} />
         </section>
       )}
 
       <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <h2 className="text-base font-semibold">{t("settings.tablets")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("settings.tabletsHint")}</p>
+        <SectionTitle icon={TabletSmartphone} title={t("settings.tablets")} hint={t("settings.tabletsHint")} />
         {tablets.length === 0 ? (
           <p className="mt-3 text-muted-foreground">{t("tabletSetup.listEmpty")}</p>
         ) : (
@@ -192,7 +192,7 @@ export default async function BranchPage({ params }: PageProps<"/settings/branch
       </section>
 
       <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <h2 className="mb-3 text-base font-semibold">{t("settings.branchName")}</h2>
+        <SectionTitle icon={Store} title={t("settings.branchName")} className="mb-3" />
         <ActionForm action={renameBranchAction} submitLabel={t("settings.rename")} variant="outline">
           <input type="hidden" name="branchId" value={branch.id} />
           <Field label={t("settings.branchName")}>

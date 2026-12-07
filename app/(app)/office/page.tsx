@@ -1,6 +1,8 @@
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, CarFront, Clock, Download, FileSpreadsheet, PenLine, Tag, UserRoundX, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm } from "@/components/blocks/action-form";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
@@ -45,7 +47,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
       </div>
 
       {can(session.role, "office.export") && (
-        <Section title={t("fileTitle")} hint={t("fileHint")}>
+        <Section icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileHint")}>
           <form action="/office/export" method="get" className="flex flex-wrap items-end gap-2 pt-3">
             <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-muted-foreground">
               {t("from")}
@@ -72,7 +74,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
         </Section>
       )}
 
-      <Section title={t("mismatchTitle", { count: mismatches.length })} hint={t("mismatchHint")}>
+      <Section icon={UserRoundX} title={t("mismatchTitle", { count: mismatches.length })} hint={t("mismatchHint")}>
         {mismatches.length === 0 ? (
           <Empty>{t("noMismatches")}</Empty>
         ) : (
@@ -108,7 +110,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
         {mismatches.length === LIST_LIMIT && <p className="pt-2 text-sm text-muted-foreground">{t("limited", { count: LIST_LIMIT })}</p>}
       </Section>
 
-      <Section title={t("abandonedTitle", { count: abandoned.length })} hint={t("abandonedHint")}>
+      <Section icon={CarFront} title={t("abandonedTitle", { count: abandoned.length })} hint={t("abandonedHint")}>
         {abandoned.length === 0 ? (
           <Empty>{t("noAbandoned")}</Empty>
         ) : (
@@ -137,7 +139,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
         )}
       </Section>
 
-      <Section title={t("pricesTitle")} hint={t("pricesHint")}>
+      <Section icon={Tag} title={t("pricesTitle")} hint={t("pricesHint")}>
         {prices.length === 0 ? (
           <Empty>{t("noPrices")}</Empty>
         ) : (
@@ -159,8 +161,10 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
                     {formatVisitNumber(row.visitNumber)}
                   </Link>
                   <span>{row.branchName}</span>
-                  <span>· {t("changedBy", { name: row.byName })}</span>
-                  <span className="tabular-nums">· {when(row.at)}</span>
+                  <Fact icon={PenLine} label={t("changedBy", { name: row.byName })}>
+                    {row.byName}
+                  </Fact>
+                  <Fact icon={Clock} label={when(row.at)} className="tabular-nums" />
                 </p>
               </li>
             ))}
@@ -172,11 +176,10 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({ icon, title, hint, children }: { icon: LucideIcon; title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-card bg-card px-5 py-4 shadow-card">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      <SectionTitle icon={icon} title={title} hint={hint} />
       {children}
     </section>
   );

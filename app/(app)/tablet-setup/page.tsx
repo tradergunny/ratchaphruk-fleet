@@ -1,6 +1,8 @@
-import { TabletSmartphone } from "lucide-react";
+import { CalendarDays, MapPin, MonitorSmartphone, TabletSmartphone } from "lucide-react";
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Fact } from "@/components/blocks/fact";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { INPUT_CLASS } from "@/lib/ui";
 import { Button } from "@/components/ui/button";
@@ -50,10 +52,7 @@ export default async function TabletSetupPage() {
       </div>
 
       <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
-          <TabletSmartphone className="size-5 text-primary" aria-hidden />
-          {t("tabletSetup.thisDevice")}
-        </h2>
+        <SectionTitle icon={TabletSmartphone} title={t("tabletSetup.thisDevice")} className="mb-3" />
         {paired ? (
           <div className="flex flex-col gap-4">
             <p>{t("tabletSetup.pairedAs", { name: paired.name, branch: paired.branchName })}</p>
@@ -104,7 +103,7 @@ export default async function TabletSetupPage() {
       </section>
 
       <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <h2 className="text-base font-semibold">{t("tabletSetup.listTitle")}</h2>
+        <SectionTitle icon={MonitorSmartphone} title={t("tabletSetup.listTitle")} />
         {tablets.length === 0 ? (
           <p className="mt-2 text-muted-foreground">{t("tabletSetup.listEmpty")}</p>
         ) : (
@@ -120,11 +119,11 @@ export default async function TabletSetupPage() {
                       </span>
                     )}
                   </span>
-                  <span className="block text-sm text-muted-foreground">
-                    {branchName.get(tablet.branchId) ?? ""} ·{" "}
-                    {t("tabletSetup.pairedOn", {
-                      date: formatDate(tablet.createdAt, locale, "short"),
-                    })}
+                  <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                    <Fact icon={MapPin} label={branchName.get(tablet.branchId) ?? ""} />
+                    <Fact icon={CalendarDays} label={t("tabletSetup.pairedOn", { date: formatDate(tablet.createdAt, locale, "short") })}>
+                      {formatDate(tablet.createdAt, locale, "short")}
+                    </Fact>
                   </span>
                 </span>
                 <ActionForm
