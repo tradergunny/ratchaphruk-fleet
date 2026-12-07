@@ -104,6 +104,18 @@ export const POLICY = {
   },
   // Raised by the counter; the Manager settles them (issue 27).
   ContractMismatch: { scope: "branch", read: COUNTER, write: COUNTER },
+  // Issue 15. The Repair Type list is the Workshop's own and everyone works
+  // from it: the Mechanic and the Clerk pick from it, Sales names the work
+  // of an Appointment. Only a Manager changes it. Pieces of work belong to
+  // the Visit's Branch; the Mechanic records them and the counter can too.
+  // The Storekeeper reads them, as a Parts Requisition names one (issue 17).
+  RepairGroup: { scope: "workshop", read: ROLES, write: MANAGER_ONLY },
+  RepairType: { scope: "workshop", read: ROLES, write: MANAGER_ONLY },
+  WorkItem: {
+    scope: "branch",
+    read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
+    write: ["MANAGER", "CLERK", "MECHANIC"],
+  },
 } as const satisfies Record<Prisma.ModelName, Policy>;
 
 const policyFor = (model: string): Policy | undefined =>

@@ -12,14 +12,16 @@ import { can, homePath } from "@/lib/permissions";
 import { requireSession, tenantDb, type AppSession } from "@/lib/session";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { listOpenVisits, openVisitsOfCars } from "@/lib/visits";
+import { countWork } from "@/lib/work";
 import { AddCarForm } from "./add-car-form";
 import { CarCard } from "./car-card";
 import { PlateSearch } from "./plate-search";
 
 // The signed-in home. What it shows depends on who is looking: the counter
 // (Manager, Clerk) gets the plate box (issue 13) and the cars now in the
-// workshop (issue 14), the repair area (Mechanic, Storekeeper) is still empty. Sales has no
-// home here and goes to Appointments.
+// workshop (issue 14); the Mechanic gets the cars in their Branch, to record
+// work on (issue 15); the Storekeeper's is still empty. Sales has no home
+// here and goes to Appointments.
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const session = await requireSession();
   if (homePath(session.role) !== "/") redirect(homePath(session.role));
@@ -70,7 +72,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           body={t("storekeeperEmptyBody")}
         />
       ) : (
-        <EmptyState icon={Wrench} title={t("mechanicEmptyTitle")} body={t("mechanicEmptyBody")} />
+        <Workfloor locale={locale} />
       )}
     </div>
   );
@@ -106,7 +108,6 @@ async function Counter({
     cars.map((car) => car.id),
   );
   const openVisits = plate ? [] : await listOpenVisits(db);
-  const now = new Date();
 
   return (
     <>
@@ -124,50 +125,13 @@ async function Counter({
         openVisits.length === 0 ? (
           <EmptyState icon={CarFront} title={tVisits("openEmptyTitle")} body={tVisits("openEmptyBody")} />
         ) : (
-          <section className="rounded-card bg-card p-2 shadow-card">
-            <h2 className="flex items-baseline gap-2 px-4 pt-3 pb-2 text-lg font-semibold">
-              {tVisits("openList")}
-              <span className="text-sm font-normal text-muted-foreground">
-                {tVisits("openCount", { count: openVisits.length })}
-              </span>
-            </h2>
-            <ul className="divide-y">
-              {openVisits.map((visit) => {
-                const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
-                return (
-                  <li key={visit.id}>
-                    <Link
-                      href={`/?plate=${encodeURIComponent(visit.car.plate)}`}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[16px] px-4 py-3 hover:bg-muted"
-                    >
-                      <PlateChip plate={visit.car.plate} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{visit.symptom}</span>
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {[
-                            formatVisitNumber(visit.number),
-                            visit.car.cooperative.name,
-                            visit.chargedName,
-                            session.branchId ? null : visit.branchName,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </span>
-                      <span className="text-sm text-muted-foreground tabular-nums">
-                        {today
-                          ? tVisits("openedAt", { time: formatTime(visit.openedAt) })
-                          : tVisits("openedOn", {
-                              date: formatDate(visit.openedAt, locale, "short"),
-                              time: formatTime(visit.openedAt),
-                            })}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <OpenVisitList
+            title={tVisits("openList")}
+            visits={openVisits}
+            locale={locale}
+            showCharged
+            showBranch={!session.branchId}
+          />
         )
       ) : (
         <>
@@ -185,6 +149,8 @@ async function Counter({
               canManage={canManage}
               canOpen={canOpen}
               openVisit={inWorkshop.get(car.id) ?? null}
+              // Its page is in reach only at the Visit's own Branch (lib/access.ts).
+              visitInReach={!session.branchId || inWorkshop.get(car.id)?.branchId === session.branchId}
             />
           ))}
           {!exact && (
@@ -205,5 +171,106 @@ async function Counter({
         </>
       )}
     </>
+  );
+}
+
+/** The Mechanic's home on the Tablet: the cars in their Branch now. */
+async function Workfloor({ locale }: { locale: Locale }) {
+  const db = await tenantDb();
+  const [t, tVisits] = await Promise.all([getTranslations("work"), getTranslations("home")]);
+  const visits = await listOpenVisits(db);
+  if (visits.length === 0) {
+    return <EmptyState icon={Wrench} title={tVisits("mechanicEmptyTitle")} body={tVisits("mechanicEmptyBody")} />;
+  }
+  const counts = await countWork(
+    db,
+    visits.map((visit) => visit.id),
+  );
+  return (
+    <OpenVisitList
+      title={t("mechanicTitle")}
+      hint={t("mechanicHint")}
+      visits={visits}
+      locale={locale}
+      workCounts={counts}
+      large
+    />
+  );
+}
+
+type OpenVisit = Awaited<ReturnType<typeof listOpenVisits>>[number];
+
+/** Cars in the workshop now, each opening its Visit. */
+async function OpenVisitList({
+  title,
+  hint,
+  visits,
+  locale,
+  showCharged = false,
+  showBranch = false,
+  workCounts,
+  large = false,
+}: {
+  title: string;
+  hint?: string;
+  visits: OpenVisit[];
+  locale: Locale;
+  /** Who the Visit charges: for the counter only. */
+  showCharged?: boolean;
+  showBranch?: boolean;
+  workCounts?: Map<string, number>;
+  /** Tablet-sized rows. */
+  large?: boolean;
+}) {
+  const [tVisits, tWork] = await Promise.all([getTranslations("visits"), getTranslations("work")]);
+  const now = new Date();
+  return (
+    <section className="rounded-card bg-card p-2 shadow-card">
+      <h2 className="flex flex-wrap items-baseline gap-x-2 px-4 pt-3 pb-2 text-lg font-semibold">
+        {title}
+        <span className="text-sm font-normal text-muted-foreground">
+          {tVisits("openCount", { count: visits.length })}
+        </span>
+        {hint && <span className="basis-full text-sm font-normal text-muted-foreground">{hint}</span>}
+      </h2>
+      <ul className="divide-y">
+        {visits.map((visit) => {
+          const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
+          const count = workCounts?.get(visit.id) ?? 0;
+          return (
+            <li key={visit.id}>
+              <Link
+                href={`/visits/${visit.id}`}
+                className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[16px] px-4 hover:bg-muted ${large ? "min-h-20 py-4" : "py-3"}`}
+              >
+                <PlateChip plate={visit.car.plate} size={large ? "xl" : "md"} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate font-medium ${large ? "text-lg" : ""}`}>{visit.symptom}</span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {[
+                      formatVisitNumber(visit.number),
+                      visit.car.cooperative.name,
+                      showCharged ? visit.chargedName : null,
+                      showBranch ? visit.branchName : null,
+                      workCounts ? tWork("workCount", { count }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {today
+                    ? tVisits("openedAt", { time: formatTime(visit.openedAt) })
+                    : tVisits("openedOn", {
+                        date: formatDate(visit.openedAt, locale, "short"),
+                        time: formatTime(visit.openedAt),
+                      })}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -99,6 +99,7 @@ export async function CarCard({
   canManage,
   canOpen,
   openVisit,
+  visitInReach,
 }: {
   car: CarSummary;
   drivers: Person[];
@@ -106,7 +107,9 @@ export async function CarCard({
   canManage: boolean;
   canOpen: boolean;
   /** The car's open Visit at any Branch, if it is in a workshop now. */
-  openVisit: { number: number; branchName: string } | null;
+  openVisit: { id: string; number: number; branchName: string } | null;
+  /** The open Visit's page is in this person's reach. */
+  visitInReach: boolean;
 }) {
   const t = await getTranslations("cars");
   const tVisits = await getTranslations("visits");
@@ -123,9 +126,21 @@ export async function CarCard({
       </header>
 
       {openVisit ? (
-        <p className="rounded-[14px] bg-ok/10 px-4 py-2.5 font-medium text-ok">
-          {tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })}
-        </p>
+        visitInReach ? (
+          <Link
+            href={`/visits/${openVisit.id}`}
+            className="flex items-center gap-2 rounded-[14px] bg-ok/10 px-4 py-2.5 font-medium text-ok hover:bg-ok/15"
+          >
+            <span className="flex-1">
+              {tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })}
+            </span>
+            <ArrowRight className="size-5" aria-hidden />
+          </Link>
+        ) : (
+          <p className="rounded-[14px] bg-ok/10 px-4 py-2.5 font-medium text-ok">
+            {tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })}
+          </p>
+        )
       ) : (
         canOpen && (
           <Link

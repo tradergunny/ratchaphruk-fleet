@@ -49,6 +49,9 @@ model Workshop {
   regularDrivers  RegularDriver[]
   visits          Visit[]
   mismatches      ContractMismatch[]
+  repairGroups    RepairGroup[]
+  repairTypes     RepairType[]
+  workItems       WorkItem[]
 
   @@map("workshops")
 }
@@ -68,6 +71,7 @@ model Branch {
   tablets    Tablet[]
   visits     Visit[]
   mismatches ContractMismatch[]
+  workItems  WorkItem[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, name])
@@ -98,13 +102,14 @@ model Staff {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  workshop      Workshop @relation(fields: [workshopId], references: [id])
+  workshop      Workshop   @relation(fields: [workshopId], references: [id])
   // Composite FK on (workshop_id, branch_id): the database itself rejects a
   // Staff member placed in another Workshop's Branch.
-  branch        Branch?  @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  branch        Branch?    @relation(fields: [workshopId, branchId], references: [workshopId, id])
   user          User?
   pairedTablets Tablet[]
   openedVisits  Visit[]
+  workItems     WorkItem[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@index([workshopId])
@@ -314,6 +319,7 @@ model Visit {
   openedBy      Staff             @relation(fields: [workshopId, openedByStaffId], references: [workshopId, id])
   chargedDriver Driver?           @relation(fields: [workshopId, chargedDriverId], references: [workshopId, id])
   mismatch      ContractMismatch?
+  workItems     WorkItem[]
 
   @@unique([workshopId, id]) // target for same-workshop composite FKs
   @@unique([workshopId, number])
@@ -376,4 +382,85 @@ enum StaffRole {
 enum Locale {
   th
   en
+}
+
+/// Who bears the cost of a piece of work (CONTEXT.md: Payer, ADR-001).
+enum Payer {
+  CONTRACT_HOLDER
+  COOPERATIVE
+}
+
+/// A heading of the Repair Type list, such as suspension or brakes
+/// (CONTEXT.md: Repair Type). Repeat repairs are matched by it later.
+model RepairGroup {
+  id         String   @id @default(cuid())
+  workshopId String   @map("workshop_id")
+  name       String
+  /// Where it sits in the list the Mechanic picks from.
+  position   Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop     @relation(fields: [workshopId], references: [id])
+  types    RepairType[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, name])
+  @@map("repair_groups")
+}
+
+/// One entry of the Workshop's own short list of common repairs, in its own
+/// words (CONTEXT.md: Repair Type). Its suggested price comes with issue 23.
+model RepairType {
+  id         String   @id @default(cuid())
+  workshopId String   @map("workshop_id")
+  groupId    String   @map("group_id")
+  name       String
+  /// Who usually pays for it; the Clerk can change it on a Visit (issue 23).
+  payer      Payer    @default(CONTRACT_HOLDER)
+  /// A retired Repair Type stays on past work but is no longer offered.
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  workshop  Workshop    @relation(fields: [workshopId], references: [id])
+  group     RepairGroup @relation(fields: [workshopId, groupId], references: [workshopId, id])
+  workItems WorkItem[]
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@unique([workshopId, name])
+  @@index([workshopId, groupId])
+  @@map("repair_types")
+}
+
+/// One piece of work on a Visit, recorded by the Mechanic (or the Clerk):
+/// a Repair Type, or freely typed text when nothing fits, and a note
+/// (issue 15, decision 23). Work is never marked finished.
+model WorkItem {
+  id             String   @id @default(cuid())
+  workshopId     String   @map("workshop_id")
+  /// The Visit's Branch, so each Branch sees only its own.
+  branchId       String   @map("branch_id")
+  visitId        String   @map("visit_id")
+  /// Null for freely typed work, which counts toward history but not toward
+  /// repeat warnings.
+  repairTypeId   String?  @map("repair_type_id")
+  /// The Repair Type's name when it was picked, or the typed text.
+  title          String
+  note           String?
+  addedByStaffId String   @map("added_by_staff_id")
+  /// Who added it, copied, so it reads the same after a rename.
+  addedByName    String   @map("added_by_name")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  workshop   Workshop    @relation(fields: [workshopId], references: [id])
+  branch     Branch      @relation(fields: [workshopId, branchId], references: [workshopId, id])
+  visit      Visit       @relation(fields: [workshopId, visitId], references: [workshopId, id])
+  repairType RepairType? @relation(fields: [workshopId, repairTypeId], references: [workshopId, id])
+  addedBy    Staff       @relation(fields: [workshopId, addedByStaffId], references: [workshopId, id])
+
+  @@unique([workshopId, id]) // target for same-workshop composite FKs
+  @@index([workshopId, visitId, createdAt])
+  @@map("work_items")
 }

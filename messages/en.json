@@ -134,6 +134,37 @@
     "openedOn": "in {date} {time}",
     "opened": "Visit {number} opened"
   },
+  "work": {
+    "title": "Work done",
+    "empty": "No work yet. Add it below.",
+    "add": "Add work",
+    "search": "Type the work, e.g. shock, brake, oil",
+    "searchLabel": "Search work",
+    "typed": "Typed",
+    "typeFree": "Type it: {text}",
+    "typeFreeHint": "Not counted in repeat warnings",
+    "noMatch": "Not in the list",
+    "change": "Change",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. left side, front wheel",
+    "by": "by {name}",
+    "edit": "Edit",
+    "save": "Save",
+    "remove": "Remove",
+    "confirmRemove": "Yes, remove",
+    "closedNote": "This Visit is closed. Its work can no longer change.",
+    "mileage": "{km} km",
+    "openedAt": "in {date} {time}",
+    "openedBy": "opened by {name}",
+    "charged": "charged to {name}",
+    "mismatch": "name differs from the contract; the office was told",
+    "broughtBy": "brought in by {name}",
+    "branch": "Branch",
+    "back": "Back",
+    "mechanicTitle": "Cars in this Branch",
+    "mechanicHint": "Tap a car to record the work done",
+    "workCount": "{count, plural, one {# job} other {# jobs}}"
+  },
   "appointments": {
     "title": "Appointments",
     "emptyTitle": "No Appointments yet",
@@ -247,6 +278,10 @@
     "symptomRequired": "Enter the symptom",
     "symptomTooLong": "The symptom is too long",
     "chargedNameRequired": "Enter the name to charge",
-    "alreadyOpen": "This car is already in the workshop"
+    "alreadyOpen": "This car is already in the workshop",
+    "visitClosed": "This Visit is closed",
+    "workTooLong": "The work's name is too long",
+    "noteTooLong": "The note is too long",
+    "notYours": "You can only change work you added"
   }
 }
