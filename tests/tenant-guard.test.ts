@@ -52,6 +52,9 @@ beforeAll(async () => {
 afterAll(async () => {
   const workshopIds = [workshopA.id, workshopB.id];
   const inThem = { where: { workshopId: { in: workshopIds } } };
+  await prismaUnscoped.workItem.deleteMany(inThem);
+  await prismaUnscoped.repairType.deleteMany(inThem);
+  await prismaUnscoped.repairGroup.deleteMany(inThem);
   await prismaUnscoped.contractMismatch.deleteMany(inThem);
   await prismaUnscoped.visit.deleteMany(inThem);
   await prismaUnscoped.regularDriver.deleteMany(inThem);
@@ -572,6 +575,70 @@ describe("issue 14 models are scoped (Visit, ContractMismatch) and pinned to the
       });
       made[key] = { branch: branch.id, car: car.id, visit: visit.id };
     }
+  });
+
+  describe("issue 15 models (RepairGroup, RepairType, WorkItem)", () => {
+    const list = {} as Record<"A" | "B", { group: string; type: string; work: string }>;
+
+    beforeAll(async () => {
+      for (const [key, workshopId, staffId] of [
+        ["A", workshopA.id, staffA.id],
+        ["B", workshopB.id, staffB.id],
+      ] as const) {
+        // The SAME names in both Workshops on purpose: each list is its own.
+        const group = await prismaUnscoped.repairGroup.create({ data: { workshopId, name: "เบรก" } });
+        const type = await prismaUnscoped.repairType.create({
+          data: { workshopId, groupId: group.id, name: "เปลี่ยนผ้าเบรกหน้า" },
+        });
+        const work = await prismaUnscoped.workItem.create({
+          data: {
+            workshopId,
+            branchId: made[key].branch,
+            visitId: made[key].visit,
+            repairTypeId: type.id,
+            title: "x",
+            addedByStaffId: staffId,
+            addedByName: "x",
+          },
+        });
+        list[key] = { group: group.id, type: type.id, work: work.id };
+      }
+    });
+
+    it("each Workshop sees only its own Repair Types and work", async () => {
+      const db = forWorkshop(workshopA.id);
+      expect((await db.repairGroup.findMany({})).map((g) => g.id)).toEqual([list.A.group]);
+      expect((await db.repairType.findMany({})).map((t) => t.id)).toEqual([list.A.type]);
+      expect((await db.workItem.findMany({})).map((w) => w.id)).toEqual([list.A.work]);
+      await expect(
+        db.workItem.update({ where: { id: list.B.work }, data: { title: "x" } }),
+      ).rejects.toThrow(TenantGuardError);
+      await expect(
+        db.repairType.update({ where: { id: list.B.type }, data: { name: "x" } }),
+      ).rejects.toThrow(TenantGuardError);
+    });
+
+    it("the composite FKs reject a Repair Type or piece of work that points into another Workshop", async () => {
+      await expect(
+        prismaUnscoped.repairType.create({ data: { workshopId: workshopA.id, groupId: list.B.group, name: "y" } }),
+      ).rejects.toThrow();
+      const work = {
+        workshopId: workshopA.id,
+        branchId: made.A.branch,
+        visitId: made.A.visit,
+        title: "x",
+        addedByStaffId: staffA.id,
+        addedByName: "x",
+      };
+      for (const wrong of [
+        { branchId: made.B.branch },
+        { visitId: made.B.visit },
+        { repairTypeId: list.B.type },
+        { addedByStaffId: staffB.id },
+      ]) {
+        await expect(prismaUnscoped.workItem.create({ data: { ...work, ...wrong } }), JSON.stringify(wrong)).rejects.toThrow();
+      }
+    });
   });
 
   it("each Workshop sees only its own Visits and Contract Mismatches", async () => {

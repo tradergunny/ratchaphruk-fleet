@@ -46,7 +46,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches, three invented Cooperatives and seven cars (try typing `ทก 12` at the counter).
+Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches, three invented Cooperatives, seven cars (try typing `ทก 12` at the counter), three cars in the workshop, and a drafted Repair Type list (`prisma/repair-types.ts`, not the workshop's own).
 
 | Login | Password | Role | Branch |
 |---|---|---|---|
@@ -59,7 +59,7 @@ Each Branch also has Mechanics and a Storekeeper, who have no email. To sign in 
 
 1. Sign in as the Manager or a Clerk and open แท็บเล็ต.
 2. Set this browser up as a Tablet. You are signed out and shown the Branch's names.
-3. Tap a name and type the PIN, `1234`.
+3. Tap a name and type the PIN, `1234`. A Mechanic sees the Branch's cars in the workshop and records the work on each.
 
 That password and PIN only ever exist on a local database: the seed refuses to use them on a hosted one.
 
@@ -91,6 +91,8 @@ lib/sign-in.ts          # email and password; name and PIN; is a session still g
 lib/pin.ts, tablet.ts   # the four-digit PIN and its lock; a Branch's Tablet
 lib/staff-admin.ts      # what a Manager does to Branches, staff, PINs and Tablets
 lib/cars.ts             # cars, Cooperatives, Contract Holder periods, regular Drivers
+lib/visits.ts           # opening a Visit, open Visits, a car's Visits across Branches
+lib/work.ts             # the work on a Visit, and the Repair Type list
 lib/normalize.ts        # plates (and phones) in one stored form
 lib/money.ts            # money as integer satang, shown as baht
 lib/dates.ts            # Buddhist-era dates in Bangkok time

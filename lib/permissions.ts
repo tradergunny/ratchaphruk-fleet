@@ -37,6 +37,13 @@ export const PERMISSIONS = {
   "car.manage": ["MANAGER", "CLERK"],
   /** Open a Visit when a car arrives (issue 14). */
   "visit.open": ["MANAGER", "CLERK"],
+  /** See an open Visit and the work on it (issue 15). */
+  "visit.view": ["MANAGER", "CLERK", "MECHANIC"],
+  /**
+   * Add, change or remove a piece of work on an open Visit (issue 15). A
+   * Mechanic only changes the work they added themselves (lib/work.ts).
+   */
+  "work.record": ["MANAGER", "CLERK", "MECHANIC"],
   /** Add a Cooperative. */
   "cooperative.manage": ["MANAGER"],
   /** The repair area's home screen on a Tablet. */

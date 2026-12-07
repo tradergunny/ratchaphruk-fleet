@@ -66,7 +66,12 @@ describe("typing a plate shows the car, its Cooperative, its Contract Holder and
     const [found] = await findCars(forStaff(f.actor(f.clerkA)), c.plate);
     expect(found).toMatchObject({ cooperative: { name: "สหกรณ์ทดสอบ" }, contract: { driver: { name: "เจ้าของสัญญา ทดสอบ" } } });
     // Clerk B's counter knows the car is in Branch A.
-    expect((await openVisitsOfCars(f.workshopId, [c.id])).get(c.id)).toEqual({ number: second.number, branchName: "สาขา A" });
+    expect((await openVisitsOfCars(f.workshopId, [c.id])).get(c.id)).toEqual({
+      id: second.id,
+      number: second.number,
+      branchId: f.branchA.id,
+      branchName: "สาขา A",
+    });
   });
 });
 

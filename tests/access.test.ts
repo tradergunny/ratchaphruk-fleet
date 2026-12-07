@@ -46,8 +46,8 @@ const delegate = (db: unknown, model: string) =>
 
 const NO_PRICE_ROLES = ROLES.filter((role) => !can(role, "price.view"));
 
-/** One Visit and one Contract Mismatch in each Branch, for rule 2. */
-const rows = { visitA: "", visitB: "", mismatchA: "", mismatchB: "" };
+/** One Visit, Contract Mismatch and piece of work in each Branch, for rule 2. */
+const rows = { visitA: "", visitB: "", mismatchA: "", mismatchB: "", workA: "", workB: "" };
 
 beforeAll(async () => {
   f = await createFixture(run);
@@ -76,8 +76,12 @@ beforeAll(async () => {
     const mismatch = await prismaUnscoped.contractMismatch.create({
       data: { workshopId, branchId, visitId: visit.id, carId: car.id, chargedName: "x" },
     });
+    const work = await prismaUnscoped.workItem.create({
+      data: { workshopId, branchId, visitId: visit.id, title: "x", addedByStaffId: clerkId, addedByName: "x" },
+    });
     rows[`visit${key}`] = visit.id;
     rows[`mismatch${key}`] = mismatch.id;
+    rows[`work${key}`] = work.id;
   }
 });
 
@@ -223,6 +227,22 @@ describe("cars and their people (issue 13)", () => {
   });
 });
 
+describe("the Repair Type list and the work on a Visit (issue 15)", () => {
+  it("the list is Workshop-wide: everyone reads it, only a Manager changes it", () => {
+    for (const model of ["RepairGroup", "RepairType"] as const) {
+      expect(BRANCH_SCOPED_MODELS, model).not.toContain(model);
+      expect([...POLICY[model].read].sort(), model).toEqual([...ROLES].sort());
+      expect(POLICY[model].write, model).toEqual(["MANAGER"]);
+    }
+  });
+
+  it("work belongs to a Branch; the Mechanic and the counter record it, Sales never sees it", () => {
+    expect(BRANCH_SCOPED_MODELS).toContain("WorkItem");
+    expect([...POLICY.WorkItem.write].sort()).toEqual(["CLERK", "MANAGER", "MECHANIC"]);
+    expect(POLICY.WorkItem.read).not.toContain("SALES");
+  });
+});
+
 describe("rule 2: staff of one Branch cannot reach another Branch's rows", () => {
   /**
    * One case per Branch-scoped table: a row in Branch A, a row in Branch B,
@@ -236,6 +256,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     Tablet: { inA: f.tabletA.id, inB: f.tabletB.id, reader: f.clerkA },
     Visit: { inA: rows.visitA, inB: rows.visitB, reader: f.mechanicA },
     ContractMismatch: { inA: rows.mismatchA, inB: rows.mismatchB, reader: f.clerkA },
+    WorkItem: { inA: rows.workA, inB: rows.workB, reader: f.mechanicA },
   });
 
   it("every Branch-scoped table has a case here", () => {

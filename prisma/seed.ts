@@ -4,6 +4,7 @@ import type { StaffRole } from "../lib/generated/prisma/enums";
 import { normalizePhone, normalizePlate } from "../lib/normalize";
 import { forWorkshop } from "../lib/tenant";
 import { allocateVisitNumber } from "../lib/visit-number";
+import { DRAFT_REPAIR_TYPES } from "./repair-types";
 
 // Made-up data only. No real person's name, phone or LINE contact goes in
 // before the workshop signs the data permission (decision 21, issue 35), so
@@ -11,9 +12,10 @@ import { allocateVisitNumber } from "../lib/visit-number";
 //
 // One Workshop with two Branches and someone in every role, so each way of
 // signing in can be tried on a fresh clone, and made-up cars with their
-// Cooperatives, Contract Holders and regular Drivers (issue 13), and a few
-// Visits (issue 14). Idempotent: safe to re-run. The rest is seeded by the
-// issues that add it.
+// Cooperatives, Contract Holders and regular Drivers (issue 13), a few
+// Visits (issue 14), and the drafted Repair Type list with some work on the
+// open Visits (issue 15). Idempotent: safe to re-run. The rest is seeded by
+// the issues that add it.
 
 const WORKSHOP_NAME = "อู่ตัวอย่าง";
 
@@ -198,6 +200,66 @@ async function main() {
 
   await seedCars(workshop.id);
   await seedVisits(workshop.id);
+  await seedRepairTypes(workshop.id);
+  await seedWork(workshop.id);
+}
+
+/** The drafted Repair Type list (prisma/repair-types.ts). Adds what is missing. */
+async function seedRepairTypes(workshopId: string) {
+  const db = forWorkshop(workshopId);
+  for (const [position, spec] of DRAFT_REPAIR_TYPES.entries()) {
+    const group = await db.repairGroup.upsert({
+      where: { workshopId_name: { workshopId, name: spec.group } },
+      update: {},
+      create: { workshopId, name: spec.group, position },
+    });
+    for (const [name, payer] of spec.types) {
+      await db.repairType.upsert({
+        where: { workshopId_name: { workshopId, name } },
+        update: {},
+        create: { workshopId, groupId: group.id, name, payer: payer ?? "CONTRACT_HOLDER" },
+      });
+    }
+  }
+  console.log("repair types: drafted list");
+}
+
+// Work a Mechanic recorded on the seeded Visits: [plate, Mechanic, Repair
+// Type or typed text, note].
+const WORK: [string, string, { type: string } | { text: string }, string | null][] = [
+  ["ทก 1202", "สมชาย ตัวอย่าง", { type: "ถ่ายน้ำมันเครื่องพร้อมกรอง" }, null],
+  ["ทข 3410", "สมชาย ตัวอย่าง", { type: "เปลี่ยนผ้าเบรกหน้า" }, "ผ้าเบรกเหลือน้อย"],
+  ["ทข 3410", "วิชัย ตัวอย่าง", { text: "ขันน็อตล้อหน้าซ้าย" }, null],
+];
+
+/** Made-up work on the seeded Visits, added once. */
+async function seedWork(workshopId: string) {
+  const db = forWorkshop(workshopId);
+  for (const [plate, mechanic, work, note] of WORK) {
+    const visit = await db.visit.findFirst({
+      where: { car: { plate: normalizePlate(plate) } },
+      orderBy: { openedAt: "asc" },
+      select: { id: true, branchId: true },
+    });
+    if (!visit) continue;
+    const staff = await db.staff.findFirstOrThrow({ where: { name: mechanic } });
+    const type = "type" in work ? await db.repairType.findFirstOrThrow({ where: { name: work.type } }) : null;
+    const title = type?.name ?? ("text" in work ? work.text : "");
+    if (await db.workItem.findFirst({ where: { visitId: visit.id, title } })) continue;
+    await db.workItem.create({
+      data: {
+        workshopId,
+        branchId: visit.branchId,
+        visitId: visit.id,
+        repairTypeId: type?.id ?? null,
+        title,
+        note,
+        addedByStaffId: staff.id,
+        addedByName: staff.name,
+      },
+    });
+    console.log(`created: work on ${plate}`);
+  }
 }
 
 type SeedVisit = {

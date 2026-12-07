@@ -104,12 +104,18 @@ export async function visitsOfCar(workshopId: string, carId: string) {
  * purpose, so the counter of one Branch knows a car is at another.
  */
 export async function openVisitsOfCars(workshopId: string, carIds: string[]) {
-  if (carIds.length === 0) return new Map<string, { number: number; branchName: string }>();
+  type Open = { id: string; number: number; branchId: string; branchName: string };
+  if (carIds.length === 0) return new Map<string, Open>();
   const open = await forWorkshop(workshopId).visit.findMany({
     where: { carId: { in: carIds }, closedAt: null },
-    select: { carId: true, number: true, branch: { select: { name: true } } },
+    select: { id: true, carId: true, number: true, branchId: true, branch: { select: { name: true } } },
   });
-  return new Map(open.map((visit) => [visit.carId, { number: visit.number, branchName: visit.branch.name }]));
+  return new Map<string, Open>(
+    open.map((visit) => [
+      visit.carId,
+      { id: visit.id, number: visit.number, branchId: visit.branchId, branchName: visit.branch.name },
+    ]),
+  );
 }
 
 // ----------------------------------------------------------------- open
@@ -275,4 +281,30 @@ export async function listOpenVisits(db: StaffDb) {
   const branches = await db.branch.findMany({ select: { id: true, name: true } });
   const names = new Map(branches.map((branch) => [branch.id, branch.name]));
   return visits.map((visit) => ({ ...visit, branchName: names.get(visit.branchId) ?? "" }));
+}
+
+/** One Visit as its page shows it, if this person may see it; or null. */
+export async function getVisit(db: StaffDb, visitId: string) {
+  const visit = await db.visit.findUnique({
+    where: { id: visitId },
+    select: {
+      id: true,
+      number: true,
+      branchId: true,
+      openedAt: true,
+      openedByName: true,
+      closedAt: true,
+      mileageKm: true,
+      mileageMissingReason: true,
+      symptom: true,
+      broughtByName: true,
+      chargedDriverId: true,
+      chargedName: true,
+      car: { select: { id: true, plate: true, province: true, cooperative: { select: { name: true } } } },
+    },
+  });
+  if (!visit) return null;
+  // Read directly, as in listOpenVisits().
+  const branch = await db.branch.findUnique({ where: { id: visit.branchId }, select: { name: true } });
+  return { ...visit, branchName: branch?.name ?? "" };
 }
