@@ -325,7 +325,44 @@
       "moved": "เลื่อนนัดเป็น{when} แล้วค่ะ",
       "badSlot": "เลือกช่วงนี้ไม่ได้ค่ะ กรุณากด \"เลือกวันอื่น\" อีกครั้ง",
       "gone": "นัดนี้ไม่อยู่ในระบบแล้วค่ะ กรุณาติดต่อเคาน์เตอร์อู่",
-      "notYours": "นัดนี้ส่งถึงบัญชีอื่นค่ะ กรุณาติดต่อเคาน์เตอร์อู่"
+      "notYours": "นัดนี้ส่งถึงบัญชีอื่นค่ะ กรุณาติดต่อเคาน์เตอร์อู่",
+      "askButton": "ขอนัดซ่อม",
+      "askNotLinked": "LINE นี้ยังไม่ได้เชื่อมกับรถคันใดค่ะ ขอลิงก์เชื่อม LINE ได้ที่เคาน์เตอร์อู่",
+      "askCar": "ขอนัดซ่อมรถคันไหนคะ เลือกจากปุ่มด้านล่างได้เลยค่ะ 👇",
+      "askCarNotYours": "ขอนัดให้รถคันนี้ไม่ได้ค่ะ เฉพาะผู้ถือสัญญาและคนขับประจำของรถเท่านั้น กรุณาติดต่อเคาน์เตอร์อู่",
+      "askBranch": "จะนำรถ {plate} เข้าสาขาไหนคะ เลือกจากปุ่มด้านล่างได้เลยค่ะ 👇",
+      "askDay": "รถ {plate} ที่{branch} สะดวกวันไหนคะ เลือกจากปุ่มด้านล่างได้เลยค่ะ 👇",
+      "askProblem": "ขอนัด{when} ที่{branch} ค่ะ พิมพ์อาการของรถส่งมาในแชตนี้ได้เลย เช่น เบรกมีเสียงดัง",
+      "askProblemTooLong": "อาการยาวเกินไปค่ะ กรุณาพิมพ์สั้น ๆ ไม่เกิน {max} ตัวอักษร",
+      "askSent": "ส่งคำขอนัดแล้วค่ะ รถ {plate} {when} ที่{branch} อาการ: {problem} — ยังไม่ใช่นัดจนกว่าเจ้าหน้าที่จะยืนยัน อู่จะตอบกลับทาง LINE นี้ค่ะ",
+      "askBooked": "รถ {plate} มีนัดอยู่แล้ว{when} ค่ะ หากต้องการเปลี่ยน กรุณาโทรหาอู่",
+      "askPending": "รถ {plate} มีคำขอนัดรอเจ้าหน้าที่ตอบอยู่แล้วค่ะ อู่จะตอบกลับทาง LINE นี้",
+      "askAgain": "ขอนัดไม่สำเร็จค่ะ กรุณากด \"ขอนัดซ่อม\" แล้วเลือกใหม่อีกครั้ง",
+      "confirmedLead": "อู่ยืนยันนัดตามที่ขอแล้วค่ะ พบกัน{when}",
+      "offeredLead": "อู่รับรถ{asked}ไม่ได้ค่ะ ขอเสนอวันใหม่ตามด้านล่าง กด \"สะดวก\" หรือ \"เลือกวันอื่น\" ได้เลยค่ะ",
+      "closedLead": "ขออภัยค่ะ อู่รับคำขอนัดรถ {plate} {when} ไม่ได้ กรุณาโทรหาอู่เพื่อนัดวันค่ะ"
+    },
+    "requests": {
+      "title": "Requests on LINE",
+      "hint": "Drivers asked for a day on LINE. It is not an appointment until you confirm it or offer another day. The driver gets your answer on LINE.",
+      "asked": "Asked for {when}",
+      "askedBy": "Asked by {name}",
+      "sentAt": "Sent {date} {time}",
+      "answer": "Answer",
+      "workHint": "Enter the work expected, then confirm the day asked for or offer another day.",
+      "confirm": "Confirm the day asked for",
+      "offer": "Offer another day",
+      "offerHint": "Pick a day the workshop can take the car. The driver accepts it or picks another on LINE.",
+      "close": "Cannot take it: ask the driver to call",
+      "closeHint": "For instance when the car is already booked. The request closes and the driver is asked to call the workshop.",
+      "confirmedLine": "Appointment confirmed, and the driver was told on LINE.",
+      "confirmedPhone": "Appointment confirmed, but LINE could not be sent: phone the driver.",
+      "offeredLine": "Another day was offered on LINE. Waiting for the driver.",
+      "offeredPhone": "The day offered is saved, but LINE could not be sent: phone the driver and record the answer.",
+      "closedLine": "Request closed, and the driver was told on LINE.",
+      "closedPhone": "Request closed, but LINE could not be sent: phone the driver.",
+      "waiting": "{count} requests on LINE waiting",
+      "open": "See requests"
     }
   },
   "tablet": {
@@ -470,7 +507,9 @@
     "problemTooLong": "The problem is too long",
     "alreadyBooked": "This car already has an Appointment. Rebook that one.",
     "settled": "This Appointment arrived, was cancelled or just changed. Look again and retry.",
-    "appointmentGone": "This Appointment arrived or was cancelled meanwhile. Open the Visit without the planned work."
+    "appointmentGone": "This Appointment arrived or was cancelled meanwhile. Open the Visit without the planned work.",
+    "requestAnswered": "This request was already answered. Look again.",
+    "sameDay": "That is the day the driver asked for: confirm it instead."
   },
   "handover": {
     "askedFor": "Asked for {name} × {quantity}",

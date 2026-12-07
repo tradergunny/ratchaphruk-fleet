@@ -1,4 +1,4 @@
-import { CalendarDays, CarFront, CircleCheck, ClipboardList, Wrench } from "lucide-react";
+import { CalendarDays, CarFront, CircleCheck, ClipboardList, MessageCircle, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/blocks/empty-state";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale, type Locale } from "@/i18n/config";
 import { findCars, listCooperatives, listDrivers, SEARCH_LIMIT } from "@/lib/cars";
+import { countPendingRequests } from "@/lib/appointment-requests";
 import { todaysAppointments } from "@/lib/appointments";
 import { formatDate, formatTime, formatWeekday } from "@/lib/dates";
 import { normalizePlate } from "@/lib/normalize";
@@ -111,6 +112,8 @@ async function Counter({
   const openVisits = plate ? [] : await listOpenVisits(db);
   // Today's Appointments at this Branch (a Manager: every Branch), issue 29.
   const appointments = plate ? [] : await todaysAppointments(db);
+  // Drivers' own requests from LINE waiting for this Branch, issue 30.
+  const requests = plate || !can(session.role, "appointment.make") ? 0 : await countPendingRequests(db);
   const tAppointments = await getTranslations("appointments");
 
   return (
@@ -135,6 +138,16 @@ async function Counter({
               {tAppointments("seeAll")}
             </Link>
           </h2>
+          {requests > 0 && (
+            <Link
+              href="/appointments"
+              className="mx-2 my-1 flex items-center gap-2 rounded-[12px] bg-warn/10 px-3 py-2 font-medium text-warn hover:bg-warn/15"
+            >
+              <MessageCircle className="size-5 flex-none" aria-hidden />
+              {tAppointments("requests.waiting", { count: requests })}
+              <span className="ml-auto text-sm">{tAppointments("requests.open")}</span>
+            </Link>
+          )}
           {appointments.length === 0 ? (
             <p className="px-4 pb-3 text-muted-foreground">{tAppointments("todayEmpty")}</p>
           ) : (

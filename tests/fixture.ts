@@ -93,6 +93,7 @@ export async function createFixture(run: string) {
       prismaUnscoped.partsRequisition.deleteMany({ where: { workshopId } }),
     ]);
     await prismaUnscoped.visitReopening.deleteMany({ where: { workshopId } });
+    await prismaUnscoped.appointmentRequest.deleteMany({ where: { workshopId } });
     await prismaUnscoped.appointment.deleteMany({ where: { workshopId } });
     await prismaUnscoped.part.deleteMany({ where: { workshopId } });
     await prismaUnscoped.workItem.deleteMany({ where: { workshopId } });

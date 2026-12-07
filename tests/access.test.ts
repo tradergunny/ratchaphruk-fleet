@@ -53,7 +53,7 @@ const rows = {
   ...{ requisitionA: "", requisitionB: "", lineA: "", lineB: "" },
   ...{ chargeA: "", chargeB: "", reopeningA: "", reopeningB: "" },
   ...{ photoA: "", photoB: "" },
-  ...{ appointmentA: "", appointmentB: "" },
+  ...{ appointmentA: "", appointmentB: "", requestA: "", requestB: "" },
 };
 
 beforeAll(async () => {
@@ -144,6 +144,22 @@ beforeAll(async () => {
       },
     });
     rows[`appointment${key}`] = appointment.id;
+    const driver = await prismaUnscoped.driver.create({ data: { workshopId, name: "คนขับ ทดสอบ" } });
+    const request = await prismaUnscoped.appointmentRequest.create({
+      data: {
+        workshopId,
+        branchId,
+        carId: car.id,
+        driverId: driver.id,
+        driverName: "คนขับ ทดสอบ",
+        day: new Date("2030-01-08"),
+        half: "AFTERNOON",
+        status: "PENDING",
+        problem: "เบรกมีเสียง",
+        sentAt: new Date(),
+      },
+    });
+    rows[`request${key}`] = request.id;
   }
 });
 
@@ -333,6 +349,27 @@ describe("Appointments (issue 29)", () => {
   });
 });
 
+describe("a driver's own requests from LINE (issue 30)", () => {
+  it("belong to the Branch the driver picked; its Sales and Clerk and the Manager read and answer them", () => {
+    expect(BRANCH_SCOPED_MODELS).toContain("AppointmentRequest");
+    expect([...POLICY.AppointmentRequest.read].sort()).toEqual(["CLERK", "MANAGER", "SALES"]);
+    expect([...POLICY.AppointmentRequest.write].sort()).toEqual(["CLERK", "MANAGER", "SALES"]);
+  });
+
+  it("carry no price", () => {
+    const fields = modelFields().AppointmentRequest!.map((field) => field.name);
+    expect(fields.filter(isPriceKey)).toEqual([]);
+  });
+
+  it("a Mechanic or Storekeeper cannot read one, even through the car", async () => {
+    for (const who of [f.mechanicA, f.storekeeperA]) {
+      const db = forStaff(f.actor(who));
+      await expect(db.appointmentRequest.findMany({})).rejects.toThrow(AccessError);
+      await expect(db.car.findMany({ include: { appointmentRequests: true } })).rejects.toThrow(AccessError);
+    }
+  });
+});
+
 describe("the Repair Type list and the work on a Visit (issue 15)", () => {
   it("the list is Workshop-wide: everyone reads it, only a Manager changes it", () => {
     for (const model of ["RepairGroup", "RepairType"] as const) {
@@ -368,6 +405,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     VisitReopening: { inA: rows.reopeningA, inB: rows.reopeningB, reader: f.clerkA },
     VisitPhoto: { inA: rows.photoA, inB: rows.photoB, reader: f.mechanicA },
     Appointment: { inA: rows.appointmentA, inB: rows.appointmentB, reader: f.salesA },
+    AppointmentRequest: { inA: rows.requestA, inB: rows.requestB, reader: f.salesA },
   });
 
   it("every Branch-scoped table has a case here", () => {
