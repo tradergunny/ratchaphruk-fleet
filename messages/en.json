@@ -500,5 +500,30 @@
     "signedTitle": "Latest signed",
     "signedHint": "Requisitions a Mechanic signed for, newest first",
     "noSigned": "None signed yet"
+  },
+  "bill": {
+    "title": "Repair Bill",
+    "reference": "No. {number}",
+    "revision": "Revision {count}",
+    "date": "Date {date}",
+    "car": "Car",
+    "plate": "Plate {plate}",
+    "mileage": "Mileage {km} km",
+    "cooperative": "{name}",
+    "contractHolder": "Contract Holder",
+    "item": "Item",
+    "quantity": "Qty",
+    "unit": "Unit price",
+    "amount": "Amount",
+    "part": "Part",
+    "cooperativePays": "Cooperative's share",
+    "notOnList": "No price",
+    "owed": "Cost to the Contract Holder",
+    "cooperativeShare": "The Cooperative's share, {amount}, is not in this total",
+    "issuedBy": "Issued by {name}",
+    "statement": "This document states the cost of this repair",
+    "back": "Back to the Visit",
+    "open": "Print the Repair Bill",
+    "optional": "The Contract Holder owes nothing: printing is optional"
   }
 }

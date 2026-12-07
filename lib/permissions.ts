@@ -71,6 +71,8 @@ export const PERMISSIONS = {
    * (issue 23). A closed Visit no longer changes.
    */
   "visit.close": ["MANAGER", "CLERK"],
+  /** Print the Repair Bill of a closed Visit (issue 24). It carries prices. */
+  "bill.print": ["MANAGER", "CLERK"],
   /** Reopen a closed Visit, with a recorded reason (issue 23). */
   "visit.reopen": ["MANAGER"],
   /** Add a Cooperative. */

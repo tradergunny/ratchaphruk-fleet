@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Gauge, Lock, Wrench } from "lucide-react";
+import { ArrowLeft, Clock, Gauge, Lock, Printer, Wrench } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -32,6 +32,7 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
     getLocale(),
   ]);
   const tClosing = await getTranslations("closing");
+  const tBill = await getTranslations("bill");
   const locale = isLocale(rawLocale) ? rawLocale : "th";
   const canRecord = visit.closedAt == null && can(session.role, "work.record");
   // One after another: the local dev database mixes up simultaneous queries.
@@ -199,8 +200,22 @@ export default async function VisitPage({ params }: PageProps<"/visits/[id]">) {
               time: formatTime(visit.closedAt),
             })}
           </p>
-          {bill.visit.noRepairReason && (
+          {bill.visit.noRepairReason ? (
             <p className="text-lg">{tClosing("closedNoRepair", { reason: bill.visit.noRepairReason })}</p>
+          ) : (
+            can(session.role, "bill.print") && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href={`/visits/${visit.id}/bill`}
+                  className="flex h-12 items-center gap-2 rounded-[12px] fill-primary px-5 font-medium hover:brightness-105"
+                >
+                  <Printer className="size-5" aria-hidden />
+                  {tBill("open")}
+                </Link>
+                {/* Nothing for the Contract Holder to pay: the bill need not be printed. */}
+                {bill.owedSatang === 0 && <p className="text-muted-foreground">{tBill("optional")}</p>}
+              </div>
+            )
           )}
           {can(session.role, "visit.reopen") && (
             <div className="flex flex-col gap-2 border-t border-border pt-3">
