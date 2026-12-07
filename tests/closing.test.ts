@@ -304,6 +304,37 @@ describe("a requisition still in the parts room", () => {
   });
 });
 
+describe("parts signed after a 'close anyway'", () => {
+  it("stay off the closed bill, and join it if the Visit is reopened", async () => {
+    const { visitId } = await openCar();
+    const brakes = await work(visitId, { repairTypeId: brakeJob });
+    await partsFor(brakes, [{ partId: pads, quantity: 1 }]);
+    const late = await partsFor(brakes, [{ partId: oil, quantity: 2 }], "handed");
+    expect(await closeVisit(clerk(), visitId, { despitePending: true })).toEqual({ ok: true });
+
+    // The Mechanic signs for the late parts after closing.
+    const head = await prismaUnscoped.partsRequisition.findUniqueOrThrow({ where: { id: late } });
+    const signed = await signForParts(as(f.storekeeperA), late, {
+      mechanicId: f.mechanicA.id,
+      pin: TEST_PIN,
+      signature: SIGNED,
+      seen: head.handedOverAt!.toISOString(),
+    });
+    expect(signed.ok).toBe(true);
+    const closed = await bill(visitId);
+    expect(closed.items[0]!.parts.map((part) => part.name)).toEqual(["ผ้าเบรกหน้า (ทดสอบ)"]);
+    expect(closed.owedSatang).toBe(120_000 + 90_000);
+    expect(closed.unpricedParts).toBe(0);
+
+    await reopenVisit(as(f.manager), visitId, "อะไหล่มาเพิ่มหลังปิด");
+    const reopened = await bill(visitId);
+    expect(reopened.items[0]!.parts.map((part) => [part.name, part.unitSatang])).toEqual([
+      ["ผ้าเบรกหน้า (ทดสอบ)", 90_000],
+      ["น้ำมันเครื่อง (ทดสอบ)", 18_050],
+    ]);
+  });
+});
+
 describe("a closed Visit", () => {
   it("cannot be changed by the Clerk: no price, Payer, work or second closing", async () => {
     const { visitId } = await openCar();

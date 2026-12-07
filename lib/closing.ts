@@ -50,6 +50,32 @@ const PENDING: RequisitionStatus[] = ["WAITING", "HANDED_OVER"];
 const fail = (error: ClosingError) => ({ ok: false, error }) as const;
 const squash = (input: string) => input.trim().replace(/\s+/g, " ");
 
+/** A client or a transaction on it: the bill reads the same through either. */
+type Db = Parameters<Parameters<StaffDb["$transaction"]>[0]>[0];
+
+/**
+ * Lock the Visit's row until the transaction ends, if it is still open.
+ * Every change to the bill and closing itself take this lock first, so a
+ * price or Payer changed while the Clerk closes lands wholly before the
+ * closing (and in its total) or is refused after it.
+ */
+async function lockOpenVisit(tx: Db, visitId: string) {
+  const { count } = await tx.visit.updateMany({
+    where: { id: visitId, closedAt: null },
+    data: { updatedAt: new Date() },
+  });
+  return count === 1;
+}
+
+/** Run a change to an open Visit's bill under its lock; false when it closed meanwhile. */
+async function whileOpen(db: StaffDb, visitId: string, change: (tx: Db) => Promise<unknown>) {
+  return db.$transaction(async (tx) => {
+    if (!(await lockOpenVisit(tx, visitId))) return false;
+    await change(tx);
+    return true;
+  });
+}
+
 function clientFor(actor: Actor, permission: Permission) {
   if (!can(actor.role, permission)) throw new AccessError(`a ${actor.role} cannot ${permission}`);
   return forStaff(actor);
@@ -89,7 +115,7 @@ export type BillWork = {
  * Payer, the parts signed for under it, and what the Contract Holder owes.
  * Once closed, prices are the ones fixed at closing.
  */
-export async function visitBill(db: StaffDb, visitId: string) {
+export async function visitBill(db: Db, visitId: string) {
   const visit = await db.visit.findUnique({
     where: { id: visitId },
     select: {
@@ -137,7 +163,11 @@ export async function visitBill(db: StaffDb, visitId: string) {
     where: { visitId },
     select: { requisitionLineId: true, payer: true, unitPriceSatang: true },
   });
-  const partIds = [...new Set(lines.flatMap((line) => (line.givenPartId ? [line.givenPartId] : [])))];
+  // A closed bill holds the parts it was closed with. A requisition signed
+  // after a "close anyway" joins the bill only if the Visit is reopened.
+  const frozen = new Set(charges.map((charge) => charge.requisitionLineId));
+  const billed = closed ? lines.filter((line) => frozen.has(line.id)) : lines;
+  const partIds = [...new Set(billed.flatMap((line) => (line.givenPartId ? [line.givenPartId] : [])))];
   const prices = !closed && partIds.length
     ? await db.part.findMany({ where: { id: { in: partIds } }, select: { id: true, priceSatang: true } })
     : [];
@@ -150,7 +180,7 @@ export async function visitBill(db: StaffDb, visitId: string) {
     const suggestion = item.repairType?.suggestedPriceSatang as number | null | undefined;
     const set = item.priceSatang as number | null;
     const priceSatang = set ?? (closed ? null : (suggestion ?? null));
-    const parts = lines
+    const parts = billed
       .filter((line) => workOf.get(line.requisitionId) === item.id)
       .map((line): BillPart => {
         const charge = chargeOf.get(line.id);
@@ -253,7 +283,7 @@ export async function setWorkPrice(closer: Closer, workItemId: string, typed: st
   const set = found.item.priceSatang as number | null;
   const before = set ?? (found.item.repairType?.suggestedPriceSatang as number | null | undefined) ?? null;
   if (set != null && satang === set) return { ok: true };
-  await db.workItem.update({
+  const changed = await whileOpen(db, found.item.visitId, (tx) => tx.workItem.update({
     where: { id: workItemId },
     data: {
       priceSatang: satang,
@@ -267,8 +297,8 @@ export async function setWorkPrice(closer: Closer, workItemId: string, typed: st
           }
         : {}),
     },
-  });
-  return { ok: true };
+  }));
+  return changed ? { ok: true } : fail("visitClosed");
 }
 
 /** Who pays for a piece of work. Its parts that follow it follow the change. */
@@ -276,8 +306,10 @@ export async function setWorkPayer(closer: Closer, workItemId: string, payer: Pa
   const db = clientFor(closer, "visit.close");
   const found = await openWork(db, workItemId);
   if (!found.ok) return found;
-  await db.workItem.update({ where: { id: workItemId }, data: { payer } });
-  return { ok: true };
+  const changed = await whileOpen(db, found.item.visitId, (tx) =>
+    tx.workItem.update({ where: { id: workItemId }, data: { payer } }),
+  );
+  return changed ? { ok: true } : fail("visitClosed");
 }
 
 /**
@@ -302,19 +334,22 @@ export async function setPartPayer(closer: Closer, lineId: string, payer: Payer)
   if (!found.ok) return found;
   const own = payer === found.item.payer ? null : payer;
   const visit = await db.visit.findUniqueOrThrow({ where: { id: requisition.visitId }, select: { branchId: true } });
-  await db.partCharge.upsert({
-    where: { workshopId_requisitionLineId: { workshopId: closer.workshopId, requisitionLineId: lineId } },
-    update: { payer: own },
-    create: {
-      workshopId: closer.workshopId,
-      branchId: visit.branchId,
-      visitId: requisition.visitId,
-      workItemId: requisition.workItemId,
-      requisitionLineId: lineId,
-      payer: own,
-    },
-  });
-  return { ok: true };
+  const { visitId, workItemId } = requisition;
+  const changed = await whileOpen(db, visitId, (tx) =>
+    tx.partCharge.upsert({
+      where: { workshopId_requisitionLineId: { workshopId: closer.workshopId, requisitionLineId: lineId } },
+      update: { payer: own },
+      create: {
+        workshopId: closer.workshopId,
+        branchId: visit.branchId,
+        visitId,
+        workItemId,
+        requisitionLineId: lineId,
+        payer: own,
+      },
+    }),
+  );
+  return changed ? { ok: true } : fail("visitClosed");
 }
 
 // ----------------------------------------------------------------- closing
@@ -331,17 +366,20 @@ export async function closeVisit(
   options: { despitePending?: boolean } = {},
 ): Promise<ClosingResult> {
   const db = clientFor(closer, "visit.close");
-  const bill = await visitBill(db, visitId);
-  if (!bill) return fail("notFound");
-  if (bill.closed) return fail("visitClosed");
-  if (bill.items.length === 0) return fail("noWork");
-  if (bill.unpricedWork > 0) return fail("workUnpriced");
-  if (bill.pending > 0 && !options.despitePending) {
-    return { ok: false, error: "pendingRequisitions", pending: bill.pending };
-  }
-  const branchId = (await db.visit.findUniqueOrThrow({ where: { id: visitId }, select: { branchId: true } })).branchId;
+  const visit = await db.visit.findUnique({ where: { id: visitId }, select: { branchId: true, closedAt: true } });
+  if (!visit) return fail("notFound");
+  if (visit.closedAt) return fail("visitClosed");
 
-  const closed = await db.$transaction(async (tx) => {
+  // The bill is read and frozen under the Visit's lock, so a price or Payer
+  // changed meanwhile is either in it or refused (lockOpenVisit above).
+  return db.$transaction(async (tx): Promise<ClosingResult> => {
+    if (!(await lockOpenVisit(tx, visitId))) return fail("visitClosed");
+    const bill = (await visitBill(tx, visitId))!;
+    if (bill.items.length === 0) return fail("noWork");
+    if (bill.unpricedWork > 0) return fail("workUnpriced");
+    if (bill.pending > 0 && !options.despitePending) {
+      return { ok: false, error: "pendingRequisitions", pending: bill.pending };
+    }
     for (const item of bill.items) {
       if (item.suggested) await tx.workItem.update({ where: { id: item.id }, data: { priceSatang: item.priceSatang } });
       for (const part of item.parts) {
@@ -350,7 +388,7 @@ export async function closeVisit(
           update: { unitPriceSatang: part.unitSatang },
           create: {
             workshopId: closer.workshopId,
-            branchId,
+            branchId: visit.branchId,
             visitId,
             workItemId: item.id,
             requisitionLineId: part.lineId,
@@ -359,9 +397,8 @@ export async function closeVisit(
         });
       }
     }
-    // Still open, as read above: two people closing at once close it once.
-    const { count } = await tx.visit.updateMany({
-      where: { id: visitId, closedAt: null },
+    await tx.visit.update({
+      where: { id: visitId },
       data: {
         closedAt: new Date(),
         closedByStaffId: closer.staffId,
@@ -369,16 +406,10 @@ export async function closeVisit(
         totalSatang: bill.owedSatang,
       },
     });
-    if (count !== 1) throw new ClosedMeanwhile();
-    return true;
-  }).catch((error: unknown) => {
-    if (error instanceof ClosedMeanwhile) return false;
-    throw error;
+    return { ok: true };
   });
-  return closed ? { ok: true } : fail("visitClosed");
 }
 
-class ClosedMeanwhile extends Error {}
 
 /** The car left without a repair: close the Visit with the reason and no bill. */
 export async function closeWithoutRepair(closer: Closer, visitId: string, typed: string): Promise<ClosingResult> {
