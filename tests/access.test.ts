@@ -300,7 +300,7 @@ describe("rule 2: staff of one Branch cannot reach another Branch's rows", () =>
     Staff: { inA: f.mechanicA.id, inB: f.mechanicB.id, reader: null },
     Tablet: { inA: f.tabletA.id, inB: f.tabletB.id, reader: f.clerkA },
     Visit: { inA: rows.visitA, inB: rows.visitB, reader: f.mechanicA },
-    ContractMismatch: { inA: rows.mismatchA, inB: rows.mismatchB, reader: f.clerkA },
+    ContractMismatch: { inA: rows.mismatchA, inB: rows.mismatchB, reader: null },
     WorkItem: { inA: rows.workA, inB: rows.workB, reader: f.mechanicA },
     PartsRequisition: { inA: rows.requisitionA, inB: rows.requisitionB, reader: f.storekeeperA },
     RequisitionLine: { inA: rows.lineA, inB: rows.lineB, reader: f.storekeeperA },

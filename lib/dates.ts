@@ -79,3 +79,12 @@ export function todayInput(now: Date = new Date()): string {
     day: "2-digit",
   }).format(now);
 }
+
+/**
+ * Day/month/Buddhist-era year in digits, Bangkok time: "07/12/2569". For a
+ * file another program reads, where a month name gets in the way.
+ */
+export function formatDateDigits(date: Date): string {
+  const { pick } = parts(date, "th", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return `${pick("day")}/${pick("month")}/${pick("year")}`;
+}

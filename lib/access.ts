@@ -102,8 +102,10 @@ export const POLICY = {
     read: ["MANAGER", "CLERK", "MECHANIC", "STOREKEEPER"],
     write: COUNTER,
   },
-  // Raised by the counter; the Manager settles them (issue 27).
-  ContractMismatch: { scope: "branch", read: COUNTER, write: COUNTER },
+  // Raised when the counter opens a Visit, in the same write as the Visit
+  // (lib/visits.ts, through forWorkshop()). Only the Manager lists and
+  // settles them (issue 27): a Clerk can neither read nor change one here.
+  ContractMismatch: { scope: "branch", read: MANAGER_ONLY, write: MANAGER_ONLY },
   // Issue 15. The Repair Type list is the Workshop's own and everyone works
   // from it: the Mechanic and the Clerk pick from it, Sales names the work
   // of an Appointment. Only a Manager changes it. Pieces of work belong to
