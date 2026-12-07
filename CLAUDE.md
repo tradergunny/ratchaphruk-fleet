@@ -12,6 +12,7 @@ A Next.js app: login, one Workshop as the tenant, five roles in Branches, a Thai
 - Every page that is not for everyone starts with `requirePermission()` or `tenantContext(permission)`. Add the permission to `lib/permissions.ts`.
 - Money is integer satang, and a money column's name ALWAYS ends in `Satang` (`lib/money.ts`): hiding prices depends on it. Plates are normalized on every write and lookup (`lib/normalize.ts`), and every date shown goes through `lib/dates.ts` (Buddhist era, Bangkok time).
 - UI text lives in `messages/th.json` and `messages/en.json`, never in components. Thai is the default.
+- Before building or changing a screen, read [DESIGN.md](DESIGN.md) and open the nearest screen in the mockup (`docs/design/fleet-mockup/index.html`). Match its layout, and say in the pull request where the screen departs from it and why.
 - A constant used by both server and client components goes in a plain module such as `lib/ui.ts`, not in a `"use client"` file.
 - Made-up data only, in the seed and in tests, until the workshop signs the data permission (issue 35).
 - Before handing work over: `npm test`, `npm run lint` and `npm run typecheck`.
