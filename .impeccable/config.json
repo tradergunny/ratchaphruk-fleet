@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-08T18:43:34.536Z",
+        "reason": "project decision: DESIGN.md names Geist as the app's font for Latin and digits"
+      }
+    ]
+  }
+}
