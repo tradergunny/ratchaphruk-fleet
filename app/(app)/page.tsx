@@ -16,6 +16,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { BottomTab, BottomTabs } from "@/components/blocks/bottom-tabs";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { PlateChip } from "@/components/blocks/plate-chip";
+import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale, type Locale } from "@/i18n/config";
 import { findCars, listCooperatives, listDrivers, SEARCH_LIMIT } from "@/lib/cars";
@@ -111,10 +112,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 }
 
 /**
- * The counter. The plate box and the taxi lead, across the page; under them
- * the cars in the workshop as a table, with what closed today and the latest
- * Repair Bills, and at the right what waits and today's Appointments. On a
- * narrow screen everything stacks in that order.
+ * The counter. The plate box and the taxi lead, across the page. Under them,
+ * two sides (DESIGN.md, the Two Sides Rule): at the left the cars to act on,
+ * in white cards (found by plate, in the workshop, booked for today); at the
+ * right a flat rail to read (what waits, what closed today, the latest Repair
+ * Bills). Below 1024px the rail drops under the cards.
  */
 async function Counter({
   session,
@@ -174,7 +176,7 @@ async function Counter({
 
       <section
         className={`grid items-center gap-x-8 gap-y-3 rounded-card bg-card px-5 py-5 shadow-card sm:px-10 sm:py-8 ${
-          plate ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
+          plate ? "" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,200px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
         }`}
       >
         <div className="min-w-0">
@@ -187,7 +189,7 @@ async function Counter({
         {!plate && <Image src={taxi} alt="" priority className="mx-auto h-auto w-full max-w-[440px]" />}
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           {plate && (
             <>
@@ -233,7 +235,6 @@ async function Counter({
               icon={CarFront}
               title={tVisits("openList")}
               count={openVisits.length}
-              hint={openVisits.length > 0 ? tHome("hintCars") : undefined}
               className="px-3 sm:px-4"
             />
             {openVisits.length === 0 ? (
@@ -290,29 +291,8 @@ async function Counter({
             )}
           </section>
 
-          <CounterDay summary={summary} />
-        </div>
-
-        <aside aria-label={tHome("summaryAside")} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
-          <section className="rounded-card bg-card p-5 shadow-card">
-            <SectionTitle icon={ListTodo} title={tHome("todo")} hint={tHome("hintTodo")} />
-            {can(session.role, "appointment.make") && (
-              <TodoRow href="/appointments" count={summary.requests} label={tHome("todoRequests")}>
-                <MessageCircle className="size-[18px] flex-none" aria-hidden />
-              </TodoRow>
-            )}
-            <TodoRow href="/requisitions" count={summary.requisitions} label={tHome("todoRequisitions")}>
-              <ClipboardList className="size-[18px] flex-none" aria-hidden />
-            </TodoRow>
-          </section>
-
-          <section className="rounded-card bg-card p-5 shadow-card">
-            <SectionTitle
-              icon={CalendarDays}
-              title={tAppointments("today")}
-              count={appointments.length}
-              hint={appointments.length > 0 ? tHome("hintAppointments") : undefined}
-            >
+          <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
+            <SectionTitle icon={CalendarDays} title={tAppointments("today")} count={appointments.length} className="px-3 sm:px-4">
               <Link
                 href="/appointments"
                 className="flex min-h-9 items-center text-[13.5px] font-medium text-primary-lo hover:underline"
@@ -321,93 +301,122 @@ async function Counter({
               </Link>
             </SectionTitle>
             {appointments.length === 0 ? (
-              <p className="pt-2 text-sm text-muted-foreground">{tAppointments("todayEmpty")}</p>
+              <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tAppointments("todayEmpty")}</p>
             ) : (
-              <ul className="mt-1 divide-y">
+              <ul className="mt-2 divide-y">
                 {appointments.map((a) => (
                   <li key={a.id}>
-                    <Link href={`/?plate=${encodeURIComponent(a.car.plate)}`} className="group flex items-center gap-3 py-3">
-                      <PlateChip plate={a.car.plate} />
+                    <Link
+                      href={`/?plate=${encodeURIComponent(a.car.plate)}`}
+                      className="flex items-center gap-x-4 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4"
+                    >
+                      <span className="sm:w-[112px] sm:flex-none">
+                        <PlateChip plate={a.car.plate} />
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm group-hover:text-primary-lo">{a.work}</span>
-                        <span className="block truncate text-[13px] text-muted-foreground">
+                        <span className="block truncate">{a.work}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground sm:hidden">
                           {[tAppointments(`halves.${a.half}`), allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
                         </span>
                       </span>
+                      <span className="text-sm text-muted-foreground max-sm:hidden">
+                        {[tAppointments(`halves.${a.half}`), allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
+                      </span>
                       <StateBadge state={a.state} />
+                      <ChevronRight className="size-4 flex-none text-faint max-sm:hidden" aria-hidden />
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
           </section>
+        </div>
+
+        {/* The day, to read (DESIGN.md, the Two Sides Rule): flat on a darker grey, no lift. */}
+        <aside
+          aria-label={tHome("summaryAside")}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-card bg-foreground/[0.055] p-4 md:max-lg:grid-cols-2 md:max-lg:gap-x-6"
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <RailSection icon={ListTodo} title={tHome("todo")}>
+              <div className="flex flex-col gap-2">
+                <TodoRow href="/requisitions" count={summary.requisitions} label={tHome("todoRequisitions")}>
+                  <ClipboardList className="size-[18px] flex-none" aria-hidden />
+                </TodoRow>
+                {can(session.role, "appointment.make") && (
+                  <TodoRow href="/appointments" count={summary.requests} label={tHome("todoRequests")}>
+                    <MessageCircle className="size-[18px] flex-none" aria-hidden />
+                  </TodoRow>
+                )}
+              </div>
+            </RailSection>
+            <ClosedToday summary={summary} />
+          </div>
+          <div className="min-w-0 border-t border-foreground/10 pt-4 md:max-lg:border-t-0 md:max-lg:pt-0">
+            <LatestBills summary={summary} />
+          </div>
         </aside>
       </div>
     </div>
   );
 }
 
-/** Under the cars: what closed today against what is still in, and the latest Repair Bills. */
-async function CounterDay({ summary }: { summary: CounterSummary }) {
+/** In the rail: what closed today of the cars handled, as one line and a bar. */
+async function ClosedToday({ summary }: { summary: CounterSummary }) {
   const t = await getTranslations("home");
   const handled = summary.closedToday + summary.inWorkshop;
   // A bar of at most 24 pieces: beyond that each piece stands for several cars.
   const pieces = Math.min(handled, 24);
   const filled = handled === 0 ? 0 : Math.round((summary.closedToday / handled) * pieces);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
-      <section className="flex min-w-0 flex-col rounded-card bg-card p-5 shadow-card">
-        <SectionTitle icon={CircleCheck} title={t("closedToday")} />
-        <p className="mt-3 text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
-          {summary.closedToday}{" "}
-          <span className="text-sm font-normal tracking-normal text-muted-foreground">
-            {t("stillIn", { count: summary.inWorkshop })}
-          </span>
-        </p>
-        <div className="mt-auto flex gap-[3px] pt-4" aria-hidden>
-          {pieces === 0 ? (
-            <i className="h-7 flex-1 rounded-[3px] bg-[#ececee]" />
-          ) : (
-            Array.from({ length: pieces }, (_, index) => (
-              <i
-                key={index}
-                className={`h-7 flex-1 rounded-[3px] ${index < filled ? "bg-linear-to-b from-primary-hi to-primary" : "bg-[#ececee]"}`}
-              />
-            ))
-          )}
-        </div>
-      </section>
+    <RailSection
+      icon={CircleCheck}
+      title={t("closedToday")}
+      trailing={t("closedOf", { closed: summary.closedToday, total: handled })}
+    >
+      <div className="flex gap-[3px]" aria-hidden>
+        {Array.from({ length: Math.max(pieces, 1) }, (_, index) => (
+          <i
+            key={index}
+            className={`h-2.5 flex-1 rounded-[3px] ${index < filled ? "bg-linear-to-b from-primary-hi to-primary" : "bg-foreground/10"}`}
+          />
+        ))}
+      </div>
+    </RailSection>
+  );
+}
 
-      <section className="min-w-0 rounded-card bg-card p-5 shadow-card">
-        <SectionTitle
-          icon={ReceiptText}
-          title={t("latestBills")}
-          hint={summary.latestBills.length > 0 ? t("hintBills") : undefined}
-        />
-        {summary.latestBills.length === 0 ? (
-          <p className="pt-2 text-sm text-muted-foreground">{t("noBills")}</p>
-        ) : (
-          <ul className="mt-1 divide-y">
-            {summary.latestBills.map((bill) => (
-              <li key={bill.id}>
-                <Link href={`/visits/${bill.id}`} className="group flex items-center gap-3 py-3">
-                  <PlateChip plate={bill.plate} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium group-hover:text-primary-lo">
-                      {bill.moreWork > 0
-                        ? t("workAndMore", { title: bill.firstWork, count: bill.moreWork })
-                        : bill.firstWork || formatVisitNumber(bill.number)}
-                    </span>
-                    <span className="block text-[13px] text-muted-foreground tabular-nums">{formatTime(bill.closedAt)}</span>
+/** In the rail: the latest Repair Bills, each opening its Visit. */
+async function LatestBills({ summary }: { summary: CounterSummary }) {
+  const t = await getTranslations("home");
+  return (
+    <RailSection icon={ReceiptText} title={t("latestBills")}>
+      {summary.latestBills.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("noBills")}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {summary.latestBills.map((bill) => (
+            <li key={bill.id}>
+              <Link
+                href={`/visits/${bill.id}`}
+                className="flex items-center gap-3 rounded-[12px] bg-card px-3 py-2.5 hover:bg-card/70"
+              >
+                <PlateChip plate={bill.plate} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {bill.moreWork > 0
+                      ? t("workAndMore", { title: bill.firstWork, count: bill.moreWork })
+                      : bill.firstWork || formatVisitNumber(bill.number)}
                   </span>
-                  <span className="font-semibold tabular-nums">{formatBaht(bill.owedSatang)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+                  <span className="block text-[13px] text-muted-foreground tabular-nums">{formatTime(bill.closedAt)}</span>
+                </span>
+                <span className="font-semibold tabular-nums">{formatBaht(bill.owedSatang)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </RailSection>
   );
 }
 
@@ -416,8 +425,8 @@ function TodoRow({ href, count, label, children }: { href: string; count: number
   return (
     <Link
       href={href}
-      className={`mt-2 flex items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-sm font-medium ${
-        count > 0 ? "bg-warn/10 text-warn hover:bg-warn/15" : "bg-muted text-muted-foreground hover:bg-[#ececee]"
+      className={`flex items-center gap-2.5 rounded-[12px] bg-card px-3 py-2.5 text-sm font-medium hover:bg-card/70 ${
+        count > 0 ? "text-warn" : "text-muted-foreground"
       }`}
     >
       {children}

@@ -65,13 +65,9 @@
     "todoRequests": "คำขอนัดจาก LINE รอตอบ",
     "todoRequisitions": "ใบเบิกค้างที่ห้องอะไหล่",
     "closedToday": "ปิดงานวันนี้",
-    "stillIn": "คัน · ยังอยู่ในอู่ {count} คัน",
+    "closedOf": "{closed} จาก {total} คัน",
     "latestBills": "บิลล่าสุด",
     "noBills": "ยังไม่มีบิล",
-    "hintCars": "แตะรถเพื่อดูงานซ่อมและปิดงาน",
-    "hintBills": "แตะเพื่อดูงานซ่อมและพิมพ์บิล",
-    "hintTodo": "งานที่รอเคาน์เตอร์จัดการ",
-    "hintAppointments": "แตะทะเบียนเมื่อรถมาถึง",
     "workAndMore": "{title} และอีก {count} งาน"
   },
   "cars": {

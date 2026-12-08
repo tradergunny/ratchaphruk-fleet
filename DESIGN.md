@@ -199,13 +199,13 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 
 **Top bar.** Three columns: the round logo (44px) and the name on the left; the pill nav centred; the signed-in person's chip on the right, with their name and role.
 
-**The counter leads with the plate box, then two columns with 16px between them.** It departs from the mockup's three columns (chosen by the founder, 2026-12-08), so the plate box and the taxi get the full width.
+**The counter leads with the plate box, then two sides with 16px between them.** It departs from the mockup's three columns (chosen by the founder, 2026-12-08), so the plate box and the taxi get the full width. The two sides follow the Two Sides Rule (founder chose draft A, 2026-12-09; drafts in `docs/design/layout-drafts/home-page.html`).
 
 | Part | Width | Holds |
 | --- | --- | --- |
 | Plate card | full | The day and Branch, "รถคันไหนเข้ามา", the plate box, and the taxi at the right when no car is chosen. |
-| Main | the rest | The cars found, then the cars in the workshop as a table (plate, symptom, Visit number, Branch, time in), then two cards side by side: closed today and the latest bills. |
-| Right column | 360px | What waits on the counter, then today's Appointments. |
+| Left, to act | the rest | White cards, each a list of cars to tap: the cars found, then the cars in the workshop as a table (plate, symptom, Visit number, Branch, time in), then today's Appointments. No help lines. |
+| Right, to read | 340px | One flat rail: what waits on the counter, what closed today as one line and a thin bar, then the latest bills. |
 
 **Reference screens.** A new screen starts from the mockup screen nearest to it:
 
@@ -221,7 +221,7 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 
 **Rhythm.** 10px between rows in a list, 12px between cards in a rail, 14px between sections inside a card, 16px between columns, 18px between the shell's blocks. Card padding is 20px; the main card is 24px by 28px.
 
-**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the counter stacks: plate box first, then the cars in the workshop, closed today and the bills, then what waits and today's Appointments. The nav pill keeps the active item's word and shows the others as icons; it scrolls sideways only if that still does not fit. Touch targets on a Tablet are at least 44px high.
+**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the counter stacks: plate box first (the taxi stays beside it, smaller, from 640px up), then the cars in the workshop and today's Appointments, then the rail, which sets its sections in two columns between 768px and 1024px. The nav pill keeps the active item's word and shows the others as icons; it scrolls sideways only if that still does not fit. Touch targets on a Tablet are at least 44px high.
 
 ## Elevation & Depth
 
@@ -239,7 +239,7 @@ Almost flat. Depth comes from white on grey, with one soft shadow that lifts a c
 
 On the Mechanic's Visit page the tabs are งาน, อะไหล่ and รูป, each with its count (rust while parts still wait). The car is one quiet line on the ground above them. เบิกอะไหล่ is a filled blue bar across each piece of work, 64px high: it is the Mechanic's next step on that work, so it may repeat once per work.
 
-**The Two Sides Rule.** *(founder chose draft A, 2026-12-09; drafts in `docs/design/layout-drafts/visit-page.html`.)* On the counter's Visit page, the left side is where the Clerk acts and the right side is only read. Left: white lifted cards, each opening with its section heading (the work, then prices and Payers with the total and ปิดงาน side by side). Right: one 340px rail, flat on a darker grey (Ink at 5.5%), no shadow, with plain headings (a muted 18px icon and the title, no Blue Wash circle), holding who is charged, the Visit's Parts Requisitions and its photos. Buttons in the rail are white and small, never the filled blue. Below 1024px the rail drops under the cards. The car is one quiet line on the ground, not a card. Add no help line to the rail unless leaving it out would cause a mistake.
+**The Two Sides Rule.** *(founder chose draft A, 2026-12-09; drafts in `docs/design/layout-drafts/visit-page.html`.)* On the counter's Visit page, the left side is where the Clerk acts and the right side is only read. Left: white lifted cards, each opening with its section heading (the work, then prices and Payers with the total and ปิดงาน side by side). Right: one 340px rail, flat on a darker grey (Ink at 5.5%), no shadow, with plain headings (a muted 18px icon and the title, no Blue Wash circle), holding who is charged, the Visit's Parts Requisitions and its photos. Buttons in the rail are white and small, never the filled blue. Below 1024px the rail drops under the cards. The car is one quiet line on the ground, not a card. Add no help line to the rail unless leaving it out would cause a mistake. The counter home follows the same rule: its white cards at the left hold only cars to tap, and its rail holds the day (what waits, closed today, the latest bills) as white rows on the grey. A rail section is `components/blocks/rail-section.tsx`.
 
 ## Shapes
 
