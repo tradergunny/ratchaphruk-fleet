@@ -53,6 +53,9 @@
     "allBranches": "All Branches",
     "mechanicEmptyTitle": "No repair work yet",
     "mechanicEmptyBody": "Once the counter opens a Visit for a car, its work shows here.",
+    "tabsLabel": "Mechanic's screens",
+    "tabCars": "Cars",
+    "tabParts": "Parts",
     "storekeeperEmptyTitle": "No Parts Requisitions yet",
     "storekeeperEmptyBody": "When a Mechanic requests parts, this Branch's requisitions show here.",
     "whichCar": "Which car has come in?",
@@ -245,6 +248,7 @@
     "sent": "Requisition sent. The parts room sees it now.",
     "mine": "My requisitions",
     "mineEmpty": "No requisitions yet",
+    "mineHint": "See what the parts room has handed over",
     "status": {
       "WAITING": "Waiting",
       "HANDED_OVER": "Handed over, to sign",

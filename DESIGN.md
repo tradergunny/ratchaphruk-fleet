@@ -235,6 +235,8 @@ Almost flat. Depth comes from white on grey, with one soft shadow that lifts a c
 ### Named Rules
 **The One Lift Rule.** A card is lifted once, off the ground. A card inside a card is a Soft Grey row, never a second shadow.
 
+**The One Job Per Tablet Screen Rule.** *(founder chose draft D with A's headers, 2026-12-09; drafts in `docs/design/layout-drafts/`.)* A Tablet home does one job per screen: who is signed in as one quiet line on the ground, the one filled blue action at the top, then a single card that opens with its section title (icon, title, count, one line of help). Other jobs are tabs in a white pill bar at the bottom edge; the selected tab is Blue Soft, never the filled blue, so it does not compete with the action.
+
 ## Shapes
 
 Everything is rounded, and the radius grows with the size of the thing: 7px for a plate, 12px for a field, 14px for a button or an inner panel, 16px for the plate box, 18px for a car row, 22px for a card, and a full pill for the nav, chips, status dots and the user chip.

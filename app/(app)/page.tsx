@@ -82,22 +82,28 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-[18px]">
-      <section className="rounded-card bg-card px-6 py-5 shadow-card sm:px-8 sm:py-7">
-        <p className="text-sm text-muted-foreground">
-          {formatWeekday(today, locale)} · {formatDate(today, locale)}
-        </p>
-        <h1 className="mt-1 text-[32px] leading-[1.2] font-medium tracking-[-0.02em]">
-          {t("greeting", { name: session.name })}
-        </h1>
-        <p className="mt-1 text-muted-foreground">
+      {/* Who and where, as one quiet line on the ground: the screen's weight
+          goes to the work (DESIGN.md, One Job Per Tablet Screen). */}
+      <div className="flex flex-wrap items-baseline gap-x-3 px-2 text-sm text-[#55565c]">
+        <h1 className="text-base font-semibold text-foreground">{t("greeting", { name: session.name })}</h1>
+        <span>
           {workshop.name} · {branch?.name ?? t("allBranches")}
-        </p>
-      </section>
+        </span>
+        <span className="ml-auto">
+          {formatWeekday(today, locale)} · {formatDate(today, locale)}
+        </span>
+      </div>
 
       {session.role === "STOREKEEPER" ? (
         <PartsRoom />
       ) : (
-        <Workfloor session={session} locale={locale} sent={params.sent === "1"} />
+        <Workfloor
+          session={session}
+          locale={locale}
+          sent={params.sent === "1"}
+          // A requisition just sent lands on its own list.
+          tab={params.tab === "parts" || params.sent === "1" ? "parts" : "cars"}
+        />
       )}
     </div>
   );
@@ -409,7 +415,18 @@ function TodoRow({ href, count, label, children }: { href: string; count: number
  * The Mechanic's home on the Tablet: the cars in their Branch now, to record
  * work on (issue 15), and their own Parts Requisitions (issue 17).
  */
-async function Workfloor({ session, locale, sent }: { session: AppSession; locale: Locale; sent: boolean }) {
+async function Workfloor({
+  session,
+  locale,
+  sent,
+  tab,
+}: {
+  session: AppSession;
+  locale: Locale;
+  sent: boolean;
+  /** One job per screen: the cars to work on, or the parts asked for. */
+  tab: "cars" | "parts";
+}) {
   const db = await tenantDb();
   const [t, tHome, tReq] = await Promise.all([
     getTranslations("work"),
@@ -423,6 +440,7 @@ async function Workfloor({ session, locale, sent }: { session: AppSession; local
     visits.map((visit) => visit.id),
   );
   const mine = await myRequisitions(db, session.staffId);
+  const waiting = mine.filter((requisition) => requisition.status === "WAITING").length;
   return (
     <>
       {/* Where each requisition stands changes in the parts room. */}
@@ -440,27 +458,93 @@ async function Workfloor({ session, locale, sent }: { session: AppSession; local
         <ClipboardList className="size-6" aria-hidden />
         {tReq("new")}
       </Link>
-      {visits.length === 0 ? (
-        <EmptyState icon={Wrench} title={tHome("mechanicEmptyTitle")} body={tHome("mechanicEmptyBody")} />
-      ) : (
-        <OpenVisitList
-          title={t("mechanicTitle")}
-          hint={t("mechanicHint")}
-          visits={visits}
-          locale={locale}
-          workCounts={counts}
-          large
-        />
-      )}
-      <section className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
-        <h2 className="text-lg font-semibold">{tReq("mine")}</h2>
-        {mine.length === 0 ? (
-          <p className="text-muted-foreground">{tReq("mineEmpty")}</p>
+      {tab === "cars" ? (
+        visits.length === 0 ? (
+          <EmptyState icon={Wrench} title={tHome("mechanicEmptyTitle")} body={tHome("mechanicEmptyBody")} />
         ) : (
-          mine.map((requisition) => <RequisitionCard key={requisition.id} requisition={requisition} />)
-        )}
-      </section>
+          <OpenVisitList
+            icon={CarFront}
+            title={t("mechanicTitle")}
+            hint={t("mechanicHint")}
+            visits={visits}
+            locale={locale}
+            workCounts={counts}
+            large
+          />
+        )
+      ) : (
+        <section className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
+          <SectionTitle
+            icon={ClipboardList}
+            title={tReq("mine")}
+            count={mine.length}
+            hint={tReq("mineHint")}
+            className="border-b px-1 pb-3"
+          />
+          {mine.length === 0 ? (
+            <p className="px-1 text-muted-foreground">{tReq("mineEmpty")}</p>
+          ) : (
+            mine.map((requisition) => <RequisitionCard key={requisition.id} requisition={requisition} />)
+          )}
+        </section>
+      )}
+      {/* The Mechanic's two screens. It stays in reach at the bottom edge
+          however long the list above it grows. */}
+      <nav
+        aria-label={tHome("tabsLabel")}
+        className="sticky bottom-4 mt-auto grid grid-cols-2 gap-1.5 rounded-full bg-card p-1.5 shadow-[0_18px_50px_-14px_rgba(17,17,19,.32),0_0_0_1px_var(--border)]"
+      >
+        <WorkfloorTab href="/" active={tab === "cars"} icon={CarFront} label={tHome("tabCars")} count={visits.length} />
+        <WorkfloorTab
+          href="/?tab=parts"
+          active={tab === "parts"}
+          icon={ClipboardList}
+          label={tHome("tabParts")}
+          count={waiting}
+          waiting
+        />
+      </nav>
     </>
+  );
+}
+
+/** One of the Mechanic's two screens, in the bar at the bottom. */
+function WorkfloorTab({
+  href,
+  active,
+  icon: Icon,
+  label,
+  count,
+  waiting = false,
+}: {
+  href: string;
+  active: boolean;
+  icon: typeof CarFront;
+  label: string;
+  count: number;
+  /** The count is of things still waiting: it shows in the waiting colour. */
+  waiting?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex h-14 items-center justify-center gap-2 rounded-full text-lg font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+        active ? "bg-primary-soft text-primary-lo" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+      }`}
+    >
+      <Icon className="size-6" aria-hidden />
+      {label}
+      {count > 0 && (
+        <span
+          className={`rounded-full px-2.5 text-sm font-semibold tabular-nums ${
+            waiting ? "bg-warn/10 text-warn" : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {count}
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -477,10 +561,13 @@ async function PartsRoom() {
         <EmptyState icon={ClipboardList} title={tHome("storekeeperEmptyTitle")} body={tHome("storekeeperEmptyBody")} />
       ) : (
         <section className="flex flex-col gap-2 rounded-card bg-card p-4 shadow-card">
-          <h2 className="text-lg font-semibold">
-            {t("queue")} <span className="text-sm font-normal text-muted-foreground">({waiting.length})</span>
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("queueHint")}</p>
+          <SectionTitle
+            icon={ClipboardList}
+            title={t("queue")}
+            count={waiting.length}
+            hint={t("queueHint")}
+            className="border-b px-1 pb-3"
+          />
           {waiting.map((requisition) => (
             <RequisitionCard key={requisition.id} requisition={requisition} showWho />
           ))}
@@ -494,6 +581,7 @@ type OpenVisit = Awaited<ReturnType<typeof listOpenVisits>>[number];
 
 /** Cars in the workshop now, each opening its Visit. */
 async function OpenVisitList({
+  icon,
   title,
   hint,
   visits,
@@ -503,6 +591,8 @@ async function OpenVisitList({
   workCounts,
   large = false,
 }: {
+  /** On a Tablet home the list is the whole screen: it gets the page's title, with its icon. */
+  icon?: typeof CarFront;
   title: string;
   hint?: string;
   visits: OpenVisit[];
@@ -518,13 +608,21 @@ async function OpenVisitList({
   const now = new Date();
   return (
     <section className="rounded-card bg-card p-2 shadow-card">
-      <h2 className="flex flex-wrap items-baseline gap-x-2 px-4 pt-3 pb-2 text-lg font-semibold">
-        {title}
-        <span className="text-sm font-normal text-muted-foreground">
-          {tVisits("openCount", { count: visits.length })}
-        </span>
-        {hint && <span className="basis-full text-sm font-normal text-muted-foreground">{hint}</span>}
-      </h2>
+      {icon ? (
+        <SectionTitle icon={icon} title={title} hint={hint} className="mx-2 mb-1 border-b px-1 pt-2 pb-3">
+          <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
+            {tVisits("openCount", { count: visits.length })}
+          </span>
+        </SectionTitle>
+      ) : (
+        <h2 className="flex flex-wrap items-baseline gap-x-2 px-4 pt-3 pb-2 text-lg font-semibold">
+          {title}
+          <span className="text-sm font-normal text-muted-foreground">
+            {tVisits("openCount", { count: visits.length })}
+          </span>
+          {hint && <span className="basis-full text-sm font-normal text-muted-foreground">{hint}</span>}
+        </h2>
+      )}
       <ul className="divide-y">
         {visits.map((visit) => {
           const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
