@@ -313,6 +313,7 @@ export async function getVisit(db: StaffDb, visitId: string) {
       openedAt: true,
       openedByName: true,
       closedAt: true,
+      noRepairReason: true,
       mileageKm: true,
       mileageMissingReason: true,
       symptom: true,

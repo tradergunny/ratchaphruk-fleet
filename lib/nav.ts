@@ -10,6 +10,7 @@ import { can, type Permission } from "@/lib/permissions";
  */
 export const NAV_ITEMS = [
   { href: "/", key: "home", any: ["counter.view", "workfloor.view"] },
+  { href: "/status", key: "status", any: ["status.view"] },
   { href: "/appointments", key: "appointments", any: ["appointments.view"] },
   { href: "/requisitions", key: "requisitions", any: ["requisition.list"] },
   { href: "/overview", key: "overview", any: ["overview.view"] },

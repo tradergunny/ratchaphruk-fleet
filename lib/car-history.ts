@@ -92,6 +92,12 @@ async function everyBranchVisits(actor: Actor, carId: string, seesPeople: boolea
     },
   });
   const bills = await visitBills(db, visits.map((visit) => visit.id));
+  // For the status of the Visit still open (lib/car-status.ts): how many of
+  // its Parts Requisitions the parts room has not handed over. A count only.
+  const openIds = visits.filter((visit) => visit.closedAt == null).map((visit) => visit.id);
+  const partsWaiting = openIds.length
+    ? await db.partsRequisition.count({ where: { visitId: { in: openIds }, status: "WAITING" } })
+    : 0;
 
   const history = visits.map(({ branch, chargedName, ...visit }) => {
     const bill = bills.get(visit.id);
@@ -102,6 +108,8 @@ async function everyBranchVisits(actor: Actor, carId: string, seesPeople: boolea
       branchName: branch.name,
       /** In this person's reach: their own Branch, or every Branch for a Manager. */
       inReach: actor.branchId == null || actor.branchId === visit.branchId,
+      /** A car has at most one open Visit, so the count is that Visit's. */
+      partsWaiting: visit.closedAt == null ? partsWaiting : 0,
       work: (bill?.items ?? []).map((item) => ({
         id: item.id,
         title: item.title,
