@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drafts: the plate chip</title>
+<style>
+  :root {
+    --ground: #e9e9ea; --card: #fff; --soft: #f4f4f5; --ink: #111113; --muted: #5c5d63; --line: #e6e6e8;
+    --blue-lo: #0559c6; --blue-soft: #e9f2fe; --plate: #fcd535; --plate-ink: #1b1700;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", "Thonburi", system-ui, sans-serif; font-size: 15px; line-height: 1.5; color: var(--ink); background: #fafafa; font-variant-numeric: tabular-nums; padding: 40px 32px 80px; }
+  .page { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 72ch; margin-top: 8px; }
+  .lede + ul { color: var(--muted); padding-left: 18px; margin-top: 8px; font-size: 14px; max-width: 80ch; }
+  .lede + ul b { color: var(--ink); font-weight: 500; }
+  .draft { margin-top: 48px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 6px; max-width: 72ch; }
+  .draft > ul { color: var(--muted); padding-left: 18px; margin-bottom: 16px; font-size: 14px; max-width: 80ch; }
+  .draft > ul b { color: var(--ink); font-weight: 500; }
+  .pick { display: inline-block; background: var(--blue-soft); color: var(--blue-lo); border-radius: 999px; padding: 1px 12px; font-size: 13px; font-weight: 500; margin-left: 8px; vertical-align: 3px; }
+  .frame { background: var(--ground); border-radius: 22px; padding: 16px; border: 1px solid #d5d5d8; display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 12px; align-items: start; }
+  @media (max-width: 760px) { .frame { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 18px; box-shadow: var(--shadow); }
+  .t { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .rows > * + * { border-top: 1px solid var(--line); }
+  .r { display: flex; align-items: center; gap: 14px; padding: 11px 0; }
+  .r .w { width: 104px; flex: none; }
+  .r .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r .num { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .big { display: flex; align-items: center; gap: 14px; }
+
+  /* today */
+  .p0 { display: inline-flex; align-items: baseline; gap: 6px; background: var(--plate); border: 1.5px solid var(--plate-ink); border-radius: 7px; padding: 1px 8px; color: var(--plate-ink); white-space: nowrap; line-height: 1.3; }
+  .p0 small { font-size: 12px; font-weight: 500; } .p0 b { font-size: 17px; font-weight: 600; letter-spacing: .03em; }
+  .p0.xl { border-width: 2px; border-radius: 11px; padding: 3px 16px 2px; gap: 8px; } .p0.xl small { font-size: 20px; } .p0.xl b { font-size: 30px; }
+
+  /* 1 quiet plate */
+  .p1 { display: inline-flex; align-items: baseline; gap: 5px; background: #fde68a; border-radius: 6px; padding: 2px 9px; color: var(--plate-ink); white-space: nowrap; font-size: 15px; font-weight: 600; line-height: 1.35; box-shadow: inset 0 0 0 1px rgba(27,23,0,.16); }
+  .p1.xl { font-size: 26px; border-radius: 9px; padding: 3px 16px; gap: 8px; }
+
+  /* 2 real plate */
+  .p2 { display: inline-flex; flex-direction: column; align-items: center; background: var(--plate); border-radius: 5px; padding: 2px 9px; color: var(--plate-ink); white-space: nowrap; font-size: 15px; font-weight: 600; line-height: 1.3; box-shadow: inset 0 0 0 1px var(--plate-ink), inset 0 0 0 2.5px var(--plate), inset 0 0 0 3px rgba(27,23,0,.35); letter-spacing: .02em; }
+  .p2.xl { font-size: 28px; border-radius: 8px; padding: 6px 20px 5px; line-height: 1.15; box-shadow: inset 0 0 0 1.5px var(--plate-ink), inset 0 0 0 4px var(--plate), inset 0 0 0 5px rgba(27,23,0,.35); }
+  .p2.xl span { font-size: 11px; font-weight: 500; letter-spacing: 0; margin-top: 1px; }
+
+  /* 3 tag */
+  .p3 { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); white-space: nowrap; font-size: 16px; font-weight: 600; }
+  .p3::before { content: ""; width: 10px; height: 16px; border-radius: 3px; background: var(--plate); box-shadow: inset 0 0 0 1px rgba(27,23,0,.3); }
+  .p3.xl { font-size: 28px; gap: 10px; } .p3.xl::before { width: 14px; height: 26px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The plate chip: why it looks heavy, and three ways to fix it</h1>
+  <p class="lede">The yellow plate is the car's name everywhere in the app, so one screen can show it ten times. Today's chip has three things that make it loud when repeated:</p>
+  <ul>
+    <li><b>A near-black outline</b> on a bright yellow fill: the strongest contrast on the page, stronger than the blue button.</li>
+    <li><b>Two sizes in one chip</b> (tiny letters, large digits), which reads as a sticker rather than a plate. A real Thai plate paints letters and digits the same height.</li>
+    <li><b>The brightest yellow there is</b>, at full strength, in every row.</li>
+  </ul>
+  <p class="lede" style="font-size:14px">Each draft below shows the same list rows and the large plate used at the top of a car's box and the Visit page. Sample plates only.</p>
+
+  <section class="draft">
+    <h2>Today</h2>
+    <div class="frame">
+      <div class="card"><div class="t">รถในอู่</div><div class="rows">
+        <div class="r"><span class="w"><span class="p0"><small>ทข</small><b>3411</b></span></span><span class="grow">แอร์ไม่เย็น</span><span class="num">V-1005</span></div>
+        <div class="r"><span class="w"><span class="p0"><small>ทก</small><b>1201</b></span></span><span class="grow">เบรกมีเสียง</span><span class="num">V-1002</span></div>
+        <div class="r"><span class="w"><span class="p0"><small>ทข</small><b>3410</b></span></span><span class="grow">ไฟเตือนน้ำมันเครื่องขึ้น</span><span class="num">V-1006</span></div>
+      </div></div>
+      <div class="card big"><span class="p0 xl"><small>ทก</small><b>1202</b></span><span class="muted">กรุงเทพมหานคร</span></div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>1. The quiet plate <span class="pick">my pick for lists</span></h2>
+    <p>Still a yellow plate, but calmer: a softer yellow, no black outline (only a faint edge), and letters and digits the same size.</p>
+    <ul>
+      <li><b>Good:</b> the smallest change, and it fixes all three problems. Ten of them in a list no longer shout. Still obviously a taxi plate.</li>
+      <li><b>Costs:</b> a little less "painted metal" character. The softer yellow becomes the one plate yellow everywhere.</li>
+    </ul>
+    <div class="frame">
+      <div class="card"><div class="t">รถในอู่</div><div class="rows">
+        <div class="r"><span class="w"><span class="p1">ทข 3411</span></span><span class="grow">แอร์ไม่เย็น</span><span class="num">V-1005</span></div>
+        <div class="r"><span class="w"><span class="p1">ทก 1201</span></span><span class="grow">เบรกมีเสียง</span><span class="num">V-1002</span></div>
+        <div class="r"><span class="w"><span class="p1">ทข 3410</span></span><span class="grow">ไฟเตือนน้ำมันเครื่องขึ้น</span><span class="num">V-1006</span></div>
+      </div></div>
+      <div class="card big"><span class="p1 xl">ทก 1202</span><span class="muted">กรุงเทพมหานคร</span></div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>2. The real plate <span class="pick">my pick for the one large plate</span></h2>
+    <p>Drawn like the plate on the car: full yellow, a thin double edge like the pressed rim, letters and digits the same height, and on the large one the province written underneath as on a real plate.</p>
+    <ul>
+      <li><b>Good:</b> the most recognisable to workshop staff, and the large one looks like the actual object. The province stops being a loose grey word beside the plate.</li>
+      <li><b>Costs:</b> in a list it is still strong (full yellow, dark rim), so it only half fixes the "too loud" problem. The province line is too small to carry on the list-sized chip.</li>
+    </ul>
+    <div class="frame">
+      <div class="card"><div class="t">รถในอู่</div><div class="rows">
+        <div class="r"><span class="w"><span class="p2">ทข 3411</span></span><span class="grow">แอร์ไม่เย็น</span><span class="num">V-1005</span></div>
+        <div class="r"><span class="w"><span class="p2">ทก 1201</span></span><span class="grow">เบรกมีเสียง</span><span class="num">V-1002</span></div>
+        <div class="r"><span class="w"><span class="p2">ทข 3410</span></span><span class="grow">ไฟเตือนน้ำมันเครื่องขึ้น</span><span class="num">V-1006</span></div>
+      </div></div>
+      <div class="card big"><span class="p2 xl">ทก 1202<span>กรุงเทพมหานคร</span></span></div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>3. The tag</h2>
+    <p>No chip at all. The plate is plain bold text with one small yellow marker in front of it.</p>
+    <ul>
+      <li><b>Good:</b> the calmest lists by far; the page's weight goes to the blue action and the status pills.</li>
+      <li><b>Costs:</b> it no longer looks like a plate, so the app loses its most recognisable mark, and a plate is harder to spot at a glance in a busy row. It changes the Plate Yellow Rule in DESIGN.md from "a plate chip" to "a plate marker".</li>
+    </ul>
+    <div class="frame">
+      <div class="card"><div class="t">รถในอู่</div><div class="rows">
+        <div class="r"><span class="w"><span class="p3">ทข 3411</span></span><span class="grow">แอร์ไม่เย็น</span><span class="num">V-1005</span></div>
+        <div class="r"><span class="w"><span class="p3">ทก 1201</span></span><span class="grow">เบรกมีเสียง</span><span class="num">V-1002</span></div>
+        <div class="r"><span class="w"><span class="p3">ทข 3410</span></span><span class="grow">ไฟเตือนน้ำมันเครื่องขึ้น</span><span class="num">V-1006</span></div>
+      </div></div>
+      <div class="card big"><span class="p3 xl">ทก 1202</span><span class="muted">กรุงเทพมหานคร</span></div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>What I would build</h2>
+    <p>Draft 1 for every list, and draft 2's large plate (with the province under it) in the two places a single car is the subject: the car's box on the counter and the top of the Visit page. Both are drawn in code, so nothing has to be downloaded or licensed. The chip is one shared piece (<code>components/blocks/plate-chip.tsx</code>), so the change reaches every screen at once.</p>
+  </section>
+</div>
+</body>
+</html>

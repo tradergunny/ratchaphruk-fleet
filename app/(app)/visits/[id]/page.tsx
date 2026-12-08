@@ -1,10 +1,10 @@
-import { ArrowLeft, Banknote, Building2, Camera, CircleSlash, Clock, Gauge, History, Lock, MapPin, Package, PenLine, Printer, RotateCcw, Store, TriangleAlert, UserRound, Wrench, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowLeft, Banknote, Building2, Camera, CircleSlash, Clock, Gauge, History, Lock, Package, PenLine, Printer, RotateCcw, Store, TriangleAlert, UserRound, Wrench } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BottomTab, BottomTabs } from "@/components/blocks/bottom-tabs";
 import { Fact } from "@/components/blocks/fact";
+import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
@@ -77,10 +77,10 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
         <h1 className="flex flex-wrap items-center gap-3">
           {can(session.role, "car.history") ? (
             <Link href={`/cars/${visit.car.id}`} aria-label={tHistory("link")} className="rounded-[10px] hover:opacity-80">
-              <PlateChip plate={visit.car.plate} size="xl" />
+              <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
             </Link>
           ) : (
-            <PlateChip plate={visit.car.plate} size="xl" />
+            <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
           )}
           <span className="text-xl font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
         </h1>
@@ -105,7 +105,6 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
           />
           {/* The Mechanic needs the car and the problem; whose car it is, is for the counter. */}
           {counter && <Fact icon={Building2} label={visit.car.cooperative.name} />}
-          {counter && visit.car.province && <Fact icon={MapPin} label={visit.car.province} />}
           {/* The Branch only for someone who sees every Branch. */}
           {!session.branchId && visit.branchName && <Fact icon={Store} label={visit.branchName} />}
         </p>
@@ -341,33 +340,5 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
         </aside>
       </div>
     </div>
-  );
-}
-
-/** One part of the counter's rail: a plain heading, so it does not read as a card to work in. */
-function RailSection({
-  id,
-  icon: Icon,
-  title,
-  hint,
-  children,
-}: {
-  id?: string;
-  icon: LucideIcon;
-  title: string;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} className="flex scroll-mt-24 flex-col gap-2.5 border-t border-foreground/10 pt-4">
-      <div>
-        <h2 className="flex items-center gap-2 font-semibold">
-          <Icon className="size-[18px] flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden />
-          {title}
-        </h2>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
-      </div>
-      {children}
-    </section>
   );
 }
