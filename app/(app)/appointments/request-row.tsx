@@ -6,10 +6,11 @@ import { PlateChip } from "@/components/blocks/plate-chip";
 import type { Locale } from "@/i18n/config";
 import type { pendingRequests } from "@/lib/appointment-requests";
 import { formatDate, formatTime, todayInput } from "@/lib/dates";
-import { INPUT_CLASS } from "@/lib/ui";
+import { INPUT_CLASS, ROW_BUTTON_CLASS } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 import type { RepairTypeOption } from "@/lib/work";
 import { closeRequestAction, confirmRequestAction, offerDayAction } from "./actions";
-import { SlotFields, whenLabel } from "./appointment-row";
+import { shortWhen, SlotFields } from "./appointment-row";
 
 export type ListedRequest = Awaited<ReturnType<typeof pendingRequests>>[number];
 
@@ -49,9 +50,10 @@ async function WorkFields({ repairTypes }: { repairTypes: RepairTypeOption[] }) 
 }
 
 /**
- * A driver's own request from LINE (issue 30): the car, the day and half
- * asked for, the problem and who asked. With the forms to confirm it, offer
- * another day, or close it.
+ * A driver's own request from LINE (issue 30) as one line in the list of
+ * what waits for an answer: the car, the problem and the day asked for.
+ * Tapping it opens who asked, and the forms to confirm it, offer another day,
+ * or close it.
  */
 export async function RequestRow({
   request: r,
@@ -65,51 +67,61 @@ export async function RequestRow({
   repairTypes: RepairTypeOption[];
 }) {
   const t = await getTranslations("appointments.requests");
+  const tAppointments = await getTranslations("appointments");
   return (
-    <li className="flex flex-col gap-2 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <PlateChip plate={r.car.plate} />
-        <span className="font-medium">{t("asked", { when: await whenLabel(r.day, r.half, locale) })}</span>
-        {showBranch && <span className="text-sm text-muted-foreground">{r.branchName}</span>}
-      </div>
-      <p>{r.problem}</p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-        <Fact icon={MessageCircle} label={t("askedBy", { name: r.driverName })}>
-          {r.driverName}
-        </Fact>
-        {r.sentAt && (
-          <Fact
-            icon={Clock}
-            className="tabular-nums"
-            label={t("sentAt", { date: formatDate(r.sentAt, locale, "short"), time: formatTime(r.sentAt) })}
-          >
-            {formatDate(r.sentAt, locale, "short")} {formatTime(r.sentAt)}
-          </Fact>
-        )}
-        <details className="group ml-auto open:ml-0 open:basis-full open:rounded-[12px] open:bg-muted">
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-sm font-medium text-primary marker:hidden hover:brightness-95 group-open:bg-transparent [&::-webkit-details-marker]:hidden">
+    <li className="rounded-[14px] bg-muted">
+      <details className="group">
+        <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 marker:hidden [&::-webkit-details-marker]:hidden">
+          <PlateChip plate={r.car.plate} />
+          <span className="order-3 flex min-w-0 basis-full flex-col gap-x-3 sm:order-none sm:flex-1 sm:basis-0 sm:flex-row sm:items-baseline">
+            <span className="truncate font-medium">{r.problem}</span>
+            <span className="text-sm text-muted-foreground sm:flex-none">
+              {t("asked", { when: await shortWhen(r.day, r.half, locale) })}
+              {showBranch && ` · ${r.branchName}`}
+            </span>
+          </span>
+          <span className="ml-auto flex flex-none items-center gap-1 rounded-full bg-ok/10 px-2.5 py-0.5 text-sm font-medium whitespace-nowrap text-ok">
+            <MessageCircle className="size-3.5" strokeWidth={2} aria-hidden />
+            {tAppointments("viaLine")}
+          </span>
+          <span className={cn(ROW_BUTTON_CLASS, "order-4 w-full justify-center fill-primary group-open:hidden sm:order-none sm:w-auto")}>
             <Reply className="size-4" strokeWidth={1.75} aria-hidden />
             {t("answer")}
-          </summary>
-          <div className="flex flex-col gap-4 px-3 pb-3 text-base text-foreground">
-            <ActionForm action={confirmRequestAction} submitLabel={t("confirm")}>
-              <p className="basis-full text-sm text-muted-foreground">{t("workHint")}</p>
-              <input type="hidden" name="id" value={r.id} />
-              <WorkFields repairTypes={repairTypes} />
-            </ActionForm>
-            <ActionForm action={offerDayAction} submitLabel={t("offer")} variant="outline">
-              <p className="basis-full text-sm text-muted-foreground">{t("offerHint")}</p>
-              <input type="hidden" name="id" value={r.id} />
-              <WorkFields repairTypes={repairTypes} />
-              <SlotFields min={todayInput()} />
-            </ActionForm>
-            <ActionForm action={closeRequestAction} submitLabel={t("close")} variant="destructive">
-              <p className="basis-full text-sm text-muted-foreground">{t("closeHint")}</p>
-              <input type="hidden" name="id" value={r.id} />
-            </ActionForm>
+          </span>
+        </summary>
+        <div className="flex flex-col gap-4 px-3 pb-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="basis-full text-base text-foreground sm:hidden">{r.problem}</span>
+            <Fact icon={MessageCircle} label={t("askedBy", { name: r.driverName })}>
+              {r.driverName}
+            </Fact>
+            {r.sentAt && (
+              <Fact
+                icon={Clock}
+                className="tabular-nums"
+                label={t("sentAt", { date: formatDate(r.sentAt, locale, "short"), time: formatTime(r.sentAt) })}
+              >
+                {formatDate(r.sentAt, locale, "short")} {formatTime(r.sentAt)}
+              </Fact>
+            )}
           </div>
-        </details>
-      </div>
+          <ActionForm action={confirmRequestAction} submitLabel={t("confirm")}>
+            <p className="basis-full text-sm text-muted-foreground">{t("workHint")}</p>
+            <input type="hidden" name="id" value={r.id} />
+            <WorkFields repairTypes={repairTypes} />
+          </ActionForm>
+          <ActionForm action={offerDayAction} submitLabel={t("offer")} variant="outline">
+            <p className="basis-full text-sm text-muted-foreground">{t("offerHint")}</p>
+            <input type="hidden" name="id" value={r.id} />
+            <WorkFields repairTypes={repairTypes} />
+            <SlotFields min={todayInput()} />
+          </ActionForm>
+          <ActionForm action={closeRequestAction} submitLabel={t("close")} variant="destructive">
+            <p className="basis-full text-sm text-muted-foreground">{t("closeHint")}</p>
+            <input type="hidden" name="id" value={r.id} />
+          </ActionForm>
+        </div>
+      </details>
     </li>
   );
 }

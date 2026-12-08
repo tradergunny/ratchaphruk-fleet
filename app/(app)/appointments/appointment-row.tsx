@@ -1,13 +1,14 @@
-import { CalendarClock, MessageCircle, PenLine, Phone, UserRound } from "lucide-react";
+import { CalendarClock, MessageCircle, PenLine, Phone, PhoneCall, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ActionForm, Field } from "@/components/blocks/action-form";
 import { Fact } from "@/components/blocks/fact";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import type { Locale } from "@/i18n/config";
 import { HALVES, type AppointmentState, type openAppointments } from "@/lib/appointments";
-import { formatDate, formatWeekday, todayInput } from "@/lib/dates";
+import { formatDate, formatDayMonth, formatWeekday, formatWeekdayShort, todayInput } from "@/lib/dates";
 import type { HalfDay } from "@/lib/generated/prisma/enums";
-import { INPUT_CLASS } from "@/lib/ui";
+import { INPUT_CLASS, ROW_BUTTON_CLASS } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 import { cancelAction, phoneAnswerAction, rebookAction } from "./actions";
 
 export type ListedAppointment = Awaited<ReturnType<typeof openAppointments>>[number];
@@ -24,6 +25,12 @@ const STATE_CLASS: Record<AppointmentState, string> = {
 export async function whenLabel(day: Date, half: HalfDay, locale: Locale) {
   const t = await getTranslations("appointments");
   return t("when", { date: `${formatWeekday(day, locale)} ${formatDate(day, locale, "short")}`, half: t(`halves.${half}`) });
+}
+
+/** "ศ. 11 ธ.ค. ช่วงบ่าย": the day, short, for a row that has no day heading over it. */
+export async function shortWhen(day: Date, half: HalfDay, locale: Locale) {
+  const t = await getTranslations("appointments");
+  return t("when", { date: `${formatWeekdayShort(day, locale)} ${formatDayMonth(day, locale)}`, half: t(`halves.${half}`) });
 }
 
 export async function StateBadge({ state }: { state: AppointmentState }) {
@@ -57,23 +64,26 @@ export async function SlotFields({ min }: { min: string }) {
 }
 
 /**
- * One Appointment in a list: the car, the day, the work, how the invitation
- * went and where it stands. With `actions`, the forms to record a phone
- * answer, rebook or cancel it.
+ * One Appointment as one line: the car, the work, when, and where it stands.
+ * Tapping the line opens who was invited and how they answered, and with
+ * `actions` the forms to record a phone answer, rebook or cancel it.
+ *
+ * `waiting` is the line in the list of what waits for an answer: it names its
+ * day and its next step is a filled button. `diary` sits under its day's
+ * heading, so the half-day alone says when.
  */
 export async function AppointmentRow({
   appointment: a,
   locale,
   showBranch,
   actions,
-  inDay,
+  list,
 }: {
   appointment: ListedAppointment;
   locale: Locale;
   showBranch?: boolean;
   actions?: boolean;
-  /** Under its day's own heading: the half-day alone says when. */
-  inDay?: boolean;
+  list: "waiting" | "diary";
 }) {
   const t = await getTranslations("appointments");
   const min = todayInput();
@@ -81,51 +91,72 @@ export async function AppointmentRow({
   const viaLine = (answered ? a.answeredVia : a.invitedVia) === "LINE";
   // The same person booking and taking the call is named once.
   const recorder = answered && !viaLine && a.answerRecordedByName !== a.createdByName ? a.answerRecordedByName : null;
-  return (
-    <li className="flex flex-col gap-2 px-4 py-3.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <PlateChip plate={a.car.plate} />
-        <span className="font-medium">{inDay ? t(`halves.${a.half}`) : await whenLabel(a.day, a.half, locale)}</span>
+  const waiting = list === "waiting";
+  const NextIcon = a.state === "waiting" ? PhoneCall : CalendarClock;
+  const line = (
+    <>
+      <PlateChip plate={a.car.plate} />
+      <span className="order-3 flex min-w-0 basis-full flex-col gap-x-3 sm:order-none sm:flex-1 sm:basis-0 sm:flex-row sm:items-baseline">
+        <span className="truncate font-medium">{a.work}</span>
+        <span className="text-sm text-muted-foreground sm:flex-none">
+          {waiting ? await shortWhen(a.day, a.half, locale) : t(`halves.${a.half}`)}
+          {showBranch && ` · ${a.branchName}`}
+        </span>
+      </span>
+      <span className="ml-auto flex-none">
         <StateBadge state={a.state} />
-        {showBranch && <span className="text-sm text-muted-foreground">{a.branchName}</span>}
-      </div>
-      <p>
-        {a.work}
-        {a.problem && (
-          <span className="text-muted-foreground" title={t("problem", { problem: a.problem })}>
-            <span aria-hidden> · {a.problem}</span>
-            <span className="sr-only"> {t("problem", { problem: a.problem })}</span>
-          </span>
-        )}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-        {a.inviteeName ? (
-          <Fact icon={UserRound} label={t(a.fromRequest ? "requests.askedBy" : "invitee", { name: a.inviteeName })}>
-            {a.inviteeName}
-          </Fact>
-        ) : (
-          <Fact icon={UserRound} label={a.fromRequest ? t("requests.askedBy", { name: "" }) : t("noInvitee")} />
-        )}
-        {answered ? (
-          <Fact
-            icon={viaLine ? MessageCircle : Phone}
-            label={viaLine ? t("answeredLine") : t("answeredPhone", { name: a.answerRecordedByName ?? "" })}
-          >
-            {viaLine ? t("viaLine") : recorder ? `${t("viaPhone")} · ${recorder}` : t("viaPhone")}
-          </Fact>
-        ) : (
-          <Fact icon={viaLine ? MessageCircle : Phone} label={viaLine ? t("invitedLine") : t("invitedPhone")} />
-        )}
-        <Fact icon={PenLine} label={t("madeBy", { name: a.createdByName })}>
-          {a.createdByName}
-        </Fact>
-        {actions && (
-          <details className="group ml-auto open:ml-0 open:basis-full open:rounded-[12px] open:bg-muted">
-            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-primary marker:hidden hover:bg-ground group-open:bg-transparent [&::-webkit-details-marker]:hidden">
-              <CalendarClock className="size-4" strokeWidth={1.75} aria-hidden />
+      </span>
+    </>
+  );
+  return (
+    <li className={cn(waiting && "rounded-[14px] bg-muted")}>
+      <details className="group">
+        <summary
+          className={cn(
+            "flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 marker:hidden [&::-webkit-details-marker]:hidden",
+            waiting ? "px-3 py-2" : "px-1 py-2.5",
+          )}
+        >
+          {line}
+          {actions && (
+            <span
+              className={cn(
+                ROW_BUTTON_CLASS,
+                "group-open:hidden",
+                waiting ? "order-4 w-full justify-center fill-primary sm:order-none sm:w-auto" : "bg-muted text-primary",
+              )}
+            >
+              <NextIcon className="size-4" strokeWidth={1.75} aria-hidden />
               {a.state === "waiting" ? t("recordAnswer") : t("rebook")}
-            </summary>
-            <div className="flex flex-col gap-4 px-3 pb-3 text-base text-foreground">
+            </span>
+          )}
+        </summary>
+        <div className={cn("flex flex-col gap-4 pb-4", waiting ? "px-3" : "mb-2 rounded-[14px] bg-muted px-3 pt-3")}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {a.problem && <span className="basis-full text-base text-foreground">{t("problem", { problem: a.problem })}</span>}
+            {a.inviteeName ? (
+              <Fact icon={UserRound} label={t(a.fromRequest ? "requests.askedBy" : "invitee", { name: a.inviteeName })}>
+                {a.inviteeName}
+              </Fact>
+            ) : (
+              <Fact icon={UserRound} label={a.fromRequest ? t("requests.askedBy", { name: "" }) : t("noInvitee")} />
+            )}
+            {answered ? (
+              <Fact
+                icon={viaLine ? MessageCircle : Phone}
+                label={viaLine ? t("answeredLine") : t("answeredPhone", { name: a.answerRecordedByName ?? "" })}
+              >
+                {viaLine ? t("viaLine") : recorder ? `${t("viaPhone")} · ${recorder}` : t("viaPhone")}
+              </Fact>
+            ) : (
+              <Fact icon={viaLine ? MessageCircle : Phone} label={viaLine ? t("invitedLine") : t("invitedPhone")} />
+            )}
+            <Fact icon={PenLine} label={t("madeBy", { name: a.createdByName })}>
+              {a.createdByName}
+            </Fact>
+          </div>
+          {actions && (
+            <>
               {a.state === "waiting" && (
                 <>
                   <ActionForm action={phoneAnswerAction} submitLabel={t("accept")}>
@@ -148,10 +179,10 @@ export async function AppointmentRow({
               <ActionForm action={cancelAction} submitLabel={t("cancel")} variant="destructive">
                 <input type="hidden" name="id" value={a.id} />
               </ActionForm>
-            </div>
-          </details>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      </details>
     </li>
   );
 }

@@ -212,7 +212,7 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 | Mockup screen | For |
 | --- | --- |
 | Counter (`#/counter`) | The counter's home. An open Visit and closing it follow the Two Sides Rule instead (founder's choice, 2026-12-09). |
-| Appointments (`#/appts`) | The calendar and the oil-change due list |
+| Appointments (`#/appts`) | The oil-change due list. The Appointments page itself follows the Two Sides Rule instead (founder's choice, 2026-12-09). |
 | Cars (`#/cars`), a car's page | The car's history, repeat warnings, cost split by Payer |
 | Bills (`#/bills`), a bill | The Repair Bill on screen and on A4 |
 | Sign-in | The sign-in page |
@@ -240,6 +240,8 @@ Almost flat. Depth comes from white on grey, with one soft shadow that lifts a c
 On the Mechanic's Visit page the tabs are งาน, อะไหล่ and รูป, each with its count (rust while parts still wait). The car is one quiet line on the ground above them. เบิกอะไหล่ is a filled blue bar across each piece of work, 64px high: it is the Mechanic's next step on that work, so it may repeat once per work.
 
 **The Two Sides Rule.** *(founder chose draft A, 2026-12-09; drafts in `docs/design/layout-drafts/visit-page.html`.)* On the counter's Visit page, the left side is where the Clerk acts and the right side is only read. Left: white lifted cards, each opening with its section heading (the work, then prices and Payers with the total and ปิดงาน side by side). Right: one 340px rail, flat on a darker grey (Ink at 5.5%), no shadow, with plain headings (a muted 18px icon and the title, no Blue Wash circle), holding who is charged, the Visit's Parts Requisitions and its photos. Buttons in the rail are white and small, never the filled blue. Below 1024px the rail drops under the cards. The car is one quiet line on the ground, not a card. Add no help line to the rail unless leaving it out would cause a mistake. The counter home follows the same rule: its white cards at the left hold only cars to tap, and its rail holds the day (what waits, closed today, the latest bills) as white rows on the grey. A rail section is `components/blocks/rail-section.tsx`.
+
+**Two Sides on the Appointments page.** *(founder chose draft A, 2026-12-09; drafts in `docs/design/layout-drafts/appointments-page.html`.)* The title is one quiet line on the ground. Left, three white cards, each with one job: the plate box (นัดซ่อม on a car found is the filled blue), รอคุณตอบ, and นัดที่จะมา, one diary with a heading per day instead of a card per day. Right, the same grey rail, holding the month and the door to the oil-change list. รอคุณตอบ lists everything that waits for staff (a driver's request from LINE, no answer yet, did not come), one line each on Soft Grey with its one filled button, 44px high; the card is not drawn when nothing waits. A car listed there has its button only there: in the diary it shows its status alone, and a car that did not come leaves the diary. Tapping any line opens who and how, and its forms. Below 1024px the rail sits between รอคุณตอบ and the diary, as a two-week strip.
 
 ## Shapes
 
@@ -294,7 +296,7 @@ A chip is a Soft Grey pill, 4px by 12px, 13.5px, Muted Ink. Selected, it is Ink 
 Bars with rounded tops (9px) in Soft Grey, with today's bar in blue; segments 28px high for "closed of arrived", filled in blue. No axes, no gridlines, no legend: a day letter under each bar and the number in words above.
 
 ### Appointment calendar
-Beside the plate box on the Appointments page: five weeks from this week's Sunday (two on a narrow screen), plain day numbers, no grid lines. Today is a filled blue circle. A day with cars booked is a Blue Wash cell with one 6px dot per car, up to three: blue for a confirmed car, rust for one still to phone. Such a day links to its own card in the list, and the list below is one card per day, earliest first.
+In the Appointments page's grey rail: five weeks from this week's Sunday (two on a narrow screen), plain day numbers, no grid lines, no caption. Today is a filled blue circle. A day with cars booked is a white cell with one 6px dot per car, up to three: blue for a confirmed car, rust for one still to phone. Such a day links to its own heading in the diary.
 
 ### Notes and warnings
 A rust note on its wash (`#fdf2e8`), 12px radius, with a small icon. It warns and never blocks (PRODUCT.md: "Warn the Clerk, never block the Clerk").
