@@ -3,6 +3,7 @@ import { AccessError, forStaff } from "@/lib/access";
 import { addDaysInput, todayInput } from "@/lib/dates";
 import { prismaUnscoped } from "@/lib/db";
 import { handOver, signForParts, type GivenInput } from "@/lib/handover";
+import { bangkokDay } from "@/lib/overview";
 import { createPart, findParts, setPartCounted } from "@/lib/parts";
 import { partsFile, partsReport, partTotals } from "@/lib/parts-file";
 import { can } from "@/lib/permissions";
@@ -23,10 +24,15 @@ let tyreEv: string;
 let tyreCar: string;
 let pads: string;
 const SIGNED = "M10 10L20 20L30 25L40 30L50 30L60 28L70 20L80 12";
-const MINUTE = 60 * 1000;
-// Each step of the story at its own moment, in order.
+// Each step of the story at its own moment, in order, and all of it in
+// today's Bangkok day: "today's" file must hold today's handouts whatever
+// the hour the tests run. A step is a minute, or less in the first hours
+// after Bangkok midnight, so that the earliest moment (150 steps back) is
+// still today.
 const started = Date.now();
-const at = (minutesAgo: number) => new Date(started - minutesAgo * MINUTE);
+const sinceMidnight = started - bangkokDay(todayInput(new Date(started)))!.start.getTime();
+const STEP = Math.max(1, Math.min(60 * 1000, Math.floor(sinceMidnight / 200)));
+const at = (stepsAgo: number) => new Date(started - stepsAgo * STEP);
 
 const as = (who: Fixture["clerkA"]): Requester & Recorder => ({ ...f.actor(who), staffId: who.id, name: who.name });
 
@@ -304,7 +310,7 @@ describe("Done when: the Excel of issue 21 shows what remains for counted parts"
     const rows = partTotals(report.parts, report.stock);
     expect(Object.fromEntries(rows.map((row) => [row.name, [row.quantity, row.left]]))).toEqual({
       // 2 before counting + 4 handed out today at Branch A; 9 left.
-      "ยางรถ EP (ทดสอบ)": [rows.find((r) => r.key === tyreEv)!.quantity, 9],
+      "ยางรถ EP (ทดสอบ)": [6, 9],
       "ผ้าเบรกหน้า (ทดสอบ)": [2, null],
       // Counted, none handed out: still listed, with nothing left at Branch A.
       "ยางรถสันดาป (ทดสอบ)": [0, 0],
@@ -330,9 +336,20 @@ describe("Done when: the Excel of issue 21 shows what remains for counted parts"
   it("says what was left at the end of an earlier period", async () => {
     const yesterday = addDaysInput(todayInput(), -1);
     const report = (await partsReport(f.actor(f.manager), f.branchA.id, yesterday, yesterday))!;
-    // Unless this runs in the first hours of a Bangkok day, nothing was counted yet.
-    if (todayInput(at(150)) === todayInput()) {
-      expect(report.stock.find((s) => s.partId === tyreEv)?.left).toBe(0);
-    }
+    // Nothing was counted yet: the whole story is today's.
+    expect(report.stock.find((s) => s.partId === tyreEv)?.left).toBe(0);
+    expect(report.parts).toEqual([]);
+  });
+
+  it("counts a handout signed between midnight and 07:00 in Bangkok on that Bangkok day, not the UTC day before", async () => {
+    // 00:10 on 9 December in Bangkok is 17:10 on the 8th in UTC, a year ago: before the story above.
+    const signedAt = new Date("2025-12-08T17:10:00.000Z");
+    await on(signedAt, () => handout([{ partId: pads, quantity: 3 }]));
+    const day = async (value: string) => {
+      const report = (await partsReport(f.actor(f.manager), f.branchA.id, value, value))!;
+      return report.parts.map((part) => [part.partName, part.quantity, part.signedAt.toISOString()]);
+    };
+    expect(await day("2025-12-09")).toEqual([["ผ้าเบรกหน้า (ทดสอบ)", 3, signedAt.toISOString()]]);
+    expect(await day("2025-12-08")).toEqual([]);
   });
 });
