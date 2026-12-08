@@ -28,6 +28,11 @@ import { can } from "@/lib/permissions";
  *
  * The Manager and the Clerk read it, each through their own client: a Clerk's
  * reaches only their own Branch, so their report is their Branch's.
+ *
+ * PROVISIONAL (2026-12-09): the workshop has not yet said which reports it
+ * wants, so the same Visits are added up three ways, by day, by month and by
+ * car, and can be downloaded (lib/reports-file.ts). What is still to ask is
+ * in docs/milestones/M9-reports-questions.md.
  */
 
 /** What one Payer is charged: work, parts, and both. */
@@ -51,6 +56,9 @@ export type ReportFigures = {
 };
 
 export type ReportDay = ReportFigures & { day: string };
+/** A calendar month in Bangkok, "2026-12": only its days inside the range. */
+export type ReportMonth = ReportFigures & { month: string };
+export type ReportCar = ReportFigures & { carId: string; plate: string };
 
 const empty = (): ReportFigures => ({
   visits: 0,
@@ -81,9 +89,11 @@ export async function reportBranches(actor: Actor) {
 
 /**
  * The report for the Visits closed from `from` to `to` (Bangkok days,
- * "2026-12-01"), as one total and one row per day that closed a Visit,
- * newest first. A Manager may name one Branch; without it the report covers
- * every Branch. Null when the range is not valid (lib/office.ts exportRange).
+ * "2026-12-01"), as one total and the same Visits added up three ways: a row
+ * per day that closed a Visit and a row per month, newest first, and a row
+ * per car, the car charged the most first. A Manager may name one Branch;
+ * without it the report covers every Branch. Null when the range is not
+ * valid (lib/office.ts exportRange).
  */
 export async function revenueReport(actor: Actor, from: string, to: string, branchId?: string) {
   assertMay(actor);
@@ -97,11 +107,13 @@ export async function revenueReport(actor: Actor, from: string, to: string, bran
       ...(actor.branchId == null && branchId ? { branchId } : {}),
     },
     orderBy: [{ closedAt: "desc" }, { number: "desc" }],
-    select: { id: true, closedAt: true, noRepairReason: true },
+    select: { id: true, closedAt: true, noRepairReason: true, car: { select: { id: true, plate: true } } },
   });
 
   const total = empty();
   const days = new Map<string, ReportDay>();
+  const months = new Map<string, ReportMonth>();
+  const cars = new Map<string, ReportCar>();
   // One chunk after another: the local dev database mixes up simultaneous queries.
   for (let at = 0; at < visits.length; at += CHUNK) {
     const chunk = visits.slice(at, at + CHUNK);
@@ -113,7 +125,12 @@ export async function revenueReport(actor: Actor, from: string, to: string, bran
       const day = todayInput(visit.closedAt!);
       const row = days.get(day) ?? { day, ...empty() };
       days.set(day, row);
-      for (const figures of [total, row]) {
+      const month = day.slice(0, 7);
+      const monthRow = months.get(month) ?? { month, ...empty() };
+      months.set(month, monthRow);
+      const carRow = cars.get(visit.car.id) ?? { carId: visit.car.id, plate: visit.car.plate, ...empty() };
+      cars.set(visit.car.id, carRow);
+      for (const figures of [total, row, monthRow, carRow]) {
         figures.visits += 1;
         if (visit.noRepairReason != null) figures.withoutRepair += 1;
         for (const item of bill.items) {
@@ -127,11 +144,16 @@ export async function revenueReport(actor: Actor, from: string, to: string, bran
       }
     }
   }
-  for (const figures of [total, ...days.values()]) {
+  for (const figures of [total, ...days.values(), ...months.values(), ...cars.values()]) {
     figures.revenueSatang = figures.contractHolder.totalSatang + figures.cooperative.totalSatang;
     figures.leftSatang = figures.revenueSatang - figures.partsCostSatang;
   }
-  return { total, days: [...days.values()] };
+  return {
+    total,
+    days: [...days.values()],
+    months: [...months.values()],
+    cars: [...cars.values()].sort((a, b) => b.revenueSatang - a.revenueSatang || a.plate.localeCompare(b.plate, "th")),
+  };
 }
 
 function charge(figures: ReportFigures, payer: Payer, kind: "workSatang" | "partsSatang", amount: number | null) {

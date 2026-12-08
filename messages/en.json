@@ -689,10 +689,21 @@
     "left": "Left after parts",
     "unpriced": "{count, plural, one {# part} other {# parts}} not on the Parts List had no price and count on neither side.",
     "provisional": "Provisional until the workshop confirms which reports it wants.",
-    "byDay": "Day by day",
-    "day": "Day",
     "visits": "Visits",
-    "noVisits": "No Visit was closed in these days."
+    "noVisits": "No Visit was closed in these days.",
+    "breakdown": "The same Visits, added up",
+    "views": {
+      "day": "By day",
+      "month": "By month",
+      "car": "By car"
+    },
+    "first": {
+      "day": "Day",
+      "month": "Month",
+      "car": "Plate"
+    },
+    "download": "Excel file",
+    "moreInFile": "Showing {shown} of {count} rows. The Excel file has them all."
   },
   "closing": {
     "title": "Prices and payers",
@@ -844,6 +855,32 @@
       "plate": "Plate",
       "chargedName": "Charged to",
       "owed": "Contract Holder owes (baht)"
+    }
+  },
+  "reportsFile": {
+    "sheets": {
+      "days": "By day",
+      "months": "By month",
+      "cars": "By car"
+    },
+    "first": {
+      "days": "Day",
+      "months": "Month",
+      "cars": "Plate"
+    },
+    "total": "Total",
+    "columns": {
+      "visits": "Visits closed",
+      "contractHolderWork": "Contract Holders: work",
+      "contractHolderParts": "Contract Holders: parts",
+      "contractHolder": "Contract Holders: total",
+      "cooperativeWork": "Cooperative: work",
+      "cooperativeParts": "Cooperative: parts",
+      "cooperative": "Cooperative: total",
+      "revenue": "Both together",
+      "partsCost": "Parts cost",
+      "left": "Left after parts",
+      "unpricedParts": "Parts with no price"
     }
   },
   "lineLink": {

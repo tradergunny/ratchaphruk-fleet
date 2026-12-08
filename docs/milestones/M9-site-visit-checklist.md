@@ -34,6 +34,9 @@ One page to carry to สหกรณ์ราชพฤกษ์แท็กซ�
 - [ ] What does their current program print? Is it an official receipt that accounting needs?
 - [ ] Why was their earlier repair module not used?
 
+## 4b. The revenue report
+- [ ] Show รายงาน and ask the seven questions in [M9-reports-questions.md](M9-reports-questions.md).
+
 ## 5. Collect before leaving
 - [ ] Their 30–50 most common repairs, in their words, with typical prices.
 - [ ] Photos: blank and filled paper form, a real mechanic's note, a driver's bill.
