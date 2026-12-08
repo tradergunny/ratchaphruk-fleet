@@ -262,6 +262,11 @@
   },
   "appointments": {
     "title": "นัดซ่อม",
+    "dayToday": "วันนี้",
+    "dayTomorrow": "พรุ่งนี้",
+    "carsBooked": "{count} คัน",
+    "calendar": "ปฏิทินนัด",
+    "calendarHint": "จุดคือรถที่นัด",
     "emptyTitle": "ยังไม่มีนัด",
     "emptyBody": "หารถด้วยทะเบียนด้านบน แล้วกด นัดซ่อม",
     "today": "นัดวันนี้",

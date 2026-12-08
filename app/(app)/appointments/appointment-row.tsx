@@ -66,11 +66,14 @@ export async function AppointmentRow({
   locale,
   showBranch,
   actions,
+  inDay,
 }: {
   appointment: ListedAppointment;
   locale: Locale;
   showBranch?: boolean;
   actions?: boolean;
+  /** Under its day's own heading: the half-day alone says when. */
+  inDay?: boolean;
 }) {
   const t = await getTranslations("appointments");
   const min = todayInput();
@@ -82,7 +85,7 @@ export async function AppointmentRow({
     <li className="flex flex-col gap-2 px-4 py-3.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <PlateChip plate={a.car.plate} />
-        <span className="font-medium">{await whenLabel(a.day, a.half, locale)}</span>
+        <span className="font-medium">{inDay ? t(`halves.${a.half}`) : await whenLabel(a.day, a.half, locale)}</span>
         <StateBadge state={a.state} />
         {showBranch && <span className="text-sm text-muted-foreground">{a.branchName}</span>}
       </div>
