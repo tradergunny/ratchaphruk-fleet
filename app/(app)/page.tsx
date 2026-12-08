@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { BottomTab, BottomTabs } from "@/components/blocks/bottom-tabs";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { SectionTitle } from "@/components/blocks/section-title";
@@ -503,14 +504,9 @@ async function Workfloor({
           )}
         </section>
       )}
-      {/* The Mechanic's two screens. It stays in reach at the bottom edge
-          however long the list above it grows. */}
-      <nav
-        aria-label={tHome("tabsLabel")}
-        className="sticky bottom-4 mt-auto grid grid-cols-2 gap-1.5 rounded-full bg-card p-1.5 shadow-[0_18px_50px_-14px_rgba(17,17,19,.32),0_0_0_1px_var(--border)]"
-      >
-        <WorkfloorTab href="/" active={tab === "cars"} icon={CarFront} label={tHome("tabCars")} count={visits.length} />
-        <WorkfloorTab
+      <BottomTabs label={tHome("tabsLabel")} columns={2}>
+        <BottomTab href="/" active={tab === "cars"} icon={CarFront} label={tHome("tabCars")} count={visits.length} />
+        <BottomTab
           href="/?tab=parts"
           active={tab === "parts"}
           icon={ClipboardList}
@@ -518,48 +514,8 @@ async function Workfloor({
           count={waiting}
           waiting
         />
-      </nav>
+      </BottomTabs>
     </>
-  );
-}
-
-/** One of the Mechanic's two screens, in the bar at the bottom. */
-function WorkfloorTab({
-  href,
-  active,
-  icon: Icon,
-  label,
-  count,
-  waiting = false,
-}: {
-  href: string;
-  active: boolean;
-  icon: typeof CarFront;
-  label: string;
-  count: number;
-  /** The count is of things still waiting: it shows in the waiting colour. */
-  waiting?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`flex h-14 items-center justify-center gap-2 rounded-full text-lg font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
-        active ? "bg-primary-soft text-primary-lo" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-      }`}
-    >
-      <Icon className="size-6" aria-hidden />
-      {label}
-      {count > 0 && (
-        <span
-          className={`rounded-full px-2.5 text-sm font-semibold tabular-nums ${
-            waiting ? "bg-warn/10 text-warn" : "bg-muted text-muted-foreground"
-          }`}
-        >
-          {count}
-        </span>
-      )}
-    </Link>
   );
 }
 

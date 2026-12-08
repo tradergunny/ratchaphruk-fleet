@@ -193,7 +193,12 @@
     "mechanicTitle": "รถในอู่ของสาขา",
     "mechanicHint": "แตะรถเพื่อบันทึกงานที่ทำ",
     "workCount": "{count} งาน",
-    "requisitions": "เบิกแล้ว {count} ใบ"
+    "requisitions": "เบิกแล้ว {count} ใบ",
+    "tabsLabel": "ส่วนของงานซ่อมนี้",
+    "tabWork": "งาน",
+    "tabParts": "อะไหล่",
+    "tabPhotos": "รูป",
+    "railLabel": "ข้อมูลของรถคันนี้"
   },
   "parts": {
     "title": "รายการอะไหล่",

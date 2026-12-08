@@ -20,12 +20,15 @@ export async function RequisitionCard({
   requisition,
   showWho = false,
   showDate = false,
+  hideCar = false,
   branchName,
 }: {
   requisition: RequisitionView;
   showWho?: boolean;
   /** With the date, for lists that reach back past today. */
   showDate?: boolean;
+  /** On the Visit's own page: the car and the Visit number are already at the top. */
+  hideCar?: boolean;
   /** For a Manager's list across Branches. */
   branchName?: string;
 }) {
@@ -40,8 +43,8 @@ export async function RequisitionCard({
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {requisition.plate ? (
           <>
-            <PlateChip plate={requisition.plate} />
-            {requisition.visitNumber != null && (
+            {!hideCar && <PlateChip plate={requisition.plate} />}
+            {!hideCar && requisition.visitNumber != null && (
               <span className="text-sm text-muted-foreground tabular-nums">
                 {formatVisitNumber(requisition.visitNumber)}
               </span>

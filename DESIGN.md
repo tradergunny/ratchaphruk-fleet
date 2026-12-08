@@ -211,7 +211,7 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 
 | Mockup screen | For |
 | --- | --- |
-| Counter (`#/counter`) | The counter's home, an open Visit, closing a Visit |
+| Counter (`#/counter`) | The counter's home. An open Visit and closing it follow the Two Sides Rule instead (founder's choice, 2026-12-09). |
 | Appointments (`#/appts`) | The calendar and the oil-change due list |
 | Cars (`#/cars`), a car's page | The car's history, repeat warnings, cost split by Payer |
 | Bills (`#/bills`), a bill | The Repair Bill on screen and on A4 |
@@ -235,7 +235,11 @@ Almost flat. Depth comes from white on grey, with one soft shadow that lifts a c
 ### Named Rules
 **The One Lift Rule.** A card is lifted once, off the ground. A card inside a card is a Soft Grey row, never a second shadow.
 
-**The One Job Per Tablet Screen Rule.** *(founder chose draft D with A's headers, 2026-12-09; drafts in `docs/design/layout-drafts/`.)* A Tablet home does one job per screen: who is signed in as one quiet line on the ground, the one filled blue action at the top, then a single card that opens with its section title (icon, title, count, one line of help). Other jobs are tabs in a white pill bar at the bottom edge; the selected tab is Blue Soft, never the filled blue, so it does not compete with the action.
+**The One Job Per Tablet Screen Rule.** *(founder chose draft D with A's headers, 2026-12-09; drafts in `docs/design/layout-drafts/`.)* A Tablet screen does one job at a time: who is signed in as one quiet line on the ground, the one filled blue action at the top, then a single card that opens with its section title (icon, title, count, one line of help). Other jobs are tabs in a white pill bar at the bottom edge; the selected tab is Blue Soft, never the filled blue, so it does not compete with the action.
+
+On the Mechanic's Visit page the tabs are งาน, อะไหล่ and รูป, each with its count (rust while parts still wait). The car is one quiet line on the ground above them. เบิกอะไหล่ is a filled blue bar across each piece of work, 64px high: it is the Mechanic's next step on that work, so it may repeat once per work.
+
+**The Two Sides Rule.** *(founder chose draft A, 2026-12-09; drafts in `docs/design/layout-drafts/visit-page.html`.)* On the counter's Visit page, the left side is where the Clerk acts and the right side is only read. Left: white lifted cards, each opening with its section heading (the work, then prices and Payers with the total and ปิดงาน side by side). Right: one 340px rail, flat on a darker grey (Ink at 5.5%), no shadow, with plain headings (a muted 18px icon and the title, no Blue Wash circle), holding who is charged, the Visit's Parts Requisitions and its photos. Buttons in the rail are white and small, never the filled blue. Below 1024px the rail drops under the cards. The car is one quiet line on the ground, not a card. Add no help line to the rail unless leaving it out would cause a mistake.
 
 ## Shapes
 

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { shrinkPhoto } from "@/lib/photo-resize";
+import { cn } from "@/lib/utils";
 import type { PhotoError } from "@/lib/photos";
 import { addPhotoAction, removePhotoAction } from "./actions";
 
@@ -19,15 +20,26 @@ export type PanelPhoto = {
   mine: boolean;
 };
 
-// Sized for a shared tablet used with dirty hands: big targets, big text.
-const TOUCH_BUTTON = "h-14 rounded-[14px] px-6 text-lg";
+// In the counter's rail: quiet, since the photos there are mostly looked at.
+const RAIL_BUTTON = "h-11 rounded-[12px] bg-card px-3.5 text-[15px]";
 
 /**
  * The photos on one Visit (issue 26): take one with the Tablet's camera or
  * choose some from the device. Each is made smaller here before it is sent.
  * Removing one asks first. Nothing changes once the Visit is closed.
  */
-export function PhotoPanel({ visitId, photos, canChange }: { visitId: string; photos: PanelPhoto[]; canChange: boolean }) {
+export function PhotoPanel({
+  visitId,
+  photos,
+  canChange,
+  layout,
+}: {
+  visitId: string;
+  photos: PanelPhoto[];
+  canChange: boolean;
+  /** "touch": the Tablet's own screen, taking a photo first and large. "rail": the counter's narrow rail, quiet. */
+  layout: "touch" | "rail";
+}) {
   const t = useTranslations();
   const camera = useRef<HTMLInputElement>(null);
   const device = useRef<HTMLInputElement>(null);
@@ -35,6 +47,7 @@ export function PhotoPanel({ visitId, photos, canChange }: { visitId: string; ph
   const [error, setError] = useState<PhotoError | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [removing, startRemoving] = useTransition();
+  const touch = layout === "touch";
 
   async function send(files: FileList | null) {
     const list = [...(files ?? [])];
@@ -71,11 +84,13 @@ export function PhotoPanel({ visitId, photos, canChange }: { visitId: string; ph
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex gap-4", touch ? "flex-col-reverse" : "flex-col")}>
       {photos.length === 0 ? (
-        <p className="rounded-[16px] bg-muted px-4 py-4 text-muted-foreground">{t("photos.none")}</p>
+        <p className={cn("rounded-[16px] px-4 py-4 text-muted-foreground", touch ? "bg-muted" : "bg-card")}>
+          {t("photos.none")}
+        </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className={cn("grid grid-cols-2 gap-3", touch && "sm:grid-cols-3")}>
           {photos.map((photo) => (
             <li key={photo.id} className="flex flex-col gap-1">
               <div className="relative">
@@ -122,7 +137,7 @@ export function PhotoPanel({ visitId, photos, canChange }: { visitId: string; ph
       )}
 
       {canChange && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={cn("flex flex-wrap items-center", touch ? "gap-3" : "gap-2")}>
           <input
             ref={camera}
             type="file"
@@ -139,14 +154,20 @@ export function PhotoPanel({ visitId, photos, canChange }: { visitId: string; ph
             className="hidden"
             onChange={(event) => send(event.target.files)}
           />
-          <Button type="button" className={TOUCH_BUTTON} disabled={sending != null} onClick={() => camera.current?.click()}>
-            <Camera className="size-5" aria-hidden />
+          <Button
+            type="button"
+            variant={touch ? "default" : "outline"}
+            className={touch ? "h-16 flex-1 rounded-[14px] fill-primary px-6 text-xl hover:brightness-105" : RAIL_BUTTON}
+            disabled={sending != null}
+            onClick={() => camera.current?.click()}
+          >
+            <Camera className={touch ? "size-6" : "size-5"} aria-hidden />
             {t("photos.take")}
           </Button>
           <Button
             type="button"
             variant="outline"
-            className={TOUCH_BUTTON}
+            className={touch ? "h-16 rounded-[14px] px-6 text-lg" : RAIL_BUTTON}
             disabled={sending != null}
             onClick={() => device.current?.click()}
           >
