@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout drafts: the Visit page</title>
+<style>
+  :root {
+    --ground: #e9e9ea; --rail: #dfdfe1; --card: #fff; --soft: #f4f4f5;
+    --ink: #111113; --muted: #5c5d63; --faint: #77787e; --line: #e6e6e8;
+    --blue: #0a6fe6; --blue-hi: #1a86f4; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
+    --ok: #16a34a; --warn: #ad4a08; --warn-soft: #fdf2e8; --plate: #fcd535;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+    --float: 0 18px 50px -14px rgba(17,17,19,.32), 0 0 0 1px var(--line);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", "Thonburi", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.5; color: var(--ink); background: #fafafa;
+    font-variant-numeric: tabular-nums; padding: 40px 32px 80px;
+  }
+  ::selection { background: #cfe3fd; }
+  .page { max-width: 1320px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 72ch; margin-top: 8px; }
+
+  /* the plain-words table of regions */
+  table { border-collapse: collapse; margin-top: 20px; width: 100%; max-width: 980px; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--muted); }
+  td b { font-weight: 500; }
+  .act { color: var(--blue-lo); font-weight: 500; white-space: nowrap; }
+  .read { color: var(--muted); white-space: nowrap; }
+
+  .draft { margin-top: 64px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 6px; max-width: 72ch; }
+  .draft > ul { color: var(--muted); padding-left: 18px; margin-bottom: 18px; font-size: 14px; max-width: 80ch; }
+  .draft > ul b { color: var(--ink); font-weight: 500; }
+  .pick { display: inline-block; background: var(--blue-soft); color: var(--blue-lo); border-radius: 999px; padding: 1px 12px; font-size: 13px; font-weight: 500; margin-left: 8px; vertical-align: 3px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 1000px) { .pair { grid-template-columns: 1fr; } }
+  .who { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+
+  /* a screen */
+  .frame { background: var(--ground); border-radius: 22px; padding: 16px; border: 1px solid #d5d5d8; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden; }
+  .frame.tab { min-height: 560px; }
+  .frame.bar { padding-bottom: 84px; }
+  .col { max-width: 440px; margin: 0 auto; }
+  .stack > * + * { margin-top: 12px; }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .muted { color: var(--muted); } .faint { color: #66676d; font-size: 12px; }
+  .t { font-weight: 600; font-size: 14px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .wrap { flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .right { margin-left: auto; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .plate { display: inline-flex; align-items: baseline; gap: 4px; background: var(--plate); border: 1.5px solid #1b1700; border-radius: 6px; padding: 0 7px; font-weight: 600; font-size: 14px; white-space: nowrap; color: #1b1700; }
+  .plate small { font-size: 10px; font-weight: 500; }
+  .plate.big { font-size: 22px; padding: 1px 11px; border-radius: 8px; } .plate.big small { font-size: 12px; }
+  .state { background: #e7f5ec; color: #0b6b2e; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .pill { background: var(--warn-soft); color: var(--warn); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .count { background: var(--soft); border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 500; }
+  .back { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; flex: none; }
+  .facts { display: flex; flex-wrap: wrap; gap: 3px 14px; color: var(--muted); font-size: 12px; }
+  .facts span { display: inline-flex; align-items: center; gap: 5px; }
+  .facts svg { width: 14px; height: 14px; }
+  .facts .ink { color: var(--ink); font-weight: 500; }
+
+  /* section title: icon, title, count, one help line */
+  .st { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .st i { width: 30px; height: 30px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; flex: none; }
+  .st h3 { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .st h3 span { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .st p { color: var(--muted); font-size: 12px; }
+
+  .soft { background: var(--soft); border-radius: 13px; padding: 10px 12px; }
+  .soft + .soft { margin-top: 8px; }
+  .ring { border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; }
+  .ring + .ring { margin-top: 8px; }
+  .add { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 12px; padding: 11px 12px; color: var(--muted); margin-top: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 500; color: #fff; white-space: nowrap; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6); }
+  .btn.wide { display: flex; width: 100%; padding: 13px; border-radius: 14px; font-size: 14px; }
+  .btn.sec { background: var(--soft); color: var(--ink); box-shadow: none; }
+  .apill { display: inline-flex; align-items: center; gap: 5px; background: var(--soft); color: var(--blue-lo); border-radius: 999px; padding: 5px 11px; font-weight: 500; font-size: 12px; white-space: nowrap; }
+  .price { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; width: 76px; text-align: right; font-weight: 500; }
+  .pay { display: inline-flex; gap: 2px; background: var(--card); border-radius: 999px; padding: 3px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .pay b { font-weight: 500; background: var(--ink); color: #fff; border-radius: 999px; padding: 3px 11px; }
+  .pay span { padding: 3px 11px; }
+  .owed { background: var(--blue-soft); border-radius: 13px; padding: 10px 12px; margin-top: 10px; }
+  .owed b { font-size: 22px; font-weight: 600; }
+  .photo { width: 96px; aspect-ratio: 4/3; border-radius: 10px; background: #cfcfd3; display: grid; place-items: center; color: #4c4d52; flex: none; }
+  .photo.sm { width: 64px; }
+  .hr { border-top: 1px solid var(--line); margin: 10px 0; }
+
+  /* today: every region the same */
+  .today .col > .card { }
+
+  /* A: two sides */
+  .head { padding: 2px 4px 12px; }
+  .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start; }
+  .rail { background: var(--rail); border-radius: 18px; padding: 14px; }
+  .rail h4 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .rail h4 span { font-weight: 400; color: #55565c; }
+  .rail .item { background: var(--card); border-radius: 11px; padding: 8px 10px; }
+  .rail .item + .item { margin-top: 6px; }
+  .rail .sep { border-top: 1px solid #cfcfd2; margin: 12px 0; }
+  .closebar { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  .closebar b { font-size: 20px; font-weight: 600; }
+
+  /* B: one job per screen */
+  .tabs { display: inline-flex; gap: 4px; background: var(--card); border-radius: 999px; padding: 4px; box-shadow: var(--shadow); }
+  .tabs div { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .tabs .on { background: var(--blue-soft); color: var(--blue-lo); }
+  .tabs em { font-style: normal; background: var(--soft); border-radius: 999px; padding: 0 7px; font-size: 11px; color: var(--muted); }
+  .tabs em.w { background: var(--warn-soft); color: var(--warn); }
+  .tabs.foot { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: repeat(3, 1fr); box-shadow: var(--float); }
+  .tabs.foot div { justify-content: center; padding: 11px 6px; }
+  .big { font-size: 20px; font-weight: 600; margin: 14px 4px 0; }
+  .sub { color: #55565c; margin: 0 4px 12px; font-size: 12px; }
+
+  /* C: one list */
+  .work { background: var(--soft); border-radius: 14px; padding: 12px; }
+  .work .part { display: flex; align-items: center; gap: 8px; padding-top: 7px; }
+  .dock { position: absolute; left: 16px; right: 16px; bottom: 16px; background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--float); display: flex; align-items: center; gap: 12px; }
+  .dock b { font-size: 20px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The Visit page: telling the regions apart</h1>
+  <p class="lede">The Visit page is where the Clerk and the Mechanic spend most of their day. Today it is one narrow column of up to seven white boxes that all look alike, and the Clerk's main job (set the prices, close the Visit) is the last box at the very bottom. Below: what each box is for, the page as it is today, then three ways to rebuild it. Each draft shows the Clerk's desktop on the left and the Mechanic's Tablet on the right. Sample data only.</p>
+
+  <table>
+    <tr><th>Region today</th><th>What it is for</th><th>Clerk</th><th>Mechanic</th></tr>
+    <tr><td><b>The car</b> (plate, Visit number, mileage, the driver's problem)</td><td>Says which car and why it came in. The Clerk also sees who is charged.</td><td class="read">reads</td><td class="read">reads</td></tr>
+    <tr><td><b>งานที่ทำ</b> Work done</td><td>The list of repairs on this Visit. The Mechanic adds to it and asks for parts from it.</td><td class="act">acts (fix, remove)</td><td class="act">acts (add, ask for parts)</td></tr>
+    <tr><td><b>รูปถ่าย</b> Photos</td><td>Photos of the car or the damage. Never printed on the bill.</td><td class="read">mostly reads</td><td class="act">acts (takes photos)</td></tr>
+    <tr><td><b>ใบเบิกของรถคันนี้</b> Parts asked for</td><td>Which parts were asked for and whether the parts room has handed them over.</td><td class="read">reads</td><td class="read">reads</td></tr>
+    <tr><td><b>ราคาและผู้จ่าย</b> Prices and who pays</td><td>A price and a Payer for each piece of work, the total, and the button that closes the Visit.</td><td class="act">acts (the main job)</td><td class="read">never sees it</td></tr>
+    <tr><td><b>After closing</b> (print the bill, reopen, reopen history)</td><td>Appears only once the Visit is closed.</td><td class="act">acts (print)</td><td class="read">never sees it</td></tr>
+  </table>
+
+  <svg style="display:none">
+    <symbol id="v-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="v-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/><path d="M14.7 6.3l2.8-2.8"/></symbol>
+    <symbol id="v-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="v-box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="v-money" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="v-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="v-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="v-pen" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></symbol>
+    <symbol id="v-bin" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></symbol>
+    <symbol id="v-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></symbol>
+    <symbol id="v-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="v-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  </svg>
+
+  <!-- TODAY -->
+  <section class="draft today">
+    <h2>Today</h2>
+    <p>One narrow column in the middle of a wide screen. Five equal boxes for the Clerk, four for the Mechanic. For comparison only.</p>
+    <ul>
+      <li><b>The Clerk scrolls past photos and parts</b> to reach the prices and the ปิดงาน button.</li>
+      <li><b>The same work is listed twice</b> for the Clerk: once in งานที่ทำ, once in ราคาและผู้จ่าย.</li>
+      <li><b>Two thirds of the desktop is empty grey.</b></li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop</div>
+        <div class="frame"><div class="col stack">
+          <div class="card">
+            <div class="row"><span class="back"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state right">อยู่ในอู่</span></div>
+            <div class="facts" style="margin-top:8px"><span><svg><use href="#v-gauge"/></svg>289,100 กม.</span><span><svg><use href="#v-clock"/></svg>เข้า 7 ธ.ค. 2569 23:49</span><span class="ink"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span></div>
+            <div class="soft facts" style="margin-top:8px"><span class="ink"><svg><use href="#v-money"/></svg>เรียกเก็บ ทองดี ตัวอย่าง</span><span><svg><use href="#v-pen"/></svg>เปิดโดย นิภา ตัวอย่าง</span></div>
+          </div>
+          <div class="card"><div class="st"><i><svg><use href="#v-wrench"/></svg></i><div><h3>งานที่ทำ</h3></div></div>
+            <div class="ring row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ · โดย นิภา ตัวอย่าง · เบิกแล้ว 2 ใบ</div></div><span class="btn sec"><svg><use href="#v-pen"/></svg>แก้ไข</span><span class="btn sec"><svg><use href="#v-bin"/></svg>ลบ</span></div>
+            <div class="add"><svg><use href="#v-plus"/></svg>พิมพ์งาน เช่น โช้ค เบรก น้ำมัน</div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-cam"/></svg></i><div><h3>รูปถ่าย <span>(1)</span></h3><p>ไม่พิมพ์ลงบิลและไม่ส่งให้คนขับ</p></div></div>
+            <div class="photo"><svg><use href="#v-cam"/></svg></div>
+            <div class="row" style="margin-top:10px"><span class="btn sec"><svg><use href="#v-cam"/></svg>ถ่ายรูป</span><span class="btn sec">เลือกรูปจากเครื่อง</span></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-box"/></svg></i><div><h3>ใบเบิกของรถคันนี้ <span>(2)</span></h3><p>แตะเพื่อดูสถานะและเปิด PDF</p></div></div>
+            <div class="ring"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b><span class="pill">รอจ่าย</span></div><div class="faint">วิชัย ตัวอย่าง · 9 ธ.ค. 01:07</div></div>
+            <div class="ring"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b><span class="pill">รอจ่าย</span></div><div class="faint">วิชัย ตัวอย่าง · 9 ธ.ค. 01:29</div></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-money"/></svg></i><div><h3>ราคาและผู้จ่าย</h3><p>แก้ราคาได้ทันที ผู้จัดการเห็นทุกการแก้</p></div></div>
+            <div class="soft"><div class="row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">ราคาแนะนำ</div></div><span class="price">300</span></div><div style="margin-top:8px"><span class="pay"><span>ผู้ถือสัญญา</span><b>สหกรณ์</b></span></div></div>
+            <div class="owed row"><span class="grow">ผู้ถือสัญญาจ่าย<br><span class="faint">สหกรณ์จ่าย ฿300 (ไม่รวมในยอด)</span></span><b>฿0</b></div>
+            <div class="row" style="margin-top:10px"><span class="btn right"><svg><use href="#v-lock"/></svg>ปิดงาน</span></div></div>
+        </div></div>
+      </div>
+      <div><div class="who">Mechanic · Tablet</div>
+        <div class="frame stack">
+          <div class="card">
+            <div class="row"><span class="back"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state right">อยู่ในอู่</span></div>
+            <div class="facts" style="margin-top:8px"><span><svg><use href="#v-gauge"/></svg>289,100 กม.</span><span class="ink"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-wrench"/></svg></i><div><h3>งานที่ทำ</h3></div></div>
+            <div class="ring row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ · เบิกแล้ว 2 ใบ</div></div><span class="btn"><svg><use href="#v-box"/></svg>เบิกอะไหล่</span></div>
+            <div class="add"><svg><use href="#v-plus"/></svg>พิมพ์งาน เช่น โช้ค เบรก น้ำมัน</div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-cam"/></svg></i><div><h3>รูปถ่าย <span>(1)</span></h3><p>ไม่พิมพ์ลงบิลและไม่ส่งให้คนขับ</p></div></div>
+            <div class="photo"><svg><use href="#v-cam"/></svg></div>
+            <div class="row" style="margin-top:10px"><span class="btn sec"><svg><use href="#v-cam"/></svg>ถ่ายรูป</span><span class="btn sec">เลือกรูป</span></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-box"/></svg></i><div><h3>ใบเบิกของรถคันนี้ <span>(2)</span></h3><p>แตะเพื่อดูสถานะและเปิด PDF</p></div></div>
+            <div class="ring"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b><span class="pill">รอจ่าย</span></div></div>
+            <div class="ring"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b><span class="pill">รอจ่าย</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A -->
+  <section class="draft">
+    <h2>A. Two sides: work on the left, look on the right <span class="pick">my pick for the Clerk's desktop</span></h2>
+    <p>The car becomes one quiet line at the top instead of a box. Under it, the left side is white and is where you do things; the right side is a grey rail and is only for looking things up.</p>
+    <ul>
+      <li><b>Rule:</b> white on the left = you act here. Grey rail on the right = you only read here.</li>
+      <li><b>Good:</b> the Clerk sees work, prices, the total and ปิดงาน without scrolling, with parts and photos beside them. It is the same shape as the counter home (main column plus a right column), so nothing new to learn.</li>
+      <li><b>Costs:</b> on a Tablet held upright there is no room for two sides, so the grey rail drops underneath and it is a stacked page again (better labelled, but still stacked).</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop</div>
+        <div class="frame">
+          <div class="head">
+            <div class="row wrap"><span class="back" style="background:#fff"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state">อยู่ในอู่</span>
+              <span class="facts right"><span><svg><use href="#v-gauge"/></svg>289,100 กม.</span><span><svg><use href="#v-clock"/></svg>เข้า 7 ธ.ค. 23:49</span></span></div>
+            <div class="facts" style="margin-top:8px"><span class="ink" style="font-size:14px"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span></div>
+          </div>
+          <div class="cols">
+            <div class="stack">
+              <div class="card"><div class="st"><i><svg><use href="#v-wrench"/></svg></i><div class="grow"><h3>งานที่ทำ <span>(1)</span></h3></div></div>
+                <div class="soft row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ · โดย นิภา ตัวอย่าง</div></div><span class="apill"><svg><use href="#v-pen"/></svg>แก้ไข</span><span class="apill"><svg><use href="#v-bin"/></svg>ลบ</span></div>
+                <div class="add"><svg><use href="#v-plus"/></svg>พิมพ์งาน เช่น โช้ค เบรก น้ำมัน</div></div>
+              <div class="card"><div class="st"><i><svg><use href="#v-money"/></svg></i><div><h3>ราคาและผู้จ่าย</h3><p>แก้ราคาได้ทันที ผู้จัดการเห็นทุกการแก้</p></div></div>
+                <div class="soft row wrap"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">ราคาแนะนำ</div></div><span class="pay"><span>ผู้ถือสัญญา</span><b>สหกรณ์</b></span><span class="price">300</span></div>
+                <div class="closebar"><div class="grow"><span class="muted">ผู้ถือสัญญาจ่าย</span> <b>฿0</b><div class="faint">สหกรณ์จ่าย ฿300 (ไม่รวมในยอด)</div></div><span class="btn"><svg><use href="#v-lock"/></svg>ปิดงาน</span></div></div>
+            </div>
+            <div class="rail">
+              <h4><svg><use href="#v-user"/></svg>คนของรถคันนี้</h4>
+              <div class="t">ทองดี ตัวอย่าง</div><div class="faint">เรียกเก็บ · เปิดโดย นิภา ตัวอย่าง</div>
+              <div class="sep"></div>
+              <h4><svg><use href="#v-box"/></svg>ใบเบิก <span>2 ใบ</span><span class="pill right">รอจ่าย 2</span></h4>
+              <div class="item"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b></div><div class="faint">วิชัย · 01:07</div></div>
+              <div class="item"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b></div><div class="faint">วิชัย · 01:29</div></div>
+              <div class="sep"></div>
+              <h4><svg><use href="#v-cam"/></svg>รูปถ่าย <span>1 รูป</span></h4>
+              <div class="row"><div class="photo sm"><svg><use href="#v-cam"/></svg></div><span class="apill" style="background:#fff"><svg><use href="#v-plus"/></svg>เพิ่มรูป</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div><div class="who">Mechanic · Tablet (the rail drops below)</div>
+        <div class="frame stack">
+          <div class="head" style="padding-bottom:0">
+            <div class="row"><span class="back" style="background:#fff"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state right">อยู่ในอู่</span></div>
+            <div class="facts" style="margin-top:8px"><span class="ink" style="font-size:14px"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-wrench"/></svg></i><div><h3>งานที่ทำ <span>(1)</span></h3></div></div>
+            <div class="soft row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ</div></div><span class="btn"><svg><use href="#v-box"/></svg>เบิกอะไหล่</span></div>
+            <div class="add"><svg><use href="#v-plus"/></svg>พิมพ์งาน เช่น โช้ค เบรก น้ำมัน</div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-cam"/></svg></i><div><h3>รูปถ่าย <span>(1)</span></h3><p>ไม่พิมพ์ลงบิลและไม่ส่งให้คนขับ</p></div></div>
+            <div class="row"><div class="photo sm"><svg><use href="#v-cam"/></svg></div><span class="btn sec"><svg><use href="#v-cam"/></svg>ถ่ายรูป</span></div></div>
+          <div class="rail">
+            <h4><svg><use href="#v-box"/></svg>ใบเบิก <span>2 ใบ</span><span class="pill right">รอจ่าย 2</span></h4>
+            <div class="item"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b></div><div class="faint">01:07</div></div>
+            <div class="item"><div class="row"><span class="grow">ยาง 185/65 R15</span><b>× 1</b></div><div class="faint">01:29</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="draft">
+    <h2>B. One job per screen, with tabs <span class="pick">my pick for the Mechanic's Tablet</span></h2>
+    <p>The same idea you chose for the Mechanic's home. The car stays as one line at the top; under it only one region shows at a time, and tabs switch between งาน, อะไหล่, รูป and (for the Clerk) บิล.</p>
+    <ul>
+      <li><b>Rule:</b> one big title, one main action at the top, one list. Everything else is a tab with a number on it.</li>
+      <li><b>Good:</b> big targets for dirty hands, nothing to scroll past, and the Mechanic's home and Visit page work the same way. A tab's number says "2 parts still waiting" without opening it.</li>
+      <li><b>Costs:</b> the Clerk can no longer see work, parts, photos and prices together; checking parts before closing is one more tap. (The app already warns when closing with parts still waiting.)</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop (บิล tab open)</div>
+        <div class="frame">
+          <div class="head" style="padding-bottom:8px">
+            <div class="row wrap"><span class="back" style="background:#fff"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state">อยู่ในอู่</span>
+              <span class="facts right"><span class="ink"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span><span><svg><use href="#v-money"/></svg>เรียกเก็บ ทองดี ตัวอย่าง</span></span></div></div>
+          <div class="tabs"><div><svg><use href="#v-wrench"/></svg>งาน <em>1</em></div><div><svg><use href="#v-box"/></svg>อะไหล่ <em class="w">รอ 2</em></div><div><svg><use href="#v-cam"/></svg>รูป <em>1</em></div><div class="on"><svg><use href="#v-money"/></svg>บิล</div></div>
+          <div class="card" style="margin-top:12px">
+            <div class="row" style="margin-bottom:12px"><div class="grow"><span class="muted">ผู้ถือสัญญาจ่าย</span> <b style="font-size:22px;font-weight:600">฿0</b><div class="faint">สหกรณ์จ่าย ฿300 (ไม่รวมในยอด) · เมื่อปิดแล้วแก้ไม่ได้</div></div><span class="btn" style="padding:12px 20px"><svg><use href="#v-lock"/></svg>ปิดงาน</span></div>
+            <div class="hr"></div>
+            <div class="st"><i><svg><use href="#v-money"/></svg></i><div><h3>ราคาและผู้จ่าย <span>(1)</span></h3><p>แก้ราคาได้ทันที ผู้จัดการเห็นทุกการแก้</p></div></div>
+            <div class="soft row wrap"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">ราคาแนะนำ</div></div><span class="pay"><span>ผู้ถือสัญญา</span><b>สหกรณ์</b></span><span class="price">300</span></div>
+          </div>
+        </div>
+      </div>
+      <div><div class="who">Mechanic · Tablet (งาน tab open)</div>
+        <div class="frame tab">
+          <div class="head" style="padding-bottom:0">
+            <div class="row"><span class="back" style="background:#fff"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state right">อยู่ในอู่</span></div>
+            <div class="facts" style="margin-top:8px"><span class="ink" style="font-size:14px"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span></div></div>
+          <div class="big">งานที่ทำ</div><div class="sub">1 งาน · พิมพ์เพื่อเพิ่มงาน แตะเบิกอะไหล่ที่งานนั้น</div>
+          <div class="add" style="background:#fff;box-shadow:var(--shadow);padding:15px 14px;margin:0 0 12px;font-size:14px"><svg><use href="#v-plus"/></svg>พิมพ์งาน เช่น โช้ค เบรก น้ำมัน</div>
+          <div class="card row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ · เบิกแล้ว 2 ใบ</div></div><span class="btn"><svg><use href="#v-box"/></svg>เบิกอะไหล่</span></div>
+          <div class="tabs foot"><div class="on"><svg><use href="#v-wrench"/></svg>งาน <em>1</em></div><div><svg><use href="#v-box"/></svg>อะไหล่ <em class="w">รอ 2</em></div><div><svg><use href="#v-cam"/></svg>รูป <em>1</em></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="draft">
+    <h2>C. One list: everything hangs under its piece of work</h2>
+    <p>Stop having separate boxes for work, parts and prices. Each piece of work is one block that carries its own parts and (for the Clerk) its own price and Payer. A bar pinned to the bottom of the screen always shows the total and ปิดงาน. This is how the original mockup drew an open Visit.</p>
+    <ul>
+      <li><b>Rule:</b> a piece of work is one block with its parts and its price inside it. The next step is always in the bar at the bottom.</li>
+      <li><b>Good:</b> nothing is listed twice, the fewest boxes of any draft, and "which parts went into which job" is obvious.</li>
+      <li><b>Costs:</b> the biggest rebuild (three panels merged into one, so the most that can go wrong). Blocks get tall when a job has many parts. Parts asked for without naming a job need a block of their own.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop</div>
+        <div class="frame bar">
+          <div class="head">
+            <div class="row wrap"><span class="back" style="background:#fff"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state">อยู่ในอู่</span>
+              <span class="facts right"><span class="ink"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span><span><svg><use href="#v-money"/></svg>เรียกเก็บ ทองดี ตัวอย่าง</span></span></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#v-wrench"/></svg></i><div class="grow"><h3>งานที่ทำ <span>(1)</span></h3><p>ราคา ผู้จ่าย และอะไหล่ อยู่ใต้งานแต่ละงาน</p></div><span class="apill"><svg><use href="#v-cam"/></svg>รูปถ่าย 1</span></div>
+            <div class="work">
+              <div class="row wrap"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ · โดย นิภา ตัวอย่าง · ราคาแนะนำ</div></div><span class="pay"><span>ผู้ถือสัญญา</span><b>สหกรณ์</b></span><span class="price">300</span><span class="apill" style="background:#fff"><svg><use href="#v-pen"/></svg></span><span class="apill" style="background:#fff"><svg><use href="#v-bin"/></svg></span></div>
+              <div class="hr"></div>
+              <div class="faint">อะไหล่ของงานนี้</div>
+              <div class="part"><svg><use href="#v-box"/></svg><span class="grow">ยาง 185/65 R15 × 1</span><span class="pill">รอจ่าย</span><span class="muted">-</span></div>
+              <div class="part"><svg><use href="#v-box"/></svg><span class="grow">ยาง 185/65 R15 × 1</span><span class="pill">รอจ่าย</span><span class="muted">-</span></div>
+            </div>
+            <div class="add"><svg><use href="#v-plus"/></svg>พิมพ์งาน เช่น โช้ค เบรก น้ำมัน</div>
+          </div>
+          <div class="dock"><div class="grow"><span class="muted">ผู้ถือสัญญาจ่าย</span> <b>฿0</b> <span class="faint">· สหกรณ์จ่าย ฿300 (ไม่รวมในยอด)</span></div><span class="btn" style="padding:11px 20px"><svg><use href="#v-lock"/></svg>ปิดงาน</span></div>
+        </div>
+      </div>
+      <div><div class="who">Mechanic · Tablet</div>
+        <div class="frame tab bar">
+          <div class="head" style="padding-bottom:0">
+            <div class="row"><span class="back" style="background:#fff"><svg><use href="#v-back"/></svg></span><span class="plate big"><small>ทข</small>3410</span><span class="t">V-1006</span><span class="state right">อยู่ในอู่</span></div>
+            <div class="facts" style="margin-top:8px"><span class="ink" style="font-size:14px"><svg><use href="#v-wrench"/></svg>ไฟเตือนน้ำมันเครื่องขึ้น</span></div></div>
+          <div class="card" style="margin-top:12px"><div class="st"><i><svg><use href="#v-wrench"/></svg></i><div><h3>งานที่ทำ <span>(1)</span></h3><p>อะไหล่ที่เบิกอยู่ใต้งานแต่ละงาน</p></div></div>
+            <div class="work">
+              <div class="row"><div class="grow"><div class="t">ถ่ายน้ำมันเครื่องพร้อมกรอง</div><div class="faint">บำรุงตามระยะ</div></div><span class="apill" style="background:#fff"><svg><use href="#v-box"/></svg>เบิกอะไหล่</span></div>
+              <div class="hr"></div>
+              <div class="part"><svg><use href="#v-box"/></svg><span class="grow">ยาง 185/65 R15 × 1</span><span class="pill">รอจ่าย</span></div>
+              <div class="part"><svg><use href="#v-box"/></svg><span class="grow">ยาง 185/65 R15 × 1</span><span class="pill">รอจ่าย</span></div>
+            </div>
+          </div>
+          <div class="dock"><span class="btn grow" style="padding:12px"><svg><use href="#v-plus"/></svg>เพิ่มงาน</span><span class="btn sec" style="padding:12px 16px"><svg><use href="#v-cam"/></svg>ถ่ายรูป 1</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>What I would build</h2>
+    <p>A for the Clerk's desktop and B for the Mechanic's Tablet. Both follow rules the app already has: the counter is a main column with a right column, and a Tablet does one job per screen. All three drafts keep to DESIGN.md (one blue, no outlined cards, no second colour). I did not draw a "different colour per region" draft: it would break the One Blue Rule and the no-second-accent rule, and the drafts above tell the regions apart without it.</p>
+  </section>
+</div>
+</body>
+</html>
