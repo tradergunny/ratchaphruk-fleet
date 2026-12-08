@@ -111,6 +111,7 @@ lib/signature.ts        # a drawn signature as SVG path data
 lib/requisition-pdf.ts  # the frozen PDF made at signing (fonts in lib/pdf-fonts, OFL)
 lib/overview.ts         # the Manager's Daily Overview: only signed quantities count
 lib/reports.ts          # the revenue report: closed Visits by Payer, parts at Parts List prices
+lib/reports-file.ts     # that report as an Excel file: a sheet by day, by month and by car
 lib/stock.ts            # stock of counted parts coming in, and what is left at each Branch
 lib/parts-file.ts       # the Manager's Excel of parts handed out over a date range
 lib/xlsx.ts             # .xlsx files written by hand: sheets, styles, filters, print settings

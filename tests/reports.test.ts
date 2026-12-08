@@ -8,10 +8,12 @@ import { officeVisits } from "@/lib/office";
 import { createPart } from "@/lib/parts";
 import { can } from "@/lib/permissions";
 import { reportBranches, revenueReport } from "@/lib/reports";
+import { REPORT_FILE_COLUMNS, reportFile, reportFileName, type ReportFileWords } from "@/lib/reports-file";
 import { createRequisition, type LineInput } from "@/lib/requisitions";
 import { openVisit } from "@/lib/visits";
 import { addWork } from "@/lib/work";
 import { createFixture, TEST_PIN, type Fixture } from "./fixture";
+import { readCells, unzipText } from "./xlsx-read";
 
 /**
  * Issue 34: the revenue report. One test or more per rule. Everyone, every
@@ -40,16 +42,20 @@ type Staffed = { clerk: Fixture["clerkA"]; mechanic: Fixture["mechanicA"]; store
 const atA = (): Staffed => ({ clerk: f.clerkA, mechanic: f.mechanicA, storekeeper: f.storekeeperA });
 const atB = (): Staffed => ({ clerk: f.clerkB, mechanic: f.mechanicB });
 
-async function openCar(clerk: Fixture["clerkA"]) {
-  const car = await createCar(forStaff(f.actor(f.clerkA)), f.workshopId, {
-    plate: `8รง${1000 + ++plates}`,
-    cooperativeId: coopId,
-  });
+async function newCar() {
+  const plate = `8รง${1000 + ++plates}`;
+  const car = await createCar(forStaff(f.actor(f.clerkA)), f.workshopId, { plate, cooperativeId: coopId });
   if (!car.ok) throw new Error(car.error);
-  const visit = await openVisit(as(clerk), { carId: car.id, mileage: "50000", symptom: "เบรกมีเสียง", chargedName: "ผู้ถือสัญญา ทดสอบ" });
+  return { id: car.id, plate };
+}
+
+async function openFor(clerk: Fixture["clerkA"], carId: string) {
+  const visit = await openVisit(as(clerk), { carId, mileage: "50000", symptom: "เบรกมีเสียง", chargedName: "ผู้ถือสัญญา ทดสอบ" });
   if (!visit.ok) throw new Error(visit.error);
   return visit.id;
 }
+
+const openCar = async (clerk: Fixture["clerkA"]) => openFor(clerk, (await newCar()).id);
 
 async function work(who: Staffed, visitId: string, repairTypeId: string) {
   const added = await addWork(as(who.clerk), visitId, { repairTypeId });
@@ -309,5 +315,109 @@ describe("days and Branches", () => {
     expect(await revenueReport(manager, SECOND, FIRST)).toBeNull();
     expect(await revenueReport(manager, "2025-02-30", SECOND)).toBeNull();
     expect(await revenueReport(manager, "2023-01-01", "2025-01-01")).toBeNull();
+  });
+});
+
+describe("the same Visits by month, by car, and as an Excel file", () => {
+  const JUNE = "2025-06-30";
+  const JULY_1 = "2025-07-01";
+  const JULY_2 = "2025-07-02";
+  let taxi: { id: string; plate: string };
+  let other: { id: string; plate: string };
+
+  const words: ReportFileWords = {
+    sheet: (sheet) => `แผ่น-${sheet}`,
+    first: (sheet) => `แรก-${sheet}`,
+    column: (key) => `หัว-${key}`,
+    total: "รวม",
+  };
+
+  beforeAll(async () => {
+    // One taxi comes twice: a brake job on the last day of June and an oil
+    // change on 2 July. Another car has an oil change with 2 oil on 1 July.
+    taxi = await newCar();
+    other = await newCar();
+    const first = await openFor(f.clerkA, taxi.id);
+    await work(atA(), first, brakeJob);
+    await close(atA(), first);
+    await closedOn(first, JUNE);
+    const second = await openFor(f.clerkA, other.id);
+    await partsFor(await work(atA(), second, oilChange), [{ partId: oil, quantity: 2 }]);
+    await close(atA(), second);
+    await closedOn(second, JULY_1);
+    // The taxi's first Visit is closed, so it can come in again.
+    const third = await openFor(f.clerkA, taxi.id);
+    await work(atA(), third, oilChange);
+    await close(atA(), third);
+    await closedOn(third, JULY_2);
+  });
+
+  it("gives one row per Bangkok month, newest first, adding up to the total", async () => {
+    const { total, months } = await report(f.manager, JUNE, JULY_2);
+    expect(months.map((row) => [row.month, row.visits, row.revenueSatang, row.partsCostSatang])).toEqual([
+      ["2025-07", 2, 80_000 + 36_100 + 80_000, 36_100],
+      ["2025-06", 1, 120_000, 0],
+    ]);
+    expect(months.reduce((sum, row) => sum + row.revenueSatang, 0)).toBe(total.revenueSatang);
+    expect(months.reduce((sum, row) => sum + row.leftSatang, 0)).toBe(total.leftSatang);
+  });
+
+  it("a month holds only its days inside the range", async () => {
+    const { months } = await report(f.manager, JULY_2, JULY_2);
+    expect(months.map((row) => [row.month, row.visits])).toEqual([["2025-07", 1]]);
+  });
+
+  it("gives one row per car, its Visits added together, the car charged the most first", async () => {
+    const { total, cars } = await report(f.manager, JUNE, JULY_2);
+    expect(cars.map((row) => [row.plate, row.visits, row.revenueSatang])).toEqual([
+      [taxi.plate, 2, 120_000 + 80_000],
+      [other.plate, 1, 80_000 + 36_100],
+    ]);
+    expect(cars[0]).toMatchObject({ carId: taxi.id, contractHolder: { totalSatang: 120_000 }, cooperative: { totalSatang: 80_000 } });
+    expect(cars.reduce((sum, row) => sum + row.revenueSatang, 0)).toBe(total.revenueSatang);
+  });
+
+  it("a Clerk's months and cars are her own Branch's", async () => {
+    const mine = await report(f.clerkB, JUNE, JULY_2);
+    expect(mine.months).toEqual([]);
+    expect(mine.cars).toEqual([]);
+  });
+
+  it("the Excel file has a sheet by day, by month and by car, oldest first, each ending in the same totals", async () => {
+    const data = await report(f.manager, JUNE, JULY_2);
+    const file = reportFile(data, words);
+    expect(unzipText(file, "xl/workbook.xml")).toContain("แผ่น-days");
+    expect(unzipText(file, "xl/workbook.xml")).toContain("แผ่น-months");
+    expect(unzipText(file, "xl/workbook.xml")).toContain("แผ่น-cars");
+
+    const revenue = String.fromCharCode(66 + REPORT_FILE_COLUMNS.findIndex((column) => column.key === "revenue"));
+    const read = (n: number) => readCells(unzipText(file, `xl/worksheets/sheet${n}.xml`));
+    const days = read(1);
+    expect(days.get("A1")?.text).toBe("แรก-days");
+    for (const [i, column] of REPORT_FILE_COLUMNS.entries()) {
+      expect(days.get(`${String.fromCharCode(66 + i)}1`)?.text).toBe(`หัว-${column.key}`);
+    }
+    // Dates in Buddhist-era digits, amounts in baht with their satang.
+    expect([2, 3, 4].map((row) => days.get(`A${row}`)?.text)).toEqual(["30/06/2568", "01/07/2568", "02/07/2568"]);
+    expect([2, 3, 4].map((row) => days.get(`${revenue}${row}`)?.value)).toEqual([1200, 1161, 800]);
+    expect(days.get("A5")?.text).toBe("รวม");
+    expect(days.get(`${revenue}5`)?.value).toBe(data.total.revenueSatang / 100);
+
+    const months = read(2);
+    expect([2, 3, 4].map((row) => months.get(`A${row}`)?.text)).toEqual(["06/2568", "07/2568", "รวม"]);
+    expect(months.get(`${revenue}4`)?.value).toBe(3161);
+
+    const cars = read(3);
+    expect([2, 3, 4].map((row) => cars.get(`A${row}`)?.text)).toEqual([taxi.plate, other.plate, "รวม"]);
+    expect(cars.get("B2")?.value).toBe(2);
+    expect(cars.get(`${revenue}4`)?.value).toBe(3161);
+  });
+
+  it("a report with no Visits is still a file: headings and a row of zeros", async () => {
+    const file = reportFile(await report(f.manager, "2025-08-15"), words);
+    const days = readCells(unzipText(file, "xl/worksheets/sheet1.xml"));
+    expect(days.get("A2")?.text).toBe("รวม");
+    expect(days.get("B2")?.value).toBe(0);
+    expect(reportFileName("2025-08-01", "2025-08-15")).toBe("revenue-report-2025-08-01_2025-08-15.xlsx");
   });
 });
