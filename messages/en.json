@@ -193,7 +193,12 @@
     "mechanicTitle": "Cars in this Branch",
     "mechanicHint": "Tap a car to record the work done",
     "workCount": "{count, plural, one {# job} other {# jobs}}",
-    "requisitions": "{count, plural, one {# requisition} other {# requisitions}}"
+    "requisitions": "{count, plural, one {# requisition} other {# requisitions}}",
+    "tabsLabel": "Parts of this Visit",
+    "tabWork": "Work",
+    "tabParts": "Parts",
+    "tabPhotos": "Photos",
+    "railLabel": "About this car"
   },
   "parts": {
     "title": "Parts List",

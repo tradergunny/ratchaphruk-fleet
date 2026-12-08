@@ -62,18 +62,14 @@ export function BillPanel({
         ))}
       </ol>
 
-      <div className="flex flex-col gap-1 rounded-[16px] bg-primary-soft px-4 py-4">
-        <p className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-lg font-medium">{t("owed")}</span>
-          <span className="text-3xl font-semibold tabular-nums">{formatBaht(owedSatang)}</span>
-        </p>
-        {cooperativeSatang > 0 && (
-          <p className="text-muted-foreground">{t("cooperative", { amount: formatBaht(cooperativeSatang) })}</p>
-        )}
-      </div>
-
       {unpricedParts > 0 && <p className="text-warn">{t("unpricedParts", { count: unpricedParts })}</p>}
-      {canEdit && <CloseButton visitId={visitId} waiting={waiting} />}
+      <CloseBar
+        visitId={visitId}
+        waiting={waiting}
+        canEdit={canEdit}
+        owedSatang={owedSatang}
+        cooperativeSatang={cooperativeSatang}
+      />
     </div>
   );
 }
@@ -243,7 +239,24 @@ function PayerChoice({
   );
 }
 
-function CloseButton({ visitId, waiting }: { visitId: string; waiting: Waiting[] }) {
+/**
+ * The foot of the bill: what the Contract Holder owes and, while the Visit is
+ * open, the button that closes it, side by side so the Clerk reads the total
+ * as they press.
+ */
+function CloseBar({
+  visitId,
+  waiting,
+  canEdit,
+  owedSatang,
+  cooperativeSatang,
+}: {
+  visitId: string;
+  waiting: Waiting[];
+  canEdit: boolean;
+  owedSatang: number;
+  cooperativeSatang: number;
+}) {
   const t = useTranslations("closing");
   const tErrors = useTranslations("errors");
   const [busy, startTransition] = useTransition();
@@ -258,65 +271,77 @@ function CloseButton({ visitId, waiting }: { visitId: string; waiting: Waiting[]
       if (result.error === "pendingRequisitions") setWarned(true);
     });
 
-  if (warned) {
-    return (
-      <div role="alert" className="flex flex-col gap-3 rounded-[16px] border border-warn/40 bg-warn/10 p-4">
-        <p className="flex items-start gap-2 text-lg">
-          <AlertTriangle className="mt-1 size-5 flex-none text-warn" aria-hidden />
-          {t("pendingWarning", { count: state.pending ?? waiting.length })}
-        </p>
-        <ul className="flex flex-col gap-2">
-          {waiting.map((requisition) => (
-            <li key={requisition.id}>
-              <Link
-                href={`/requisitions/${requisition.id}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] bg-card px-3 py-2 ring-1 ring-border hover:bg-muted/50"
-              >
-                <span className="font-medium">{requisition.parts}</span>
-                {requisition.workTitle && (
-                  <span className="text-sm text-muted-foreground">{requisition.workTitle}</span>
-                )}
-                <span className="ml-auto rounded-full bg-warn/15 px-3 py-0.5 text-sm font-medium text-warn">
-                  {requisition.status}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" className="h-12 px-4 text-base" onClick={() => setWarned(false)}>
-            {t("cancel")}
-          </Button>
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[16px] bg-primary-soft px-4 py-4">
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-lg font-medium">{t("owed")}</span>
+            <span className="text-3xl font-semibold tabular-nums">{formatBaht(owedSatang)}</span>
+          </p>
+          {cooperativeSatang > 0 && (
+            <p className="text-muted-foreground">{t("cooperative", { amount: formatBaht(cooperativeSatang) })}</p>
+          )}
+        </div>
+        {canEdit && !warned && (
           <Button
             type="button"
             disabled={busy}
-            onClick={() => close(true)}
-            className="h-12 rounded-[12px] px-6 text-base fill-primary"
+            onClick={() => close(false)}
+            className="h-14 rounded-[14px] px-8 text-lg fill-primary hover:brightness-105"
           >
-            {busy ? t("closing") : t("closeAnyway")}
+            <Lock className="size-5" aria-hidden />
+            {busy ? t("closing") : t("close")}
           </Button>
-        </div>
+        )}
       </div>
-    );
-  }
 
-  return (
-    <div className="flex flex-col items-end gap-2">
+      {canEdit && !warned && <p className="text-right text-sm text-muted-foreground">{t("closeHint")}</p>}
       {state.error && state.error !== "pendingRequisitions" && (
-        <p role="alert" className="text-bad">
+        <p role="alert" className="text-right text-bad">
           {tErrors(state.error)}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">{t("closeHint")}</p>
-      <Button
-        type="button"
-        disabled={busy}
-        onClick={() => close(false)}
-        className="h-14 rounded-[14px] px-8 text-lg fill-primary hover:brightness-105"
-      >
-        <Lock className="size-5" aria-hidden />
-        {busy ? t("closing") : t("close")}
-      </Button>
+
+      {canEdit && warned && (
+        <div role="alert" className="flex flex-col gap-3 rounded-[16px] bg-warn/10 p-4">
+          <p className="flex items-start gap-2 text-lg">
+            <AlertTriangle className="mt-1 size-5 flex-none text-warn" aria-hidden />
+            {t("pendingWarning", { count: state.pending ?? waiting.length })}
+          </p>
+          <ul className="flex flex-col gap-2">
+            {waiting.map((requisition) => (
+              <li key={requisition.id}>
+                <Link
+                  href={`/requisitions/${requisition.id}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] bg-card px-3 py-2 hover:bg-muted/50"
+                >
+                  <span className="font-medium">{requisition.parts}</span>
+                  {requisition.workTitle && (
+                    <span className="text-sm text-muted-foreground">{requisition.workTitle}</span>
+                  )}
+                  <span className="ml-auto rounded-full bg-warn/15 px-3 py-0.5 text-sm font-medium text-warn">
+                    {requisition.status}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" className="h-12 px-4 text-base" onClick={() => setWarned(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => close(true)}
+              className="h-12 rounded-[12px] px-6 text-base fill-primary"
+            >
+              {busy ? t("closing") : t("closeAnyway")}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

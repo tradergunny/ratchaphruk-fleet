@@ -44,6 +44,7 @@ export function WorkPanel({
   options,
   canRecord,
   canRequest,
+  requisitionsHref,
 }: {
   visitId: string;
   rows: Row[];
@@ -52,6 +53,8 @@ export function WorkPanel({
   canRecord: boolean;
   /** The Visit is open and this person asks the parts room for parts. */
   canRequest: boolean;
+  /** Where this page lists the Visit's Parts Requisitions. */
+  requisitionsHref: string;
 }) {
   const t = useTranslations("work");
   const [editing, setEditing] = useState<string | null>(null);
@@ -66,7 +69,7 @@ export function WorkPanel({
         <ul className="flex flex-col gap-2">
           {rows.map((row) =>
             editing === row.id ? (
-              <li key={row.id} className="rounded-[16px] border border-ring/40 p-3">
+              <li key={row.id} className="rounded-[16px] bg-muted p-3">
                 <WorkEditor
                   action={updateWorkAction.bind(null, visitId, row.id)}
                   options={options}
@@ -83,6 +86,7 @@ export function WorkPanel({
                 row={row}
                 canChange={canRecord && row.mine}
                 canRequest={canRequest}
+                requisitionsHref={requisitionsHref}
                 onEdit={() => setEditing(row.id)}
               />
             ),
@@ -110,12 +114,14 @@ function WorkLine({
   row,
   canChange,
   canRequest,
+  requisitionsHref,
   onEdit,
 }: {
   visitId: string;
   row: Row;
   canChange: boolean;
   canRequest: boolean;
+  requisitionsHref: string;
   onEdit: () => void;
 }) {
   const t = useTranslations();
@@ -123,7 +129,7 @@ function WorkLine({
   const [state, remove, pending] = useActionState<FormState>(removeWorkAction.bind(null, visitId, row.id), {});
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] bg-card px-4 py-3 ring-1 ring-border">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[16px] bg-muted p-4">
       {/* On a phone the title has the row to itself; the buttons go under it. */}
       <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
         <p className="text-lg font-semibold">{row.title}</p>
@@ -132,23 +138,14 @@ function WorkLine({
           {row.requisitions > 0 && (
             <>
               {" · "}
-              <a href="#requisitions" className="font-medium text-primary hover:underline">
+              <Link href={requisitionsHref} className="font-medium text-primary-lo hover:underline">
                 {t("work.requisitions", { count: row.requisitions })}
-              </a>
+              </Link>
             </>
           )}
         </p>
         {row.note && <p className="mt-1">{row.note}</p>}
       </div>
-      {canRequest && !confirming && (
-        <Link
-          href={`/requisitions/new?work=${row.id}`}
-          className="flex h-12 items-center gap-2 rounded-[12px] fill-primary px-4 text-base font-medium hover:brightness-105"
-        >
-          <ClipboardList className="size-5" aria-hidden />
-          {t("req.new")}
-        </Link>
-      )}
       {canChange && (
         <div className="flex gap-2">
           {confirming ? (
@@ -180,6 +177,16 @@ function WorkLine({
             </>
           )}
         </div>
+      )}
+      {/* The Mechanic's next step on this work: a bar across the row, easy to hit with dirty hands. */}
+      {canRequest && !confirming && (
+        <Link
+          href={`/requisitions/new?work=${row.id}`}
+          className="flex h-16 basis-full items-center justify-center gap-2.5 rounded-[14px] fill-primary text-xl font-medium hover:brightness-105"
+        >
+          <ClipboardList className="size-6" aria-hidden />
+          {t("req.new")}
+        </Link>
       )}
       {state.error && (
         <p role="alert" className="basis-full text-bad">
