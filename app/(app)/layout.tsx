@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { logout } from "@/app/login/actions";
 import { Brand } from "@/components/blocks/brand";
 import { LocaleToggle } from "@/components/blocks/locale-toggle";
@@ -22,7 +23,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <Brand />
         </Link>
         <div className="col-span-full row-start-2 max-w-full justify-self-center lg:col-span-1 lg:row-start-auto">
-          <MainNav role={session.role} />
+          {/* The nav reads the address (where a car's page was opened from). */}
+          <Suspense>
+            <MainNav role={session.role} />
+          </Suspense>
         </div>
         <div className="flex items-center gap-2.5 justify-self-end">
           {onTablet ? (

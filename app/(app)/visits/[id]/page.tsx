@@ -12,6 +12,7 @@ import { isLocale } from "@/i18n/config";
 import { carStatus, daysIn } from "@/lib/car-status";
 import { listReopenings, visitBill } from "@/lib/closing";
 import { formatDate, formatTime } from "@/lib/dates";
+import { carHref } from "@/lib/nav";
 import { can } from "@/lib/permissions";
 import { tenantContext } from "@/lib/session";
 import { formatVisitNumber } from "@/lib/visit-number";
@@ -85,7 +86,7 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
         </Link>
         <h1 className="flex flex-wrap items-center gap-3">
           {can(session.role, "car.history") ? (
-            <Link href={`/cars/${visit.car.id}`} aria-label={tHistory("link")} className="rounded-[10px] hover:opacity-80">
+            <Link href={carHref(visit.car.id, "visit", { visit: visit.id })} aria-label={tHistory("link")} className="rounded-[10px] hover:opacity-80">
               <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
             </Link>
           ) : (

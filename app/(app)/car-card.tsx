@@ -1,4 +1,4 @@
-import { ArrowRight, History, MessageCircle, Phone, UserRoundPen, UserRoundPlus, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, History, MessageCircle, Phone, UserRoundPen, UserRoundPlus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -8,6 +8,7 @@ import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import type { CarSummary } from "@/lib/cars";
 import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
+import { carHref } from "@/lib/nav";
 import { formatPhone } from "@/lib/normalize";
 import { INPUT_CLASS } from "@/lib/ui";
 import { formatVisitNumber } from "@/lib/visit-number";
@@ -16,6 +17,9 @@ import {
   changeContractHolderAction,
   removeRegularDriverAction,
 } from "./cars/actions";
+
+// A way on from a search row: 44px high, for a finger on the Tablet.
+const ROW_ACTION = "flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap";
 
 type Person = { id: string; name: string; phone: string | null; lineContact?: string | null };
 
@@ -98,8 +102,10 @@ function Disclosure({ summary, hint, icon: Icon, children }: { summary: string; 
 }
 
 /**
- * One car as the plate search shows it: plate, Cooperative, Contract Holder
- * and regular Drivers, and the counter's changes to them.
+ * One car as the plate search shows it (DESIGN.md, the slim search row): the
+ * plate, whose car it is and where it is now, with its two ways on (the
+ * Visit, the history). Tapping the row opens its people, and the counter's
+ * changes to them.
  */
 export async function CarCard({
   car,
@@ -110,6 +116,7 @@ export async function CarCard({
   canLink,
   openVisit,
   visitInReach,
+  searched,
 }: {
   car: CarSummary;
   drivers: Person[];
@@ -122,6 +129,8 @@ export async function CarCard({
   openVisit: { id: string; number: number; branchName: string } | null;
   /** The open Visit's page is in this person's reach. */
   visitInReach: boolean;
+  /** What was typed in the plate box: the car's page leads back to it. */
+  searched: string;
 }) {
   const t = await getTranslations("cars");
   const tVisits = await getTranslations("visits");
@@ -129,134 +138,133 @@ export async function CarCard({
   const tLine = await getTranslations("lineLink");
   const holder = car.contract;
   const linked = (driverId: string) => car.lineLinked.includes(driverId);
+  const where = openVisit
+    ? tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })
+    : null;
 
   return (
-    <article className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <details className="group/car rounded-card bg-card shadow-card">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 rounded-card px-4 py-3.5 marker:hidden hover:bg-muted/60 sm:px-5 [&::-webkit-details-marker]:hidden">
         <PlateChip plate={car.plate} size="xl" province={car.province} />
-        <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
-          {car.cooperative.name}
+        <span className="min-w-0 flex-1 basis-40">
+          <span className={holder ? "block truncate font-semibold" : "block truncate text-muted-foreground"}>
+            {holder ? holder.driver.name : t("noContractHolder")}
+          </span>
+          <span className="block truncate text-sm text-muted-foreground">{car.cooperative.name}</span>
+          {where && <span className="block text-sm font-medium text-ok">{where}</span>}
         </span>
-        <Link
-          href={`/cars/${car.id}`}
-          className="flex min-h-10 items-center gap-1 rounded-full bg-muted px-3.5 py-1 text-sm font-medium hover:bg-ground"
-        >
-          <History className="size-4" aria-hidden />
-          {tHistory("link")}
-        </Link>
-        {canLink && (
-          <Link
-            href={`/cars/${car.id}/line`}
-            className="flex min-h-10 items-center gap-1 rounded-full bg-muted px-3.5 py-1 text-sm font-medium hover:bg-ground"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            {tLine("link")}
+        <span className="flex flex-wrap items-center gap-2">
+          {openVisit
+            ? visitInReach && (
+                <Link href={`/visits/${openVisit.id}`} className={`${ROW_ACTION} bg-ok/10 text-ok hover:bg-ok/15`}>
+                  {tHistory("openVisit")}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              )
+            : canOpen && (
+                <Link href={`/visits/new?car=${car.id}`} className={`${ROW_ACTION} fill-primary hover:brightness-105`}>
+                  {tVisits("open")}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              )}
+          <Link href={carHref(car.id, "home", { plate: searched })} className={`${ROW_ACTION} bg-muted hover:bg-ground`}>
+            <History className="size-4" aria-hidden />
+            {tHistory("link")}
           </Link>
-        )}
-      </header>
+          <span className="sr-only">{t("people")}</span>
+          <ChevronDown className="size-5 flex-none text-faint transition-transform group-open/car:rotate-180" aria-hidden />
+        </span>
+      </summary>
 
-      {openVisit ? (
-        visitInReach ? (
-          <Link
-            href={`/visits/${openVisit.id}`}
-            className="flex items-center gap-2 rounded-[14px] bg-ok/10 px-4 py-2.5 font-medium text-ok hover:bg-ok/15"
-          >
-            <span className="flex-1">
-              {tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })}
-            </span>
-            <ArrowRight className="size-5" aria-hidden />
-          </Link>
-        ) : (
-          <p className="rounded-[14px] bg-ok/10 px-4 py-2.5 font-medium text-ok">
-            {tVisits("inWorkshop", { branch: openVisit.branchName, number: formatVisitNumber(openVisit.number) })}
-          </p>
-        )
-      ) : (
-        canOpen && (
-          <Link
-            href={`/visits/new?car=${car.id}`}
-            className="flex h-12 items-center justify-center gap-2 rounded-[14px] fill-primary px-5 text-base font-medium hover:brightness-105"
-          >
-            {tVisits("open")}
-            <ArrowRight className="size-5" aria-hidden />
-          </Link>
-        )
-      )}
-
-      <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <div>
-          <dt className="mb-2 text-sm font-semibold text-muted-foreground">{t("contractHolder")}</dt>
-          <dd className="flex items-start gap-3">
-            <Avatar tone={holder ? "holder" : "empty"} />
-            {holder ? (
-              <span className="min-w-0 flex-1">
-                <PersonLine person={holder.driver} lineLinked={linked(holder.driver.id)} />
-                <span className="block text-sm text-muted-foreground">
-                  {t("since", { date: formatDate(holder.startsOn, locale) })}
+      <div className="flex flex-col gap-4 border-t px-4 pt-4 pb-5 sm:px-5">
+        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          <div>
+            <dt className="mb-2 text-sm font-semibold text-muted-foreground">{t("contractHolder")}</dt>
+            <dd className="flex items-start gap-3">
+              <Avatar tone={holder ? "holder" : "empty"} />
+              {holder ? (
+                <span className="min-w-0 flex-1">
+                  <PersonLine person={holder.driver} lineLinked={linked(holder.driver.id)} />
+                  <span className="block text-sm text-muted-foreground">
+                    {t("since", { date: formatDate(holder.startsOn, locale) })}
+                  </span>
                 </span>
-              </span>
-            ) : (
-              <span className="self-center text-muted-foreground">{t("noContractHolder")}</span>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="mb-2 text-sm font-semibold text-muted-foreground">{t("regularDrivers")}</dt>
-          <dd>
-            {car.regularDrivers.length === 0 ? (
-              <span className="flex items-center gap-3 text-muted-foreground">
-                <Avatar tone="empty" />
-                {t("noRegularDrivers")}
-              </span>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {car.regularDrivers.map((regular) => (
-                  <li key={regular.id} className="flex items-start gap-3">
-                    <Avatar tone="driver" />
-                    <span className="min-w-0 flex-1">
-                      <PersonLine person={regular.driver} lineLinked={linked(regular.driver.id)} />
-                    </span>
-                    {canManage && (
-                      <ActionForm
-                        action={removeRegularDriverAction}
-                        submitLabel={t("removeRegularDriver")}
-                        variant="outline"
-                        className="flex-none"
-                      >
-                        <input type="hidden" name="regularDriverId" value={regular.id} />
-                      </ActionForm>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </dd>
-        </div>
-      </dl>
+              ) : (
+                <span className="self-center text-muted-foreground">{t("noContractHolder")}</span>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="mb-2 text-sm font-semibold text-muted-foreground">{t("regularDrivers")}</dt>
+            <dd>
+              {car.regularDrivers.length === 0 ? (
+                <span className="flex items-center gap-3 text-muted-foreground">
+                  <Avatar tone="empty" />
+                  {t("noRegularDrivers")}
+                </span>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {car.regularDrivers.map((regular) => (
+                    <li key={regular.id} className="flex items-start gap-3">
+                      <Avatar tone="driver" />
+                      <span className="min-w-0 flex-1">
+                        <PersonLine person={regular.driver} lineLinked={linked(regular.driver.id)} />
+                      </span>
+                      {canManage && (
+                        <ActionForm
+                          action={removeRegularDriverAction}
+                          submitLabel={t("removeRegularDriver")}
+                          variant="outline"
+                          className="flex-none"
+                        >
+                          <input type="hidden" name="regularDriverId" value={regular.id} />
+                        </ActionForm>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+          </div>
+        </dl>
 
-      {canManage && (
-        <div className="flex flex-wrap gap-2 border-t pt-4">
-          <Disclosure
-            icon={UserRoundPen}
-            summary={holder ? t("changeContractHolder") : t("setContractHolder")}
-            hint={t("changeContractHolderHint")}
-          >
-            <ActionForm action={changeContractHolderAction} submitLabel={holder ? t("changeContractHolder") : t("setContractHolder")}>
-              <input type="hidden" name="carId" value={car.id} />
-              <PersonFields drivers={drivers.filter((d) => d.id !== holder?.driver.id)} />
-              <Field label={t("startsOn")} className="max-w-48">
-                <input name="startsOn" type="date" required defaultValue={todayInput()} className={INPUT_CLASS} />
-              </Field>
-            </ActionForm>
-          </Disclosure>
-          <Disclosure icon={UserRoundPlus} summary={t("addRegularDriver")} hint={t("addRegularDriverHint")}>
-            <ActionForm action={addRegularDriverAction} submitLabel={t("addRegularDriver")}>
-              <input type="hidden" name="carId" value={car.id} />
-              <PersonFields drivers={drivers} />
-            </ActionForm>
-          </Disclosure>
-        </div>
-      )}
-    </article>
+        {(canManage || canLink) && (
+          <div className="flex flex-wrap gap-2 border-t pt-4">
+            {canManage && (
+              <>
+                <Disclosure
+                  icon={UserRoundPen}
+                  summary={holder ? t("changeContractHolder") : t("setContractHolder")}
+                  hint={t("changeContractHolderHint")}
+                >
+                  <ActionForm action={changeContractHolderAction} submitLabel={holder ? t("changeContractHolder") : t("setContractHolder")}>
+                    <input type="hidden" name="carId" value={car.id} />
+                    <PersonFields drivers={drivers.filter((d) => d.id !== holder?.driver.id)} />
+                    <Field label={t("startsOn")} className="max-w-48">
+                      <input name="startsOn" type="date" required defaultValue={todayInput()} className={INPUT_CLASS} />
+                    </Field>
+                  </ActionForm>
+                </Disclosure>
+                <Disclosure icon={UserRoundPlus} summary={t("addRegularDriver")} hint={t("addRegularDriverHint")}>
+                  <ActionForm action={addRegularDriverAction} submitLabel={t("addRegularDriver")}>
+                    <input type="hidden" name="carId" value={car.id} />
+                    <PersonFields drivers={drivers} />
+                  </ActionForm>
+                </Disclosure>
+              </>
+            )}
+            {canLink && (
+              <Link
+                href={`/cars/${car.id}/line`}
+                className="flex items-center gap-1.5 rounded-full bg-muted px-3.5 py-2 text-sm font-medium hover:bg-ground"
+              >
+                <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden />
+                {tLine("link")}
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
   );
 }

@@ -10,6 +10,7 @@ import { abandonedCars, FLAG_LIST_LIMIT } from "@/lib/abandoned-cars";
 import { formatDate, formatTime, parseDateInput, todayInput } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { changedPrices, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches } from "@/lib/office";
+import { carHref } from "@/lib/nav";
 import { can } from "@/lib/permissions";
 import { actorOf, requirePermission } from "@/lib/session";
 import { INPUT_CLASS } from "@/lib/ui";
@@ -82,7 +83,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
             {mismatches.map((row) => (
               <li key={row.id} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={`/cars/${row.car.id}`} aria-label={t("openCar", { plate: row.car.plate })} className="flex min-h-10 items-center">
+                  <Link href={carHref(row.car.id, "office")} aria-label={t("openCar", { plate: row.car.plate })} className="flex min-h-10 items-center">
                     <PlateChip plate={row.car.plate} />
                   </Link>
                   <Link href={`/visits/${row.visit.id}`} className="-my-2.5 py-2.5 text-sm font-medium text-primary tabular-nums hover:underline">
@@ -118,7 +119,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
             {abandoned.map((row) => (
               <li key={row.id} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={`/cars/${row.carId}`} aria-label={t("openCar", { plate: row.plate })} className="flex min-h-10 items-center">
+                  <Link href={carHref(row.carId, "office")} aria-label={t("openCar", { plate: row.plate })} className="flex min-h-10 items-center">
                     <PlateChip plate={row.plate} />
                   </Link>
                   <span className="text-sm text-muted-foreground">

@@ -204,7 +204,7 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 | Part | Width | Holds |
 | --- | --- | --- |
 | Plate card | full | The day and Branch, "รถคันไหนเข้ามา", the plate box, and the taxi at the right when no car is chosen. |
-| Left, to act | the rest | White cards, each a list of cars to tap: the cars found, then the cars in the workshop as a table (plate, symptom, Visit number, Branch, time in), then today's Appointments. No help lines. |
+| Left, to act | the rest | White cards, each a list of cars to tap: the cars in the workshop as a table (plate, symptom, Visit number, Branch, time in), then today's Appointments. While a plate is typed, both step aside and the cars found take their place (the Slim Search Row). No help lines. |
 | Right, to read | 340px | One flat rail: what waits on the counter, what closed today as one line and a thin bar, then the latest bills. |
 
 **Reference screens.** A new screen starts from the mockup screen nearest to it:
@@ -213,11 +213,15 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 | --- | --- |
 | Counter (`#/counter`) | The counter's home. An open Visit and closing it follow the Two Sides Rule instead (founder's choice, 2026-12-09). |
 | Appointments (`#/appts`) | The oil-change due list. The Appointments page itself follows the Two Sides Rule instead (founder's choice, 2026-12-09). |
-| Cars (`#/cars`), a car's page | The car's history, repeat warnings, cost split by Payer |
+| Cars (`#/cars`), a car's page | Repeat warnings, cost split by Payer. The car's history page itself follows the Two Sides Rule instead (founder's choice, 2026-12-09). |
 | Bills (`#/bills`), a bill | The Repair Bill on screen and on A4 |
 | Sign-in | The sign-in page |
 
 **Screens the mockup does not show** (Daily Overview, reports, office lists, Parts List, stock, requisitions, Tablet setup, settings) keep the same shell and cards. A reading screen is one centred column no wider than 768px, with 18px between cards.
+
+**The Slim Search Row.** *(founder chose draft B, 2026-12-09.)* A car the plate search finds is one white row, not a full card: the large plate, the Contract Holder over the Cooperative, a green line when the car is in a workshop, then its two ways on (เปิดงานซ่อม in filled blue, or ดูงานซ่อม in green when it is already in; and ประวัติรถ in Soft Grey). Tapping the row opens its people and the counter's changes to them. While a plate is typed, รถในอู่ and today's Appointments step aside so a car is never listed twice. When a car is found but none matches the plate exactly, adding a new car is one quiet line under the rows ("ไม่ใช่คันนี้? เพิ่ม … เป็นรถใหม่") that opens the form; the form shows at once only when nothing is found.
+
+**A car's history page.** *(founder chose its own page, signposted, and draft A for the layout, 2026-12-09.)* The page is opened from the plate search, a Visit and the office lists, so it says where the person is and how to get back. On the ground: a trail in words back to where they came from ("← หน้าแรก › ค้น “3411”" with the search kept, "← งานซ่อม V-1005", "← งานสำนักงาน"), then the title "ประวัติรถ" beside the large plate. The link into the page carries where it came from (`carHref` in `lib/nav.ts`), and the nav keeps that place's item lit. Under it, the Two Sides Rule: the Visits in one white card at the left, and at the right the grey rail with the car (Cooperative, last mileage), its Contract Holder and regular Drivers, and two small white buttons, เชื่อม LINE and แจ้งว่ารถถูกทิ้ง; the second opens its note field, since it is rare. The Visit still open is pinned first under a green "อยู่ในอู่ตอนนี้" band and carries the page's one filled blue button, ดูงานซ่อม. Closed Visits follow as plain rows parted by hairlines, each leading with its date and symptom, the Visit number and Branch on a quiet line under them.
 
 **One List With Tabs on the requisitions page.** *(founder chose draft C, 2026-12-09; drafts in `docs/design/layout-drafts/requisitions-page.html`.)* The counter's ใบเบิก page stays one centred column and holds a single white card. Three tabs in a Soft Grey pill at its top choose the list: รอจ่าย, รอเซ็นรับ, เซ็นรับแล้ว. The selected tab is Blue Soft; a number of things still waiting is rust. Because the tab says where a requisition stands, its rows carry no status pill. A requisition is a plain row everywhere (`RequisitionCard`): no outline, parted from the next by a hairline on a white card, or a white row on a grey rail. A signed row ends in a small PDF button. One requisition and the ask-for-parts form follow the One Job Per Tablet Screen Rule: the car is one quiet line on the ground, one white card opens with its section title, and the one filled blue action is a 64px bar across the bottom, after the card, because it finishes the job. A signed requisition follows the Two Sides Rule: its parts in the white card, who asked, gave and received (with the signature and the PDF) in the grey rail.
 
@@ -257,7 +261,7 @@ Cards have no border. A border appears only to say something: 2px blue on a focu
 A white pill with 6px padding and the card shadow. Each item is an icon (18px, 1.75 stroke) and a word, 8px by 18px, weight 500, in Muted Ink. Hover: Soft Grey behind, Ink text. Active: the blue gradient with white text and the primary-fill shadow. The pill holds four items, daily work first (`lib/nav.ts`); a role with more than five pages gets the rest under "เพิ่มเติม", a dropdown at the pill's right end (chosen by the founder, 2026-12-08). When the page on screen is one of those, the "เพิ่มเติม" item carries that page's name and the active fill. On a phone only the active item keeps its word; the others are icons.
 
 ### Plate box
-The way in, always at the top of the main column. 62px high, 16px radius, Soft Grey, a search icon in Faint Ink. Typed text is 24px, 600; the placeholder is 18px, 400. Focus turns it white with a 2px blue border. Suggestions float under it as rows of plate chip, car and Contract Holder.
+The way in, always at the top of the main column. 62px high, 16px radius, Soft Grey, a search icon in Faint Ink. Typed text is 24px, 600; the placeholder is 18px, 400. Focus turns it white with a 2px blue border. The cars found show under it as rows (the Slim Search Row), not as a floating list.
 
 ### Plate chip
 A Thai taxi plate drawn like the one on the car *(founder chose draft 2, 2026-12-09; drafts in `docs/design/layout-drafts/plate-chip.html`)*: Taxi Yellow, Plate Ink text, and a pressed double rim (a 1px Plate Ink line at the edge, then a faint second line 2px inside it), 5px radius. Letters and digits are the same height, a space between them. The large plate (8px radius), where one car is the subject, carries the province under the number in 11px, as a real plate does. It is the car's name everywhere a car is listed (`components/blocks/plate-chip.tsx`).

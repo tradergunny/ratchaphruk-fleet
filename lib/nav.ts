@@ -38,8 +38,34 @@ export function navFor(role: StaffRole): { front: NavItem[]; more: NavItem[] } {
   return { front: items.slice(0, NAV_FRONT), more: items.slice(NAV_FRONT) };
 }
 
-/** Whether the page at `pathname` belongs to this menu item. */
-export function isNavActive(item: Pick<NavItem, "href">, pathname: string) {
+/** Where a car's page was opened from: its link says so (`?from=`). */
+export const CAR_FROM = ["home", "visit", "office"] as const;
+export type CarFrom = (typeof CAR_FROM)[number];
+
+/** The place a car's page was opened from. A link with no word on it came from the home page. */
+export function carFrom(value: unknown): CarFrom {
+  return CAR_FROM.find((from) => from === value) ?? "home";
+}
+
+/** The address of a car's page that remembers where it was opened from. */
+export function carHref(carId: string, from: CarFrom, back?: { plate?: string; visit?: string }) {
+  const query = new URLSearchParams({ from });
+  if (back?.plate) query.set("plate", back.plate);
+  if (back?.visit) query.set("visit", back.visit);
+  return `/cars/${carId}?${query}`;
+}
+
+// A car's page has no menu item of its own. It keeps lit the item of the
+// place it was opened from, so the person still knows where they are. A
+// Visit's page has no item either, so a car opened from one lights none.
+const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: "/office" };
+
+/**
+ * Whether the page at `pathname` belongs to this menu item. `from` is the
+ * address's `?from=`, read only on a car's page.
+ */
+export function isNavActive(item: Pick<NavItem, "href">, pathname: string, from?: string | null) {
+  if (pathname.startsWith("/cars/")) return item.href === CAR_ITEM[carFrom(from)];
   if (item.href === "/") return pathname === "/";
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
