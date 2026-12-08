@@ -285,6 +285,8 @@
     "today": "Today's Appointments",
     "todayEmpty": "No Appointments today",
     "seeAll": "All Appointments",
+    "waitingTitle": "Waiting for you",
+    "coming": "Coming in",
     "followUp": "To phone or rebook",
     "followUpHint": "Phone the driver and record the answer. Nothing chases automatically.",
     "confirmedList": "Confirmed",
