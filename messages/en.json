@@ -146,6 +146,8 @@
     "recentEmpty": "No history yet",
     "stillOpen": "In the workshop",
     "openList": "In the workshop",
+    "colNumber": "Visit",
+    "colOpened": "Came in",
     "openCount": "{count, plural, one {# car} other {# cars}}",
     "openEmptyTitle": "No car in the workshop",
     "openEmptyBody": "Type a plate above to open a Visit when a car arrives.",
