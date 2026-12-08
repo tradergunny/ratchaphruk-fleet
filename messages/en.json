@@ -68,6 +68,10 @@
     "stillIn": "closed · {count} still in the workshop",
     "latestBills": "Latest bills",
     "noBills": "No bills yet",
+    "hintCars": "Tap a car to see its work and close the Visit",
+    "hintBills": "Tap one to see the Visit and print its bill",
+    "hintTodo": "Waiting on the counter",
+    "hintAppointments": "Tap the plate when the car arrives",
     "workAndMore": "{title} and {count} more"
   },
   "cars": {
