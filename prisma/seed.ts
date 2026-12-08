@@ -82,9 +82,12 @@ const CARS: SeedCar[] = [
   { plate: "ทง 7008", province: null, cooperative: 0, holders: [["เสาวนีย์ ตัวอย่าง", "2025-09-09"]] },
 ];
 
-/** What every seeded login and PIN gets on a local database. */
-const LOCAL_PASSWORD = "demo1234";
-const LOCAL_PIN = "1234";
+/**
+ * What every seeded login and PIN gets on a local database, and on the hosted
+ * demo address (DEMO_DATA=1), where everyone is invented.
+ */
+const DEMO_PASSWORD = "demo1234";
+const DEMO_PIN = "1234";
 
 function isLocalDatabase(): boolean {
   try {
@@ -96,10 +99,15 @@ function isLocalDatabase(): boolean {
 }
 
 /**
- * On a hosted database the well-known local password and PIN are refused:
- * anyone who reads this file could sign in to the demo address. Set
- * SEED_PASSWORD and SEED_PIN there. Stating either one also RESETS it for the
- * seeded people who already exist.
+ * The well-known demo password and PIN are used on a local database and on a
+ * hosted one marked DEMO_DATA=1: the demo address, whose data is all made up.
+ * There, seeding also RESETS them for the seeded people who already exist, so
+ * the logins in the README always work.
+ *
+ * Any other hosted database holds real data: anyone who reads this file could
+ * sign in with the demo password, so it is refused. Set SEED_PASSWORD and
+ * SEED_PIN there. Stating either one, anywhere, also RESETS it for the seeded
+ * people who already exist.
  */
 function seedSecrets() {
   const password = process.env.SEED_PASSWORD;
@@ -108,16 +116,18 @@ function seedSecrets() {
     throw new Error("SEED_PASSWORD must be at least 10 characters");
   }
   if (pin && !/^\d{4}$/.test(pin)) throw new Error("SEED_PIN must be 4 digits");
-  if (!isLocalDatabase() && (!password || !pin)) {
+  const local = isLocalDatabase();
+  const hostedDemo = !local && process.env.DEMO_DATA === "1";
+  if (!local && !hostedDemo && (!password || !pin)) {
     throw new Error(
-      "Refusing to seed a hosted database with the local password or PIN. Set SEED_PASSWORD and SEED_PIN and run again.",
+      "Refusing to seed a hosted database with the demo password or PIN. Set SEED_PASSWORD and SEED_PIN, or DEMO_DATA=1 if every record on it is made up, and run again.",
     );
   }
   return {
-    password: password ?? LOCAL_PASSWORD,
-    pin: pin ?? LOCAL_PIN,
-    resetPassword: !!password,
-    resetPin: !!pin,
+    password: password ?? DEMO_PASSWORD,
+    pin: pin ?? DEMO_PIN,
+    resetPassword: !!password || hostedDemo,
+    resetPin: !!pin || hostedDemo,
   };
 }
 

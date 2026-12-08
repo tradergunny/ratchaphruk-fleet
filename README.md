@@ -73,7 +73,7 @@ Each Branch also has Mechanics and a Storekeeper, who have no email. To sign in 
 2. Set this browser up as a Tablet. You are signed out and shown the Branch's names.
 3. Tap a name and type the PIN, `1234`. A Mechanic sees the Branch's cars in the workshop, records the work on each and asks for parts. The Storekeeper (วิไล) sees the requisitions waiting, hands the parts over, and has the Mechanic sign on the same screen.
 
-That password and PIN only ever exist on a local database: the seed refuses to use them on a hosted one.
+The same password and PIN work on [the demo address](#the-demo-address), where everyone is made up too. The seed refuses them on any other hosted database.
 
 ## Check it
 
@@ -156,7 +156,7 @@ npm run db:migrate:new
 
 ## The demo address
 
-https://ratchaphruk-fleet.vercel.app, on made-up data only. It has the same made-up people as a local setup, with a password and a PIN that are not in this repo.
+https://ratchaphruk-fleet.vercel.app, on made-up data only. It has the same made-up people as a local setup, with the same logins: `manager@demo.test` / `demo1234` and the others in the table above, and PIN `1234` on a Tablet. Anyone who reads this repo can sign in there, so it must never hold real data. Before the workshop's own data goes anywhere (issue 35), it gets its own database without `DEMO_DATA`, and its own password and PIN.
 
 How it is set up:
 
@@ -166,14 +166,14 @@ How it is set up:
 - The free database goes to sleep when unused and takes a few seconds to wake. `prisma.config.ts` gives the migration step thirty seconds to connect, so a deploy after a quiet spell does not fail on it.
 - A push to `main` deploys. Preview deployments are switched off, because a preview would run an unmerged branch's migrations against the one demo database.
 
-After a change to the seed, or to set a new password and PIN for the demo's people, run the seed against the hosted database. Stating `SEED_PASSWORD` or `SEED_PIN` resets it for everyone the seed made:
+After a change to the seed, run it against the hosted database. With `DEMO_DATA=1` it uses `demo1234` and `1234`, and resets them for everyone the seed made. `DEMO_DATA` is a sensitive variable on Vercel, so `vercel env pull` leaves it out: state it in the command. On a hosted database without `DEMO_DATA=1` the seed needs `SEED_PASSWORD` (10 characters or more) and `SEED_PIN` instead.
 
 ```bash
 npx vercel env pull .env.demo.local --environment production
 ```
 
 ```bash
-(set -a; . ./.env.demo.local; set +a; SEED_PASSWORD='10 characters or more' SEED_PIN='4 digits' npm run db:seed)
+(set -a; . ./.env.demo.local; set +a; DEMO_DATA=1 npm run db:seed)
 ```
 
 ## Importing the workshop's cars
