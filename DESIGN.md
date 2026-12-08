@@ -287,6 +287,9 @@ A chip is a Soft Grey pill, 4px by 12px, 13.5px, Muted Ink. Selected, it is Ink 
 ### Small charts
 Bars with rounded tops (9px) in Soft Grey, with today's bar in blue; segments 28px high for "closed of arrived", filled in blue. No axes, no gridlines, no legend: a day letter under each bar and the number in words above.
 
+### Appointment calendar
+Beside the plate box on the Appointments page: five weeks from this week's Sunday (two on a narrow screen), plain day numbers, no grid lines. Today is a filled blue circle. A day with cars booked is a Blue Wash cell with one 6px dot per car, up to three: blue for a confirmed car, rust for one still to phone. Such a day links to its own card in the list, and the list below is one card per day, earliest first.
+
 ### Notes and warnings
 A rust note on its wash (`#fdf2e8`), 12px radius, with a small icon. It warns and never blocks (PRODUCT.md: "Warn the Clerk, never block the Clerk").
 
