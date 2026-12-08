@@ -107,3 +107,15 @@ export function addDaysInput(value: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return toDateInput(date);
 }
+
+/** Short weekday alone, Bangkok time: "จ." / "Mon". For a calendar's column heads. */
+export function formatWeekdayShort(date: Date, locale: DateLocale): string {
+  return parts(date, locale, { weekday: "short" }).pick("weekday");
+}
+
+/** Month and Buddhist-era year: "ธันวาคม 2569" / "December 2569 BE". */
+export function formatMonthYear(date: Date, locale: DateLocale): string {
+  const { pick } = parts(date, locale, { month: "long", year: "numeric" });
+  const text = `${pick("month")} ${pick("year")}`;
+  return locale === "en" ? `${text} BE` : text;
+}

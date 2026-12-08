@@ -262,6 +262,11 @@
   },
   "appointments": {
     "title": "Appointments",
+    "dayToday": "Today",
+    "dayTomorrow": "Tomorrow",
+    "carsBooked": "{count, plural, one {# car} other {# cars}}",
+    "calendar": "Appointment calendar",
+    "calendarHint": "A dot is a booked car",
     "emptyTitle": "No Appointments yet",
     "emptyBody": "Find a car by its plate above, then choose Book.",
     "today": "Today's Appointments",

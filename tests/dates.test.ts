@@ -5,6 +5,8 @@ import {
   formatWeekday,
   formatDayMonth,
   formatDayShort,
+  formatMonthYear,
+  formatWeekdayShort,
   addDaysInput,
   parseDateInput,
   toDateInput,
@@ -86,6 +88,13 @@ describe("short day labels and day arithmetic (issue 29)", () => {
   it("short weekday and day", () => {
     expect(formatDayShort(monday, "th")).toBe("จ. 7");
     expect(formatDayShort(monday, "en")).toBe("Mon 7");
+  });
+
+  it("short weekday alone, and month with the Buddhist-era year", () => {
+    expect(formatWeekdayShort(monday, "th")).toBe("จ.");
+    expect(formatWeekdayShort(monday, "en")).toBe("Mon");
+    expect(formatMonthYear(monday, "th")).toBe("ธันวาคม 2569");
+    expect(formatMonthYear(monday, "en")).toBe("December 2569 BE");
   });
 
   it("adds calendar days across a month and a year", () => {
