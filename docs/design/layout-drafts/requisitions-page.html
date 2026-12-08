@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout drafts: the requisitions page</title>
+<style>
+  :root {
+    --ground: #e9e9ea; --rail: #dfdfe1; --card: #fff; --soft: #f4f4f5;
+    --ink: #111113; --muted: #5c5d63; --faint: #77787e; --line: #e6e6e8;
+    --blue: #0a6fe6; --blue-hi: #1a86f4; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
+    --ok: #16a34a; --warn: #ad4a08; --warn-soft: #fdf2e8; --bad: #b42318; --bad-soft: #fdecea; --plate: #fcd535;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", "Thonburi", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.5; color: var(--ink); background: #fafafa;
+    font-variant-numeric: tabular-nums; padding: 40px 32px 80px;
+  }
+  ::selection { background: #cfe3fd; }
+  .page { max-width: 1320px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 72ch; margin-top: 8px; }
+
+  table { border-collapse: collapse; margin-top: 20px; width: 100%; max-width: 1040px; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--muted); }
+  td b { font-weight: 500; }
+  .act { color: var(--blue-lo); font-weight: 500; white-space: nowrap; }
+  .read { color: var(--muted); white-space: nowrap; }
+
+  .draft { margin-top: 64px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 6px; max-width: 72ch; }
+  .draft > ul { color: var(--muted); padding-left: 18px; margin-bottom: 18px; font-size: 14px; max-width: 80ch; }
+  .draft > ul b { color: var(--ink); font-weight: 500; }
+  .pick { display: inline-block; background: var(--blue-soft); color: var(--blue-lo); border-radius: 999px; padding: 1px 12px; font-size: 13px; font-weight: 500; margin-left: 8px; vertical-align: 3px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .pair + .pair { margin-top: 28px; }
+  .trio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+  @media (max-width: 1240px) { .pair, .trio { grid-template-columns: 1fr; } .pair > div:nth-child(2), .trio > div { max-width: 520px; } }
+  .who { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+
+  /* a screen */
+  .frame { background: var(--ground); border-radius: 22px; padding: 16px; border: 1px solid #d5d5d8; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden; }
+  .frame.narrow { max-width: 760px; margin: 0 auto; }
+  .stack > * + * { margin-top: 12px; }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .muted { color: var(--muted); } .faint { color: #66676d; font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .right { margin-left: auto; }
+  .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .plate { display: inline-block; background: var(--plate); border: 1.5px solid #1b1700; border-radius: 6px; padding: 0 7px; font-weight: 600; font-size: 13.5px; white-space: nowrap; color: #1b1700; }
+  .plate.big { font-size: 20px; padding: 1px 11px; border-radius: 8px; }
+  .ws { display: inline-flex; align-items: center; gap: 5px; background: var(--soft); border-radius: 6px; padding: 1px 8px; font-weight: 500; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .ws svg { width: 13px; height: 13px; }
+  .state { background: #e7f5ec; color: #0b6b2e; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .pill { background: var(--warn-soft); color: var(--warn); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .hand { background: var(--blue-soft); color: var(--blue-lo); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .no { background: var(--bad-soft); color: var(--bad); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+
+  /* section title */
+  .st { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .st i { width: 30px; height: 30px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; flex: none; }
+  .st h3 { font-size: 15px; font-weight: 600; line-height: 30px; }
+  .st.h h3 { line-height: 1.3; }
+  .st h3 span { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .st p { color: var(--muted); font-size: 12px; }
+
+  /* list rows */
+  .rows > * + * { border-top: 1px solid var(--line); }
+  .r { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+  .r.top { align-items: flex-start; }
+  .r .num { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .r b, .t { font-weight: 600; }
+  .parts { display: block; color: var(--muted); }
+  .parts b { color: var(--ink); font-weight: 600; }
+  .head4 { display: flex; gap: 12px; color: var(--faint); font-size: 11.5px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .w-plate { width: 88px; flex: none; } .w-who { width: 64px; flex: none; } .w-time { width: 88px; flex: none; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; padding: 9px 14px; font-weight: 500; color: #fff; white-space: nowrap; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6); }
+  .btn.big { display: flex; width: 100%; padding: 15px; font-size: 16px; border-radius: 15px; }
+  .btn.big svg { width: 20px; height: 20px; }
+  .apill { display: inline-flex; align-items: center; gap: 5px; background: var(--soft); color: var(--ink); border-radius: 999px; padding: 5px 11px; font-weight: 500; font-size: 12px; white-space: nowrap; }
+  .apill.w { background: #fff; }
+  .cols { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); gap: 12px; align-items: start; }
+
+  /* today: boxes inside a box */
+  .ocard { border: 1px solid var(--line); border-radius: 13px; padding: 9px 12px; }
+  .ocard + .ocard { margin-top: 7px; }
+  .ocard .l2 { font-size: 15px; display: flex; margin: 5px 0; }
+  .facts { display: flex; gap: 14px; color: var(--muted); font-size: 12px; }
+  .facts span { display: inline-flex; align-items: center; gap: 4px; }
+  .facts svg { width: 13px; height: 13px; }
+
+  /* the rail */
+  .rail { background: var(--rail); border-radius: 18px; padding: 14px; }
+  .rail h4 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .rail h4 svg { color: var(--muted); }
+  .rail h4 span { font-weight: 400; color: #55565c; }
+  .rail .item { background: var(--card); border-radius: 11px; padding: 8px 10px; }
+  .rail .item + .item { margin-top: 6px; }
+  .rail .sep { border-top: 1px solid #cfcfd2; margin: 12px 0; }
+  .rail.wide { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px 10px; }
+  .rail.wide h4 { grid-column: 1 / -1; margin-bottom: 2px; }
+  .rail.wide .item + .item { margin-top: 0; }
+  .kv { display: flex; gap: 8px; padding: 3px 0; }
+  .kv span:first-child { color: #55565c; width: 64px; flex: none; }
+
+  /* tabs */
+  .tabs { display: inline-flex; gap: 4px; background: var(--soft); border-radius: 999px; padding: 4px; }
+  .tabs div { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .tabs .on { background: var(--blue-soft); color: var(--blue-lo); }
+  .tabs em { font-style: normal; background: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; color: var(--muted); }
+  .tabs em.w { background: var(--warn-soft); color: var(--warn); }
+  .tabs.full { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tabs.full div { justify-content: center; padding: 10px 6px; }
+
+  /* the board */
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; align-items: start; }
+  .lane { background: var(--rail); border-radius: 18px; padding: 12px; }
+  .lane h4 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+  .lane h4 svg { color: var(--muted); }
+  .lane h4 span { font-weight: 400; color: #55565c; }
+  .lane .item { background: var(--card); border-radius: 12px; padding: 9px 11px; }
+  .lane .item + .item { margin-top: 6px; }
+  .lane.now { background: var(--card); box-shadow: var(--shadow); }
+  .lane.now .item { background: var(--soft); }
+
+  /* tablet pieces */
+  .gline { display: flex; align-items: center; gap: 10px; padding: 2px 4px; flex-wrap: wrap; }
+  .back { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
+  .srow { background: var(--soft); border-radius: 13px; padding: 10px 12px; }
+  .srow + .srow { margin-top: 8px; }
+  .step { display: inline-flex; align-items: center; gap: 4px; }
+  .step span { width: 34px; height: 34px; border-radius: 10px; background: #fff; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
+  .step span.n { width: 42px; }
+  .obtn { display: inline-flex; align-items: center; gap: 6px; background: #fff; border-radius: 10px; padding: 7px 11px; font-weight: 500; white-space: nowrap; }
+  .pbox { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 13px; height: 44px; padding: 0 14px; color: #5c5d63; font-size: 14px; }
+  .sig { background: #fff; border-radius: 11px; height: 76px; display: grid; place-items: center; }
+  .sig svg { width: 150px; height: 50px; stroke-width: 2; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The requisitions page (ใบเบิก): telling the regions apart</h1>
+  <p class="lede">This is the page the Clerk and the Manager open from ใบเบิก in the top bar. Today it is two white boxes in a narrow column, and inside them every requisition is another outlined box that looks the same whether it is stuck in the parts room or finished two days ago. Below: what each region is for, the page as it is today, four ways to rebuild it, and then what I would do to the two screens next to it (one requisition, and the form to ask for parts). Sample data only.</p>
+
+  <table>
+    <tr><th>Region today</th><th>What it is for</th><th>Who, and do they act?</th></tr>
+    <tr><td colspan="3" style="color:var(--faint);padding-top:16px">The list · <b>/requisitions</b> · only the Clerk and the Manager can open it</td></tr>
+    <tr><td><b>ใบเบิกที่ยังอยู่ที่ห้องอะไหล่</b> Still in the parts room</td><td>Every requisition not finished yet, oldest first. Two different things are mixed here: parts not handed over yet (the Storekeeper's turn) and parts handed over but not signed for (the Mechanic's turn).</td><td class="act">reads, taps one to open it</td></tr>
+    <tr><td><b>เซ็นรับล่าสุด</b> Latest signed</td><td>The last finished ones, to look one up or open its PDF.</td><td class="read">reads</td></tr>
+    <tr><td colspan="3" style="color:var(--faint);padding-top:16px">One requisition · <b>/requisitions/[id]</b> · all four roles, mostly on the parts room's Tablet</td></tr>
+    <tr><td><b>Top of the box</b> plate, Visit number, state, one line of facts joined by dots</td><td>Says which car and which work the parts are for, who asked and when.</td><td class="read">everyone reads</td></tr>
+    <tr><td><b>The parts</b></td><td>What was asked for. For the Storekeeper each part is a row to change: how many, swap it, or mark it "none in stock". Then the blue ส่งของให้ช่าง button.</td><td class="act">Storekeeper acts · others read</td></tr>
+    <tr><td><b>เซ็นรับ</b> Sign</td><td>After handing over: the Mechanic taps their name, signs with a finger, types their PIN. All on the Storekeeper's Tablet.</td><td class="act">Mechanic acts</td></tr>
+    <tr><td><b>เซ็นรับแล้ว</b> Signed</td><td>Who received, when, the signature, and เปิด PDF.</td><td class="read">reads (Clerk, Manager, Storekeeper can open the PDF)</td></tr>
+    <tr><td colspan="3" style="color:var(--faint);padding-top:16px">Asking for parts · <b>/requisitions/new</b> · only a Mechanic, on a Tablet</td></tr>
+    <tr><td><b>เบิกอะไหล่ให้อะไร</b> What are the parts for</td><td>Three choices in one box: for the workshop itself, for a piece of work on a car in the workshop, or type a plate that is not listed.</td><td class="act">Mechanic acts</td></tr>
+    <tr><td><b>ใบเบิกอะไหล่</b> The parts</td><td>Type a part name, set how many, add more rows, then the blue ส่งใบเบิก button.</td><td class="act">Mechanic acts</td></tr>
+  </table>
+  <p class="lede" style="font-size:14px">The same requisition box also appears on three other screens: the Storekeeper's home (the queue), the Mechanic's อะไหล่ tab, and the grey rail of the Visit page. Whatever you choose below, those would get the same new row so the app stays consistent.</p>
+
+  <svg style="display:none">
+    <symbol id="q-hour" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></symbol>
+    <symbol id="q-pen" viewBox="0 0 24 24"><path d="M4 20c3-1 4-6 6-6s1 4 3 4 2-3 4-3 2 2 3 2M15 4l3 3-7 7-3 1 1-4z"/></symbol>
+    <symbol id="q-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+    <symbol id="q-box" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></symbol>
+    <symbol id="q-pack" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="q-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="q-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="q-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="q-user" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></symbol>
+    <symbol id="q-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="q-pdf" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 13h5M10 17h5"/></symbol>
+    <symbol id="q-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+    <symbol id="q-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></symbol>
+    <symbol id="q-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="q-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="q-car" viewBox="0 0 24 24"><path d="M4 16v-3l2-5h12l2 5v3zM4 13h16"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/></symbol>
+    <symbol id="q-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="q-sig" viewBox="0 0 150 50"><path d="M8 38c14-30 22-30 26-12s10 14 18-2 14-10 18 2 12 8 22-6 20-6 30 6"/></symbol>
+  </svg>
+
+  <!-- TODAY -->
+  <section class="draft">
+    <h2>Today</h2>
+    <p>Two white boxes in one narrow column, each full of outlined boxes. For comparison only.</p>
+    <ul>
+      <li><b>Everything looks the same.</b> A requisition stuck since two days ago and one that is finished are the same box; only a small coloured word in the corner differs.</li>
+      <li><b>Two different waits are mixed.</b> "Waiting for the parts room" and "waiting for the Mechanic to sign" sit in one list, so you cannot see at a glance whom to chase.</li>
+      <li><b>Boxes inside a box.</b> Each requisition has its own outline inside the white box. DESIGN.md already says not to outline a box, so today's page breaks that rule.</li>
+      <li><b>Half the desktop is empty</b> while the finished ones are far below, after scrolling past every waiting one.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk or Manager · desktop</div>
+        <div class="frame"><div class="frame narrow stack" style="border:0;padding:0;max-width:560px">
+          <div class="card"><div class="st h"><i><svg><use href="#q-hour"/></svg></i><div><h3>ใบเบิกที่ยังอยู่ที่ห้องอะไหล่ (6)</h3><p>รอจ่ายหรือรอเซ็นรับ เก่าสุดก่อน</p></div></div>
+            <div class="ocard"><div class="row"><b>ของใช้ในอู่</b><span class="pill right">รอจ่าย</span></div><div class="l2"><span class="grow">ถุงมือยาง <span class="faint">(ไม่มีในรายการ)</span></span><b>× 2</b></div><div class="facts"><span><svg><use href="#q-user"/></svg>วิชัย ตัวอย่าง</span><span><svg><use href="#q-clock"/></svg>7 ธ.ค. 2569 20:25</span></div></div>
+            <div class="ocard"><div class="row"><span class="plate">ทข 3410</span><span class="faint">V-1004</span><b>เปลี่ยนโช้คอัพหน้า</b><span class="pill right">รอจ่าย</span></div><div class="l2"><span class="grow">น้ำมันเกียร์ 1 ลิตร</span><b>× 1</b></div><div class="facts"><span><svg><use href="#q-user"/></svg>วิชัย ตัวอย่าง</span><span><svg><use href="#q-clock"/></svg>7 ธ.ค. 2569 20:51</span></div></div>
+            <div class="ocard"><div class="row"><span class="plate">ทข 3410</span><span class="faint">V-1004</span><b>ขันน็อตล้อหน้าซ้าย</b><span class="hand right">จ่ายแล้ว รอเซ็นรับ</span></div><div class="l2"><span class="grow">น้ำมันเครื่อง 4 ลิตร (ตัวอย่าง)</span><b>× 1</b></div><div class="facts"><span><svg><use href="#q-user"/></svg>สมชาย ตัวอย่าง</span><span><svg><use href="#q-clock"/></svg>7 ธ.ค. 2569 21:15</span></div></div>
+            <div class="faint" style="text-align:center;padding-top:8px">… 3 more boxes …</div>
+          </div>
+          <div class="card"><div class="st h"><i><svg><use href="#q-pen"/></svg></i><div><h3>เซ็นรับล่าสุด</h3><p>ใหม่สุดก่อน</p></div></div>
+            <div class="ocard"><div class="row"><span class="plate">ทข 3410</span><span class="faint">V-1004</span><b>เปลี่ยนผ้าเบรกหน้า</b><span class="state right">เซ็นรับแล้ว</span></div><div class="l2"><span class="grow">ผ้าเบรกหลัง (ชุด)</span><b>× 1</b></div><div class="facts"><span><svg><use href="#q-user"/></svg>สมชาย ตัวอย่าง</span><span><svg><use href="#q-clock"/></svg>7 ธ.ค. 2569 20:23</span></div></div>
+          </div>
+        </div></div>
+      </div>
+      <div></div>
+    </div>
+  </section>
+
+  <!-- A -->
+  <section class="draft">
+    <h2>A. Two sides: waiting on the left, finished on the right <span class="pick">my pick</span></h2>
+    <p>The rule you already chose for the Visit page and the home. The left side is white and holds only what is still waiting, split by whose turn it is: the parts room's, then the Mechanic's. The right side is the grey rail you only read: the finished ones, each with its PDF.</p>
+    <ul>
+      <li><b>Rule:</b> white on the left = still waiting, someone to chase. Grey rail on the right = finished, to look up.</li>
+      <li><b>Good:</b> one rule for three counter screens. The two headings say whose turn it is, so the coloured word on every row can go. No boxes inside boxes: each requisition is one plain line. Finished ones are visible without scrolling, and เปิด PDF is one tap closer (today you must open the requisition first). No help lines.</li>
+      <li><b>Costs:</b> a finished one shows less in the rail (its first part and "and 1 more"), so the full detail is one tap away. On a narrow screen the rail drops below the waiting lists.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop (the Manager's rows also name the Branch)</div>
+        <div class="frame"><div class="cols">
+          <div class="stack">
+            <div class="card"><div class="st"><i><svg><use href="#q-hour"/></svg></i><h3>รอห้องอะไหล่จ่าย <span>(5)</span></h3></div>
+              <div class="head4"><span class="w-plate">รถ</span><span class="grow">งาน · อะไหล่</span><span class="w-who">ช่าง</span><span class="w-time">ขอเมื่อ</span><span style="width:16px"></span></div>
+              <div class="rows">
+                <div class="r"><span class="w-plate"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span></span><span class="grow"><span class="parts cut">ถุงมือยาง <b>× 2</b></span></span><span class="num w-who">วิชัย</span><span class="num w-time">7 ธ.ค. 20:25</span><svg class="muted"><use href="#q-chev"/></svg></div>
+                <div class="r"><span class="w-plate"><span class="plate">ทข 3410</span></span><span class="grow"><b class="cut">เปลี่ยนโช้คอัพหน้า</b><span class="parts cut">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></span></span><span class="num w-who">วิชัย</span><span class="num w-time">7 ธ.ค. 20:51</span><svg class="muted"><use href="#q-chev"/></svg></div>
+                <div class="r"><span class="w-plate"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span></span><span class="grow"><span class="parts cut">แบตเตอรี่ 12V <b>× 1</b></span></span><span class="num w-who">วิชัย</span><span class="num w-time">7 ธ.ค. 20:51</span><svg class="muted"><use href="#q-chev"/></svg></div>
+                <div class="r"><span class="w-plate"><span class="plate">ทก 1201</span></span><span class="grow"><b class="cut">ถ่ายน้ำมันเครื่องพร้อมกรอง</b><span class="parts cut">น้ำมันเครื่อง 4 ลิตร <b>× 1</b> · กรองน้ำมันเครื่อง <b>× 1</b></span></span><span class="num w-who">สมชาย</span><span class="num w-time">08:40</span><svg class="muted"><use href="#q-chev"/></svg></div>
+                <div class="r"><span class="w-plate"><span class="plate">ทข 3410</span></span><span class="grow"><b class="cut">เปลี่ยนยางหน้า</b><span class="parts cut">ยาง 185/65 R15 <b>× 2</b></span></span><span class="num w-who">วิชัย</span><span class="num w-time">09:07</span><svg class="muted"><use href="#q-chev"/></svg></div>
+              </div></div>
+            <div class="card"><div class="st"><i><svg><use href="#q-pen"/></svg></i><h3>จ่ายแล้ว รอช่างเซ็นรับ <span>(1)</span></h3></div>
+              <div class="rows">
+                <div class="r"><span class="w-plate"><span class="plate">ทข 3410</span></span><span class="grow"><b class="cut">ขันน็อตล้อหน้าซ้าย</b><span class="parts cut">น็อตล้อ <b>× 4</b></span></span><span class="num w-who">สมชาย</span><span class="num w-time">7 ธ.ค. 21:15</span><svg class="muted"><use href="#q-chev"/></svg></div>
+              </div></div>
+          </div>
+          <div class="rail">
+            <h4><svg><use href="#q-check"/></svg>เซ็นรับล่าสุด</h4>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint grow">7 ธ.ค. 20:42</span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเบรกหลัง (ชุด) และอีก 1</div></div>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint grow">7 ธ.ค. 20:31</span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">น็อตล้อ × 2</div></div>
+            <div class="item"><div class="row"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="faint grow">7 ธ.ค. 20:28</span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเช็ดมือ × 5</div></div>
+          </div>
+        </div></div>
+      </div>
+      <div><div class="who">Narrow screen (the rail drops below, two across)</div>
+        <div class="frame stack">
+          <div class="card"><div class="st"><i><svg><use href="#q-hour"/></svg></i><h3>รอห้องอะไหล่จ่าย <span>(5)</span></h3></div>
+            <div class="rows">
+              <div class="r"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="grow parts cut">ถุงมือยาง <b>× 2</b></span><span class="num">7 ธ.ค.</span></div>
+              <div class="r"><span class="plate">ทข 3410</span><span class="grow"><b class="cut">เปลี่ยนโช้คอัพหน้า</b><span class="parts cut">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></span></span><span class="num">7 ธ.ค.</span></div>
+              <div class="r"><span class="plate">ทก 1201</span><span class="grow"><b class="cut">ถ่ายน้ำมันเครื่องพร้อมกรอง</b><span class="parts cut">น้ำมันเครื่อง 4 ลิตร <b>× 1</b> · กรอง…</span></span><span class="num">08:40</span></div>
+            </div></div>
+          <div class="card"><div class="st" style="margin-bottom:0"><i><svg><use href="#q-pen"/></svg></i><h3>จ่ายแล้ว รอช่างเซ็นรับ <span>(1)</span></h3></div></div>
+          <div class="rail wide">
+            <h4><svg><use href="#q-check"/></svg>เซ็นรับล่าสุด</h4>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="apill right"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเบรกหลัง (ชุด) และอีก 1</div></div>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="apill right"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">น็อตล้อ × 2</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="draft">
+    <h2>B. One box per car</h2>
+    <p>Also two sides, but the left is sorted by car instead of by whose turn it is. Each car with something waiting gets one white box with its plate large at the top and its requisitions under it. Things for the workshop itself get their own box. Finished ones stay in the grey rail.</p>
+    <ul>
+      <li><b>Rule:</b> one white box = one car that is held up. Grey rail = finished.</li>
+      <li><b>Good:</b> it answers the Clerk's real question, "can I close this car yet?", since a Visit with a requisition still in the parts room is warned about at closing. The plate is large, so a car is found fast. Tapping the plate could go straight to the Visit.</li>
+      <li><b>Costs:</b> "oldest first" is lost across cars, so a request stuck for two days does not rise to the top. Every row needs its coloured word again (รอจ่าย or รอเซ็นรับ), which is more wording than A. With many cars waiting it becomes many boxes, the thing you wanted fewer of.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop</div>
+        <div class="frame"><div class="cols">
+          <div class="stack">
+            <div class="card"><div class="row" style="margin-bottom:6px"><span class="plate big">ทข 3410</span><span class="grow"><span class="t">V-1004</span> <span class="muted">เบรกมีเสียง</span></span><span class="pill">ค้าง 3 ใบ</span><svg class="muted"><use href="#q-chev"/></svg></div>
+              <div class="rows">
+                <div class="r"><span class="grow"><b class="cut">เปลี่ยนโช้คอัพหน้า</b><span class="parts cut">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></span></span><span class="num">วิชัย · 7 ธ.ค. 20:51</span><span class="pill">รอจ่าย</span></div>
+                <div class="r"><span class="grow"><b class="cut">ขันน็อตล้อหน้าซ้าย</b><span class="parts cut">น็อตล้อ <b>× 4</b></span></span><span class="num">สมชาย · 7 ธ.ค. 21:15</span><span class="hand">รอเซ็นรับ</span></div>
+                <div class="r"><span class="grow"><b class="cut">เปลี่ยนยางหน้า</b><span class="parts cut">ยาง 185/65 R15 <b>× 2</b></span></span><span class="num">วิชัย · 09:07</span><span class="pill">รอจ่าย</span></div>
+              </div></div>
+            <div class="card"><div class="row" style="margin-bottom:6px"><span class="plate big">ทก 1201</span><span class="grow"><span class="t">V-1002</span> <span class="muted">ถึงระยะถ่ายน้ำมันเครื่อง</span></span><span class="pill">ค้าง 1 ใบ</span><svg class="muted"><use href="#q-chev"/></svg></div>
+              <div class="rows">
+                <div class="r"><span class="grow"><b class="cut">ถ่ายน้ำมันเครื่องพร้อมกรอง</b><span class="parts cut">น้ำมันเครื่อง 4 ลิตร <b>× 1</b> · กรองน้ำมันเครื่อง <b>× 1</b></span></span><span class="num">สมชาย · 08:40</span><span class="pill">รอจ่าย</span></div>
+              </div></div>
+            <div class="card"><div class="st"><i><svg><use href="#q-pack"/></svg></i><h3>ของใช้ในอู่ <span>(2)</span></h3></div>
+              <div class="rows">
+                <div class="r"><span class="grow parts cut">ถุงมือยาง <b>× 2</b></span><span class="num">วิชัย · 7 ธ.ค. 20:25</span><span class="pill">รอจ่าย</span></div>
+                <div class="r"><span class="grow parts cut">แบตเตอรี่ 12V <b>× 1</b></span><span class="num">วิชัย · 7 ธ.ค. 20:51</span><span class="pill">รอจ่าย</span></div>
+              </div></div>
+          </div>
+          <div class="rail">
+            <h4><svg><use href="#q-check"/></svg>เซ็นรับล่าสุด</h4>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint grow">7 ธ.ค. 20:42</span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเบรกหลัง (ชุด) และอีก 1</div></div>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint grow">7 ธ.ค. 20:31</span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">น็อตล้อ × 2</div></div>
+            <div class="item"><div class="row"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="faint grow">7 ธ.ค. 20:28</span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเช็ดมือ × 5</div></div>
+          </div>
+        </div></div>
+      </div>
+      <div><div class="who">Narrow screen</div>
+        <div class="frame stack">
+          <div class="card"><div class="row" style="margin-bottom:6px"><span class="plate big">ทข 3410</span><span class="t grow">V-1004</span><span class="pill">ค้าง 3 ใบ</span></div>
+            <div class="rows">
+              <div class="r"><span class="grow"><b class="cut">เปลี่ยนโช้คอัพหน้า</b><span class="parts cut">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></span></span><span class="pill">รอจ่าย</span></div>
+              <div class="r"><span class="grow"><b class="cut">ขันน็อตล้อหน้าซ้าย</b><span class="parts cut">น็อตล้อ <b>× 4</b></span></span><span class="hand">รอเซ็นรับ</span></div>
+              <div class="r"><span class="grow"><b class="cut">เปลี่ยนยางหน้า</b><span class="parts cut">ยาง 185/65 R15 <b>× 2</b></span></span><span class="pill">รอจ่าย</span></div>
+            </div></div>
+          <div class="card"><div class="row"><span class="plate big">ทก 1201</span><span class="t grow">V-1002</span><span class="pill">ค้าง 1 ใบ</span></div></div>
+          <div class="rail"><h4 style="margin:0"><svg><use href="#q-check"/></svg>เซ็นรับล่าสุด</h4></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="draft">
+    <h2>C. One list at a time, with tabs</h2>
+    <p>The page stays one narrow column, as today, but holds a single white box. Three tabs with a number on each choose what it lists: waiting for the parts room, waiting for the signature, or signed.</p>
+    <ul>
+      <li><b>Rule:</b> one list on the screen. The tab says which one, and the number says how many.</li>
+      <li><b>Good:</b> the smallest change and the calmest screen. It keeps to what DESIGN.md says today for pages the mockup does not show (one centred column). Works the same on a narrow screen. The three numbers tell the whole story in one line.</li>
+      <li><b>Costs:</b> two of the three lists are always hidden, on a desktop that has room to show them all. Seeing who must sign is one more tap. The sides of the desktop stay empty, so it looks much like today.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop (รอจ่าย tab open)</div>
+        <div class="frame"><div class="card" style="max-width:600px;margin:0 auto">
+          <div class="tabs" style="margin-bottom:12px"><div class="on"><svg><use href="#q-hour"/></svg>รอจ่าย <em class="w">5</em></div><div><svg><use href="#q-pen"/></svg>รอเซ็นรับ <em class="w">1</em></div><div><svg><use href="#q-check"/></svg>เซ็นรับแล้ว</div></div>
+          <div class="rows">
+            <div class="r"><span class="w-plate"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span></span><span class="grow parts cut">ถุงมือยาง <b>× 2</b></span><span class="num w-who">วิชัย</span><span class="num w-time">7 ธ.ค. 20:25</span><svg class="muted"><use href="#q-chev"/></svg></div>
+            <div class="r"><span class="w-plate"><span class="plate">ทข 3410</span></span><span class="grow"><b class="cut">เปลี่ยนโช้คอัพหน้า</b><span class="parts cut">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></span></span><span class="num w-who">วิชัย</span><span class="num w-time">7 ธ.ค. 20:51</span><svg class="muted"><use href="#q-chev"/></svg></div>
+            <div class="r"><span class="w-plate"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span></span><span class="grow parts cut">แบตเตอรี่ 12V <b>× 1</b></span><span class="num w-who">วิชัย</span><span class="num w-time">7 ธ.ค. 20:51</span><svg class="muted"><use href="#q-chev"/></svg></div>
+            <div class="r"><span class="w-plate"><span class="plate">ทก 1201</span></span><span class="grow"><b class="cut">ถ่ายน้ำมันเครื่องพร้อมกรอง</b><span class="parts cut">น้ำมันเครื่อง 4 ลิตร <b>× 1</b> · กรองน้ำมันเครื่อง <b>× 1</b></span></span><span class="num w-who">สมชาย</span><span class="num w-time">08:40</span><svg class="muted"><use href="#q-chev"/></svg></div>
+            <div class="r"><span class="w-plate"><span class="plate">ทข 3410</span></span><span class="grow"><b class="cut">เปลี่ยนยางหน้า</b><span class="parts cut">ยาง 185/65 R15 <b>× 2</b></span></span><span class="num w-who">วิชัย</span><span class="num w-time">09:07</span><svg class="muted"><use href="#q-chev"/></svg></div>
+          </div>
+        </div></div>
+      </div>
+      <div><div class="who">Narrow screen (เซ็นรับแล้ว tab open)</div>
+        <div class="frame"><div class="card">
+          <div class="tabs full" style="margin-bottom:8px"><div>รอจ่าย <em class="w">5</em></div><div>รอเซ็นรับ <em class="w">1</em></div><div class="on">เซ็นรับแล้ว</div></div>
+          <div class="rows">
+            <div class="r"><span class="plate">ทข 3410</span><span class="grow"><span class="cut">ผ้าเบรกหลัง (ชุด) และอีก 1</span><span class="faint">7 ธ.ค. 20:42</span></span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div>
+            <div class="r"><span class="plate">ทข 3410</span><span class="grow"><span class="cut">น็อตล้อ × 2</span><span class="faint">7 ธ.ค. 20:31</span></span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div>
+            <div class="r"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="grow"><span class="cut">ผ้าเช็ดมือ × 5</span><span class="faint">7 ธ.ค. 20:28</span></span><span class="apill"><svg><use href="#q-pdf"/></svg>PDF</span></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="draft">
+    <h2>D. The board: three steps from left to right</h2>
+    <p>Three columns in the order a requisition moves: asked for, handed over, signed. The first is the only white one, because that is where things get stuck; the other two are flat grey.</p>
+    <ul>
+      <li><b>Rule:</b> where a requisition sits says how far it has got. White is "nothing has happened yet".</li>
+      <li><b>Good:</b> the most distinctive of the four. You never read a state word; the column is the state. A requisition visibly moves to the right as the day goes on.</li>
+      <li><b>Costs:</b> it breaks the layout written in DESIGN.md (a page like this is one column, or two sides on the counter), and you turned a three-column board down for the home on 9 December. The columns are narrow, so part names get cut off. The middle column is nearly always empty or one item, since signing happens minutes after handing over. On a narrow screen the columns stack and the left-to-right idea is lost.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Clerk · desktop</div>
+        <div class="frame"><div class="board">
+          <div class="lane now"><h4><svg style="color:var(--blue)"><use href="#q-hour"/></svg>รอจ่าย <span>5</span></h4>
+            <div class="item"><div class="row"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="faint right">7 ธ.ค.</span></div><div class="cut" style="margin-top:4px">ถุงมือยาง <b>× 2</b></div></div>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint right">7 ธ.ค.</span></div><div class="cut" style="margin-top:4px">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></div></div>
+            <div class="item"><div class="row"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="faint right">7 ธ.ค.</span></div><div class="cut" style="margin-top:4px">แบตเตอรี่ 12V <b>× 1</b></div></div>
+            <div class="item"><div class="row"><span class="plate">ทก 1201</span><span class="faint right">08:40</span></div><div class="cut" style="margin-top:4px">น้ำมันเครื่อง 4 ลิตร <b>× 1</b> · กรองน้ำมันเครื่อง <b>× 1</b></div></div>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint right">09:07</span></div><div class="cut" style="margin-top:4px">ยาง 185/65 R15 <b>× 2</b></div></div>
+          </div>
+          <div class="lane"><h4><svg><use href="#q-pen"/></svg>รอเซ็นรับ <span>1</span></h4>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="faint right">7 ธ.ค.</span></div><div class="cut" style="margin-top:4px">น็อตล้อ <b>× 4</b></div></div>
+          </div>
+          <div class="lane"><h4><svg><use href="#q-check"/></svg>เซ็นรับแล้ว</h4>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="apill right"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเบรกหลัง (ชุด) และอีก 1</div></div>
+            <div class="item"><div class="row"><span class="plate">ทข 3410</span><span class="apill right"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">น็อตล้อ × 2</div></div>
+            <div class="item"><div class="row"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="apill right"><svg><use href="#q-pdf"/></svg>PDF</span></div><div class="cut" style="margin-top:4px">ผ้าเช็ดมือ × 5</div></div>
+          </div>
+        </div></div>
+      </div>
+      <div><div class="who">Narrow screen (the columns stack)</div>
+        <div class="frame stack">
+          <div class="lane now"><h4><svg style="color:var(--blue)"><use href="#q-hour"/></svg>รอจ่าย <span>5</span></h4>
+            <div class="item row"><span class="ws"><svg><use href="#q-pack"/></svg>ของใช้ในอู่</span><span class="grow cut">ถุงมือยาง <b>× 2</b></span></div>
+            <div class="item row"><span class="plate">ทข 3410</span><span class="grow cut">น้ำมันเกียร์ 1 ลิตร <b>× 1</b></span></div>
+            <div class="item row"><span class="plate">ทก 1201</span><span class="grow cut">น้ำมันเครื่อง 4 ลิตร <b>× 1</b> · กรอง…</span></div>
+          </div>
+          <div class="lane"><h4><svg><use href="#q-pen"/></svg>รอเซ็นรับ <span>1</span></h4>
+            <div class="item row"><span class="plate">ทข 3410</span><span class="grow cut">น็อตล้อ <b>× 4</b></span></div></div>
+          <div class="lane"><h4 style="margin:0"><svg><use href="#q-check"/></svg>เซ็นรับแล้ว</h4></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE OTHER TWO SCREENS -->
+  <section class="draft">
+    <h2>The two screens next to it</h2>
+    <p>You asked whether one requisition and the ask-for-parts form need the same treatment. Yes, but not four drafts each: both are Tablet screens, and you already chose the rule for those (one job per screen, a large main button). Below is that rule applied. These come along with whichever list draft you pick, unless you say to leave them.</p>
+    <ul>
+      <li><b>What changes on both:</b> the car moves out of the white box to one quiet line on the grey, as on the Visit page. The white box then holds only the job, under a heading. The blue button becomes full width and large at the bottom, like เบิกอะไหล่ on the Mechanic's home. The line of facts joined by dots becomes small icon facts.</li>
+      <li><b>What does not change:</b> the steps, the wording of the buttons, and what each role can do.</li>
+    </ul>
+    <div class="trio">
+      <div><div class="who">One requisition · Storekeeper's Tablet, handing over</div>
+        <div class="frame stack">
+          <div class="gline"><span class="back"><svg><use href="#q-back"/></svg></span><span class="plate big">ทข 3410</span><span class="grow"><b class="cut">เปลี่ยนยางหน้า</b><span class="facts"><span>V-1006</span><span><svg><use href="#q-user"/></svg>วิชัย</span><span><svg><use href="#q-clock"/></svg>09:07</span></span></span><span class="pill">รอจ่าย</span></div>
+          <div class="card"><div class="st"><i><svg><use href="#q-box"/></svg></i><h3>ของที่จะจ่าย <span>(2)</span></h3></div>
+            <div class="srow"><div class="faint">ขอ ยาง 185/65 R15 × 2</div><div class="row" style="margin-top:4px"><span class="t grow" style="font-size:15px">ยาง 185/65 R15</span><span class="step"><span>−</span><span class="n">2</span><span>+</span></span></div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="obtn"><svg><use href="#q-swap"/></svg>เปลี่ยนของ</span><span class="obtn"><svg><use href="#q-ban"/></svg>ไม่มีของ</span></div></div>
+            <div class="srow"><div class="faint">ขอ จุ๊บลมยาง × 2</div><div class="row" style="margin-top:4px"><span class="t grow muted" style="font-size:15px;text-decoration:line-through">จุ๊บลมยาง</span><span class="no">ไม่มีของ</span></div><div class="row" style="margin-top:8px;justify-content:flex-end"><span class="obtn"><svg><use href="#q-swap"/></svg>เปลี่ยนของ</span><span class="obtn"><svg><use href="#q-check"/></svg>มีของ</span></div></div>
+          </div>
+          <div class="btn big">ส่งของให้ช่าง <svg><use href="#q-arrow"/></svg></div>
+        </div>
+      </div>
+      <div><div class="who">Asking for parts · Mechanic's Tablet</div>
+        <div class="frame stack">
+          <div class="gline"><span class="back"><svg><use href="#q-back"/></svg></span><span class="plate big">ทข 3410</span><span class="grow"><b class="cut">ถ่ายน้ำมันเครื่องพร้อมกรอง</b><span class="facts"><span>V-1006</span></span></span></div>
+          <div class="card"><div class="st"><i><svg><use href="#q-box"/></svg></i><h3>อะไหล่ที่ขอ <span>(2)</span></h3></div>
+            <div class="srow row"><span class="t grow" style="font-size:15px">น้ำมันเครื่อง 4 ลิตร</span><span class="step"><span>−</span><span class="n">1</span><span>+</span></span></div>
+            <div class="srow row"><span class="t grow" style="font-size:15px">กรองน้ำมันเครื่อง</span><span class="step"><span>−</span><span class="n">1</span><span>+</span></span></div>
+            <div class="pbox" style="margin-top:8px"><svg><use href="#q-search"/></svg>พิมพ์ชื่ออะไหล่</div>
+          </div>
+          <div class="btn big">ส่งใบเบิก <svg><use href="#q-arrow"/></svg></div>
+        </div>
+      </div>
+      <div><div class="who">Asking for parts, first step · Mechanic's Tablet (one box per choice)</div>
+        <div class="frame stack">
+          <div class="gline"><span class="back"><svg><use href="#q-back"/></svg></span><span class="t" style="font-size:17px">เบิกอะไหล่ให้อะไร</span></div>
+          <div class="card"><div class="st"><i><svg><use href="#q-car"/></svg></i><h3>งานของรถในอู่</h3></div>
+            <div class="rows">
+              <div class="r"><span class="plate big">ทข 3410</span><span class="grow t cut" style="font-size:14px">ถ่ายน้ำมันเครื่องพร้อมกรอง</span><svg class="muted"><use href="#q-chev"/></svg></div>
+              <div class="r"><span class="plate big">ทข 3410</span><span class="grow t cut" style="font-size:14px">เปลี่ยนยางหน้า</span><svg class="muted"><use href="#q-chev"/></svg></div>
+              <div class="r"><span class="plate big">ทก 1201</span><span class="grow t cut" style="font-size:14px">เปลี่ยนผ้าเบรกหน้า</span><svg class="muted"><use href="#q-chev"/></svg></div>
+            </div></div>
+          <div class="card row"><div class="st" style="margin:0"><i><svg><use href="#q-pack"/></svg></i><h3>ของใช้ในอู่</h3></div><svg class="muted right"><use href="#q-chev"/></svg></div>
+          <div class="gline muted" style="padding:4px 8px"><svg><use href="#q-search"/></svg>รถไม่อยู่ในรายการ? พิมพ์ทะเบียน</div>
+        </div>
+      </div>
+      <div><div class="who">One requisition · Clerk's desktop, signed (two sides: the parts in white, the record in the rail)</div>
+        <div class="frame stack">
+          <div class="gline"><span class="back"><svg><use href="#q-back"/></svg></span><span class="plate big">ทข 3410</span><span class="grow"><b class="cut">เปลี่ยนผ้าเบรกหน้า</b><span class="facts"><span>V-1004</span></span></span><span class="state">เซ็นรับแล้ว</span></div>
+          <div class="cols" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+            <div class="card"><div class="st"><i><svg><use href="#q-box"/></svg></i><h3>อะไหล่ <span>(2)</span></h3></div>
+              <div class="rows">
+                <div class="r top"><span class="grow"><b>ผ้าเบรกหลัง (ชุด)</b><span class="faint" style="display:block"><span class="pill">เปลี่ยนของ</span> ขอ ผ้าเบรกหน้า (ชุด) × 1</span></span><b>× 1</b></div>
+                <div class="r top"><span class="grow"><span class="muted" style="text-decoration:line-through">สปริงคลิปผ้าเบรก</span><span class="faint" style="display:block">ขอ × 2</span></span><span class="no">ไม่มีของ</span></div>
+              </div></div>
+            <div class="rail">
+              <h4><svg><use href="#q-lock"/></svg>บันทึก</h4>
+              <div class="kv"><span>เบิก</span><span>สมชาย · 20:23</span></div>
+              <div class="kv"><span>จ่าย</span><span>วิไล · 20:35</span></div>
+              <div class="kv"><span>รับ</span><span>สมชาย · 20:42</span></div>
+              <div class="sig" style="margin:8px 0"><svg><use href="#q-sig"/></svg></div>
+              <span class="apill w"><svg><use href="#q-pdf"/></svg>เปิด PDF</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>What I would build</h2>
+    <p>A for the list. It is the rule you have now chosen twice for counter screens, so the home, the Visit page and ใบเบิก would all read the same way: white on the left is what still needs something, grey on the right is what is done. Its two headings answer "whose turn is it" without a coloured word on every row, which is the fewest words of the four. If you like B's idea, A can borrow one thing from it cheaply: tapping a plate in the list goes to that car's Visit.</p>
+    <p>With it, the two Tablet screens as drawn above, and the same plain row on the Storekeeper's home, the Mechanic's อะไหล่ tab and the Visit page's rail, so no screen keeps the old boxes inside a box.</p>
+    <p>A, B and C keep to every rule in DESIGN.md (one blue, yellow only on plates, no outlined boxes, no second colour). A and B add one sentence to it: the ใบเบิก list follows the Two Sides Rule instead of one centred column. D breaks the written layout. I did not draw a "different colour per state" draft: it would break the One Blue Rule and the no-second-accent rule.</p>
+  </section>
+</div>
+</body>
+</html>

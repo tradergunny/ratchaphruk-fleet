@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, ClipboardList, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import type { FormState } from "@/components/blocks/action-form";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { Button } from "@/components/ui/button";
 import { createRequisitionAction } from "../actions";
 import { PartPicker, QuantityStepper, type PartOption } from "../controls";
@@ -31,10 +32,12 @@ export function RequisitionForm({ workItemId, parts }: { workItemId: string | nu
   );
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex flex-col gap-[18px]">
       <input type="hidden" name="workItemId" value={workItemId ?? ""} />
       <input type="hidden" name="lines" value={payload} />
 
+      <section className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card sm:p-5">
+        <SectionTitle icon={ClipboardList} title={t("req.asked")} count={chosen.length} />
       <ol className="flex flex-col gap-2">
         {lines.map((line, index) => (
           <li key={line.key} className="flex flex-col gap-2 rounded-[16px] bg-muted p-3">
@@ -88,18 +91,20 @@ export function RequisitionForm({ workItemId, parts }: { workItemId: string | nu
         <Plus className="size-5" aria-hidden />
         {t("req.addLine")}
       </Button>
+      </section>
 
       {state.error && (
-        <p role="alert" className="text-bad">
+        <p role="alert" className="px-2 text-bad">
           {t(`errors.${state.error}`)}
         </p>
       )}
       <Button
         type="submit"
         disabled={pending || chosen.length === 0}
-        className="h-14 self-end rounded-[14px] px-8 text-lg fill-primary hover:brightness-105"
+        className="h-16 w-full rounded-card text-lg fill-primary shadow-card hover:brightness-105"
       >
         {pending ? t("req.sending") : t("req.send")}
+        <ArrowRight className="size-6" aria-hidden />
       </Button>
     </form>
   );

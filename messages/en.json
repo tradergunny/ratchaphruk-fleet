@@ -227,7 +227,7 @@
     "new": "Request parts",
     "title": "Parts Requisition",
     "forWorkshop": "For the workshop",
-    "forWorkshopHint": "Not for one car: rags, gloves, a tool",
+    "asked": "Parts asked for",
     "chooseTitle": "What are the parts for?",
     "chooseCar": "Pick the work on a car in the workshop",
     "noWorkYet": "No work yet. Add the work before requesting parts.",
@@ -616,7 +616,13 @@
     "waitingSign": "The parts room has handed the parts over. Waiting for the mechanic to sign there.",
     "signedNote": "Signed. This requisition can no longer be changed.",
     "receivedBy": "Received by {name} · {date} {time}",
-    "signatureOf": "Signature of {name}"
+    "signatureOf": "Signature of {name}",
+    "toGive": "Parts to hand over",
+    "parts": "Parts",
+    "record": "Record",
+    "recordAsked": "Asked",
+    "recordGiven": "Given",
+    "recordReceived": "Received"
   },
   "pdf": {
     "title": "Parts requisition",
@@ -759,12 +765,16 @@
     "reopened": "{date} {time} {name}: {reason}"
   },
   "reqList": {
-    "openTitle": "Still in the parts room ({count})",
-    "openHint": "Waiting for handover or signature, oldest first",
-    "noOpen": "Nothing waiting",
-    "signedTitle": "Latest signed",
-    "signedHint": "Newest first",
-    "noSigned": "None signed yet"
+    "pdf": "PDF",
+    "tabsLabel": "Requisitions by state",
+    "tabWaiting": "To hand over",
+    "tabHanded": "To sign",
+    "tabSigned": "Signed",
+    "empty": {
+      "waiting": "Nothing waiting for the parts room",
+      "handed": "Nothing waiting for a signature",
+      "signed": "None signed yet"
+    }
   },
   "bill": {
     "title": "Repair Bill",

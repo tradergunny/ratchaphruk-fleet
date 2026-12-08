@@ -1,6 +1,7 @@
-import { Clock, MapPin, Wrench } from "lucide-react";
+import { ChevronRight, Clock, MapPin, Package, Wrench } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { Fact } from "@/components/blocks/fact";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
@@ -15,13 +16,21 @@ const STATUS_CLASS = {
   SIGNED: "bg-ok/10 text-ok",
 } as const;
 
-/** One Parts Requisition: its car and work (or the workshop), its parts, where it stands. No price. */
+/**
+ * One Parts Requisition as a plain row: its car and work (or the workshop),
+ * its parts, where it stands. No outline of its own (DESIGN.md): on a white
+ * card the list parts its rows with a hairline; on a grey rail the row is
+ * white. No price.
+ */
 export async function RequisitionCard({
   requisition,
   showWho = false,
   showDate = false,
   hideCar = false,
+  hideStatus = false,
+  surface = "card",
   branchName,
+  trailing,
 }: {
   requisition: RequisitionView;
   showWho?: boolean;
@@ -29,56 +38,82 @@ export async function RequisitionCard({
   showDate?: boolean;
   /** On the Visit's own page: the car and the Visit number are already at the top. */
   hideCar?: boolean;
+  /** Under a heading or tab that already says where it stands. */
+  hideStatus?: boolean;
+  /** "rail": a white row on the counter's grey rail. */
+  surface?: "card" | "rail";
   /** For a Manager's list across Branches. */
   branchName?: string;
+  /** A small button beside the row, outside its link (the PDF). */
+  trailing?: ReactNode;
 }) {
   const t = await getTranslations("req");
   const rawLocale = await getLocale();
   const locale = isLocale(rawLocale) ? rawLocale : "th";
   return (
-    <Link
-      href={`/requisitions/${requisition.id}`}
-      className="flex flex-col gap-3 rounded-[16px] bg-card px-4 py-3 ring-1 ring-border hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-    >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {requisition.plate ? (
-          <>
-            {!hideCar && <PlateChip plate={requisition.plate} />}
-            {!hideCar && requisition.visitNumber != null && (
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {formatVisitNumber(requisition.visitNumber)}
+    <div className={cn("flex items-center gap-2", surface === "rail" && "rounded-[14px] bg-card")}>
+      <Link
+        href={`/requisitions/${requisition.id}`}
+        className={cn(
+          "group flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2 rounded-[14px] py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-nowrap",
+          surface === "rail" ? "px-3" : "px-2 hover:bg-muted/60",
+        )}
+      >
+        {!hideCar && (
+          <span className="flex w-[7.5rem] flex-none">
+            {requisition.plate ? (
+              <PlateChip plate={requisition.plate} />
+            ) : (
+              <span className="flex items-center gap-1.5 rounded-[7px] bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground">
+                <Package className="size-4 flex-none" strokeWidth={1.75} aria-hidden />
+                {t("workshopUse")}
               </span>
             )}
-            {requisition.workTitle && <span className="font-semibold">{requisition.workTitle}</span>}
-          </>
-        ) : (
-          <span className="font-semibold">{t("workshopUse")}</span>
+          </span>
         )}
-        <span
-          className={cn("ml-auto rounded-full px-3 py-1 text-sm font-medium", STATUS_CLASS[requisition.status])}
-        >
-          {t(`status.${requisition.status}`)}
-        </span>
-      </header>
-      <RequisitionLines lines={requisition.lines} />
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        {branchName && <Fact icon={MapPin} label={branchName} />}
-        {showWho && (
-          <Fact icon={Wrench} label={t("by", { name: requisition.requestedByName })}>
-            {requisition.requestedByName}
-          </Fact>
+        {!hideStatus && (
+          <span
+            className={cn(
+              "ml-auto flex-none rounded-full px-3 py-0.5 text-sm font-medium sm:order-last sm:ml-0",
+              STATUS_CLASS[requisition.status],
+            )}
+          >
+            {t(`status.${requisition.status}`)}
+          </span>
         )}
-        <Fact
-          icon={Clock}
-          className="tabular-nums"
-          label={
-            showDate
-              ? `${formatDate(requisition.createdAt, locale, "short")} ${formatTime(requisition.createdAt)}`
-              : formatTime(requisition.createdAt)
-          }
-        />
-      </p>
-    </Link>
+        <div className="flex min-w-0 flex-1 basis-full flex-col gap-1 sm:basis-0">
+          {requisition.plate && requisition.workTitle && <span className="font-semibold">{requisition.workTitle}</span>}
+          <RequisitionLines lines={requisition.lines} />
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            {!hideCar && requisition.visitNumber != null && (
+              <span className="tabular-nums">{formatVisitNumber(requisition.visitNumber)}</span>
+            )}
+            {branchName && <Fact icon={MapPin} label={branchName} />}
+            {showWho && (
+              <Fact icon={Wrench} label={t("by", { name: requisition.requestedByName })}>
+                {requisition.requestedByName}
+              </Fact>
+            )}
+            <Fact
+              icon={Clock}
+              className="tabular-nums"
+              label={
+                showDate
+                  ? `${formatDate(requisition.createdAt, locale, "short")} ${formatTime(requisition.createdAt)}`
+                  : formatTime(requisition.createdAt)
+              }
+            />
+          </span>
+        </div>
+        {!trailing && surface === "card" && (
+          <ChevronRight
+            className="hidden size-5 flex-none self-center text-muted-foreground sm:order-last sm:block"
+            aria-hidden
+          />
+        )}
+      </Link>
+      {trailing}
+    </div>
   );
 }
 
