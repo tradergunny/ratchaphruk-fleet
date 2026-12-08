@@ -1,10 +1,21 @@
-import { CircleCheck, ClipboardList, MessageCircle, Wrench } from "lucide-react";
+import {
+  CalendarDays,
+  CarFront,
+  ChevronRight,
+  CircleCheck,
+  ClipboardList,
+  ListTodo,
+  MessageCircle,
+  ReceiptText,
+  Wrench,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/blocks/empty-state";
 import { PlateChip } from "@/components/blocks/plate-chip";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale, type Locale } from "@/i18n/config";
 import { findCars, listCooperatives, listDrivers, SEARCH_LIMIT } from "@/lib/cars";
 import { todaysAppointments } from "@/lib/appointments";
@@ -55,8 +66,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   const where = `${formatWeekday(today, locale)} · ${formatDate(today, locale)} · ${branch?.name ?? t("allBranches")}`;
 
-  // The counter is the mockup's three columns (DESIGN.md); the Tablet homes
-  // keep one column.
+  // The counter leads with the plate box (DESIGN.md); the Tablet homes keep
+  // one column.
   if (can(session.role, "counter.view")) {
     return (
       <Counter
@@ -93,10 +104,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 }
 
 /**
- * The counter, after the mockup (DESIGN.md): today's Appointments and the
- * cars in the workshop on the left, the plate box and what it finds in the
- * middle, and what waits on the counter on the right. On a narrow screen the
- * plate box comes first, then the lists, then the cards.
+ * The counter. The plate box and the taxi lead, across the page; under them
+ * the cars in the workshop as a table, with what closed today and the latest
+ * Repair Bills, and at the right what waits and today's Appointments. On a
+ * narrow screen everything stacks in that order.
  */
 async function Counter({
   session,
@@ -140,222 +151,241 @@ async function Counter({
   const appointments = await todaysAppointments(db);
   const summary = await counterSummary(actorOf(session));
   const now = new Date();
+  // The table's columns: the Branch only for someone who sees every Branch.
+  const columns = allBranches
+    ? "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_minmax(0,0.7fr)_132px_16px]"
+    : "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_132px_16px]";
 
   return (
-    <div className="grid w-full flex-1 content-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_320px]">
-      <div className="flex min-w-0 flex-col gap-3 lg:order-2">
-        {opened != null && !plate && (
-          <p role="status" className="flex items-center gap-2 rounded-card bg-ok/10 px-5 py-3 font-medium text-ok">
-            <CircleCheck className="size-5" aria-hidden />
-            {tVisits("opened", { number: formatVisitNumber(opened) })}
-          </p>
-        )}
-        <section className="rounded-card bg-card px-5 py-5 shadow-card sm:px-7 sm:py-6">
-          <PlateSearch initial={typed} />
-          {!plate && (
-            <div className="pt-3 pb-1 text-center">
-              <Image src={taxi} alt="" priority className="mx-auto h-auto w-full max-w-[360px]" />
-              <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{tHome("whichCar")}</h1>
-            </div>
-          )}
-        </section>
+    <div className="flex w-full flex-1 flex-col gap-4">
+      {opened != null && !plate && (
+        <p role="status" className="flex items-center gap-2 rounded-card bg-ok/10 px-5 py-3 font-medium text-ok">
+          <CircleCheck className="size-5" aria-hidden />
+          {tVisits("opened", { number: formatVisitNumber(opened) })}
+        </p>
+      )}
 
-        {plate && (
-          <>
-            {cars.length > 0 && (
-              <p className="px-2 text-sm text-muted-foreground" role="status">
-                {cars.length >= SEARCH_LIMIT ? t("tooMany", { count: SEARCH_LIMIT }) : t("resultCount", { count: cars.length })}
-              </p>
-            )}
-            {cars.map((car) => (
-              <CarCard
-                key={car.id}
-                car={car}
-                drivers={drivers}
-                locale={locale}
-                canManage={canManage}
-                canOpen={canOpen}
-                canLink={can(session.role, "line.link")}
-                openVisit={inWorkshop.get(car.id) ?? null}
-                // Its page is in reach only at the Visit's own Branch (lib/access.ts).
-                visitInReach={!session.branchId || inWorkshop.get(car.id)?.branchId === session.branchId}
-              />
-            ))}
-            {!exact && (
-              <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
-                <div>
-                  <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-                    {cars.length === 0 ? t("notFoundTitle") : t("noExactMatch")}
-                    <PlateChip plate={plate} />
-                  </h2>
-                  {canManage && <p className="mt-1 text-muted-foreground">{t("notFoundBody")}</p>}
-                </div>
-                {canManage && (
-                  // Keyed by the plate: the form keeps typed values across searches otherwise.
-                  <AddCarForm key={plate} plate={plate} cooperatives={cooperatives} />
-                )}
-              </section>
-            )}
-          </>
-        )}
-      </div>
-
-      <aside
-        aria-label={tHome("todayAside")}
-        className="flex min-w-0 flex-col gap-3.5 self-start rounded-card bg-card p-5 shadow-card lg:order-1 lg:w-full"
+      <section
+        className={`grid items-center gap-x-8 gap-y-3 rounded-card bg-card px-5 py-5 shadow-card sm:px-10 sm:py-8 ${
+          plate ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
+        }`}
       >
-        <p className="text-[13px] text-muted-foreground">{where}</p>
-        <RailTitle title={tAppointments("today")} count={tVisits("openCount", { count: appointments.length })}>
-          <Link href="/appointments" className="-my-2.5 inline-block py-2.5 text-[13.5px] font-medium text-primary-lo hover:underline">
-            {tAppointments("seeAll")}
-          </Link>
-        </RailTitle>
-        {appointments.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">{tAppointments("todayEmpty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {appointments.map((a) => (
-              <li key={a.id}>
-                <Link
-                  href={`/?plate=${encodeURIComponent(a.car.plate)}`}
-                  className="block rounded-[18px] bg-muted px-3.5 pt-2.5 pb-3 hover:bg-[#ececee]"
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground">{where}</p>
+          <h1 className="mt-1 mb-4 text-[28px] leading-[1.15] font-medium tracking-[-0.025em] text-balance sm:mb-5 sm:text-4xl">
+            {tHome("whichCar")}
+          </h1>
+          <PlateSearch initial={typed} />
+        </div>
+        {!plate && <Image src={taxi} alt="" priority className="mx-auto h-auto w-full max-w-[440px]" />}
+      </section>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {plate && (
+            <>
+              {cars.length > 0 && (
+                <p className="px-2 text-sm text-muted-foreground" role="status">
+                  {cars.length >= SEARCH_LIMIT ? t("tooMany", { count: SEARCH_LIMIT }) : t("resultCount", { count: cars.length })}
+                </p>
+              )}
+              {cars.map((car) => (
+                <CarCard
+                  key={car.id}
+                  car={car}
+                  drivers={drivers}
+                  locale={locale}
+                  canManage={canManage}
+                  canOpen={canOpen}
+                  canLink={can(session.role, "line.link")}
+                  openVisit={inWorkshop.get(car.id) ?? null}
+                  // Its page is in reach only at the Visit's own Branch (lib/access.ts).
+                  visitInReach={!session.branchId || inWorkshop.get(car.id)?.branchId === session.branchId}
+                />
+              ))}
+              {!exact && (
+                <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
+                  <div>
+                    <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+                      {cars.length === 0 ? t("notFoundTitle") : t("noExactMatch")}
+                      <PlateChip plate={plate} />
+                    </h2>
+                    {canManage && <p className="mt-1 text-muted-foreground">{t("notFoundBody")}</p>}
+                  </div>
+                  {canManage && (
+                    // Keyed by the plate: the form keeps typed values across searches otherwise.
+                    <AddCarForm key={plate} plate={plate} cooperatives={cooperatives} />
+                  )}
+                </section>
+              )}
+            </>
+          )}
+
+          <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
+            <SectionTitle icon={CarFront} title={tVisits("openList")} count={openVisits.length} className="px-3 sm:px-4" />
+            {openVisits.length === 0 ? (
+              <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tVisits("openEmptyBody")}</p>
+            ) : (
+              <>
+                <div
+                  aria-hidden
+                  className={`mt-3 hidden gap-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid ${columns}`}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <PlateChip plate={a.car.plate} />
-                    <StateBadge state={a.state} />
-                  </span>
-                  <span className="mt-1.5 block text-[13px] leading-normal text-muted-foreground">
-                    {[tAppointments(`halves.${a.half}`), a.work, allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                  <span>{t("plate")}</span>
+                  <span>{tVisits("symptom")}</span>
+                  <span>{tVisits("colNumber")}</span>
+                  {allBranches && <span>{tVisits("branch")}</span>}
+                  <span>{tVisits("colOpened")}</span>
+                </div>
+                <ul className="divide-y max-sm:mt-2">
+                  {openVisits.map((visit) => {
+                    const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
+                    const since = today
+                      ? formatTime(visit.openedAt)
+                      : `${formatDate(visit.openedAt, locale, "short")} ${formatTime(visit.openedAt)}`;
+                    return (
+                      <li key={visit.id}>
+                        <Link
+                          href={`/visits/${visit.id}`}
+                          className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4 ${columns}`}
+                        >
+                          <span>
+                            <PlateChip plate={visit.car.plate} />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate">{visit.symptom}</span>
+                            <span className="block text-[13px] text-muted-foreground tabular-nums sm:hidden">
+                              {[formatVisitNumber(visit.number), allBranches ? visit.branchName : null, since]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </span>
+                          <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">
+                            {formatVisitNumber(visit.number)}
+                          </span>
+                          {allBranches && (
+                            <span className="truncate text-sm text-muted-foreground max-sm:hidden">{visit.branchName}</span>
+                          )}
+                          <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">{since}</span>
+                          <ChevronRight className="size-4 text-faint max-sm:hidden" aria-hidden />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
 
-        <RailTitle title={tVisits("openList")} count={tVisits("openCount", { count: openVisits.length })} />
-        {openVisits.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">{tVisits("openEmptyBody")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {openVisits.map((visit) => {
-              const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
-              return (
-                <li key={visit.id}>
-                  <Link
-                    href={`/visits/${visit.id}`}
-                    className="flex items-center gap-3 rounded-[18px] bg-muted px-3.5 py-[11px] hover:bg-[#ececee]"
-                  >
-                    <PlateChip plate={visit.car.plate} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">{visit.symptom}</span>
-                      <span className="block truncate text-[13px] text-muted-foreground">
-                        {[
-                          formatVisitNumber(visit.number),
-                          allBranches ? visit.branchName : null,
-                          today
-                            ? tVisits("openedAt", { time: formatTime(visit.openedAt) })
-                            : tVisits("openedOn", {
-                                date: formatDate(visit.openedAt, locale, "short"),
-                                time: formatTime(visit.openedAt),
-                              }),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+          <CounterDay summary={summary} />
+        </div>
+
+        <aside aria-label={tHome("summaryAside")} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
+          <section className="rounded-card bg-card p-5 shadow-card">
+            <SectionTitle icon={ListTodo} title={tHome("todo")} />
+            {can(session.role, "appointment.make") && (
+              <TodoRow href="/appointments" count={summary.requests} label={tHome("todoRequests")}>
+                <MessageCircle className="size-[18px] flex-none" aria-hidden />
+              </TodoRow>
+            )}
+            <TodoRow href="/requisitions" count={summary.requisitions} label={tHome("todoRequisitions")}>
+              <ClipboardList className="size-[18px] flex-none" aria-hidden />
+            </TodoRow>
+          </section>
+
+          <section className="rounded-card bg-card p-5 shadow-card">
+            <SectionTitle icon={CalendarDays} title={tAppointments("today")} count={appointments.length}>
+              <Link
+                href="/appointments"
+                className="flex min-h-9 items-center text-[13.5px] font-medium text-primary-lo hover:underline"
+              >
+                {tAppointments("seeAll")}
+              </Link>
+            </SectionTitle>
+            {appointments.length === 0 ? (
+              <p className="pt-2 text-sm text-muted-foreground">{tAppointments("todayEmpty")}</p>
+            ) : (
+              <ul className="mt-1 divide-y">
+                {appointments.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/?plate=${encodeURIComponent(a.car.plate)}`} className="group flex items-center gap-3 py-3">
+                      <PlateChip plate={a.car.plate} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm group-hover:text-primary-lo">{a.work}</span>
+                        <span className="block truncate text-[13px] text-muted-foreground">
+                          {[tAppointments(`halves.${a.half}`), allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </aside>
-
-      <CounterRail summary={summary} showRequests={can(session.role, "appointment.make")} />
+                      <StateBadge state={a.state} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
 
-function RailTitle({ title, count, children }: { title: string; count: string; children?: React.ReactNode }) {
-  return (
-    <h2 className="flex flex-wrap items-baseline gap-x-1.5 text-lg leading-[1.3] font-semibold">
-      {title}
-      <span className="text-sm font-normal text-muted-foreground">{count}</span>
-      {children && <span className="ml-auto font-normal">{children}</span>}
-    </h2>
-  );
-}
-
-/** The counter's right-hand cards: what waits, what closed today, the latest Repair Bills. */
-async function CounterRail({ summary, showRequests }: { summary: CounterSummary; showRequests: boolean }) {
+/** Under the cars: what closed today against what is still in, and the latest Repair Bills. */
+async function CounterDay({ summary }: { summary: CounterSummary }) {
   const t = await getTranslations("home");
   const handled = summary.closedToday + summary.inWorkshop;
   // A bar of at most 24 pieces: beyond that each piece stands for several cars.
   const pieces = Math.min(handled, 24);
   const filled = handled === 0 ? 0 : Math.round((summary.closedToday / handled) * pieces);
   return (
-    <aside
-      aria-label={t("summaryAside")}
-      className="grid min-w-0 content-start gap-3 sm:grid-cols-2 lg:order-3 lg:col-span-2 lg:grid-cols-3 xl:col-span-1 xl:grid-cols-1"
-    >
-      <section className="rounded-card bg-card p-5 shadow-card">
-        <h2 className="text-[15px] font-medium">{t("todo")}</h2>
-        {showRequests && (
-          <TodoRow href="/appointments" count={summary.requests} label={t("todoRequests")}>
-            <MessageCircle className="size-[18px] flex-none" aria-hidden />
-          </TodoRow>
-        )}
-        <TodoRow href="/requisitions" count={summary.requisitions} label={t("todoRequisitions")}>
-          <ClipboardList className="size-[18px] flex-none" aria-hidden />
-        </TodoRow>
-      </section>
-
-      <section className="rounded-card bg-card p-5 shadow-card">
-        <h2 className="text-[15px] font-medium">{t("closedToday")}</h2>
-        <p className="mt-1.5 text-[28px] leading-[1.2] font-semibold tracking-[-0.02em] tabular-nums">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+      <section className="flex min-w-0 flex-col rounded-card bg-card p-5 shadow-card">
+        <SectionTitle icon={CircleCheck} title={t("closedToday")} />
+        <p className="mt-3 text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
           {summary.closedToday}{" "}
-          <span className="text-[13px] font-normal tracking-normal text-muted-foreground">
+          <span className="text-sm font-normal tracking-normal text-muted-foreground">
             {t("stillIn", { count: summary.inWorkshop })}
           </span>
         </p>
-        {pieces > 0 && (
-          <div className="mt-2.5 flex gap-[3px]" aria-hidden>
-            {Array.from({ length: pieces }, (_, index) => (
+        <div className="mt-auto flex gap-[3px] pt-4" aria-hidden>
+          {pieces === 0 ? (
+            <i className="h-7 flex-1 rounded-[3px] bg-[#ececee]" />
+          ) : (
+            Array.from({ length: pieces }, (_, index) => (
               <i
                 key={index}
                 className={`h-7 flex-1 rounded-[3px] ${index < filled ? "bg-linear-to-b from-primary-hi to-primary" : "bg-[#ececee]"}`}
               />
-            ))}
-          </div>
-        )}
+            ))
+          )}
+        </div>
       </section>
 
-      <section className="rounded-card bg-card p-5 shadow-card">
-        <h2 className="text-[15px] font-medium">{t("latestBills")}</h2>
+      <section className="min-w-0 rounded-card bg-card p-5 shadow-card">
+        <SectionTitle icon={ReceiptText} title={t("latestBills")} />
         {summary.latestBills.length === 0 ? (
-          <p className="pt-2 text-[13px] text-muted-foreground">{t("noBills")}</p>
+          <p className="pt-2 text-sm text-muted-foreground">{t("noBills")}</p>
         ) : (
-          <ul className="divide-y">
+          <ul className="mt-1 divide-y">
             {summary.latestBills.map((bill) => (
               <li key={bill.id}>
-                <Link href={`/visits/${bill.id}`} className="group block py-[11px]">
-                  <span className="block font-medium group-hover:text-primary-lo">
-                    {bill.moreWork > 0
-                      ? t("workAndMore", { title: bill.firstWork, count: bill.moreWork })
-                      : bill.firstWork || formatVisitNumber(bill.number)}
+                <Link href={`/visits/${bill.id}`} className="group flex items-center gap-3 py-3">
+                  <PlateChip plate={bill.plate} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium group-hover:text-primary-lo">
+                      {bill.moreWork > 0
+                        ? t("workAndMore", { title: bill.firstWork, count: bill.moreWork })
+                        : bill.firstWork || formatVisitNumber(bill.number)}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground tabular-nums">{formatTime(bill.closedAt)}</span>
                   </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground tabular-nums">
-                    <PlateChip plate={bill.plate} />
-                    {formatTime(bill.closedAt)} · {formatBaht(bill.owedSatang)}
-                  </span>
+                  <span className="font-semibold tabular-nums">{formatBaht(bill.owedSatang)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
       </section>
-    </aside>
+    </div>
   );
 }
 
