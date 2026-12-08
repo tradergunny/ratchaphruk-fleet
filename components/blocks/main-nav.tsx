@@ -3,6 +3,7 @@
 import {
   Boxes,
   CalendarDays,
+  CarFront,
   ChartColumn,
   ChevronDown,
   ClipboardList,
@@ -29,6 +30,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavKey, typeof House> = {
   home: House,
+  status: CarFront,
   appointments: CalendarDays,
   requisitions: ClipboardList,
   overview: ChartColumn,

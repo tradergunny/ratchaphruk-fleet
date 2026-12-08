@@ -46,7 +46,8 @@
     "requisitions": "ใบเบิก",
     "office": "งานสำนักงาน",
     "stock": "สต็อก",
-    "reports": "รายงาน"
+    "reports": "รายงาน",
+    "status": "สถานะรถ"
   },
   "home": {
     "greeting": "สวัสดี {name}",
@@ -157,7 +158,8 @@
     "openedAt": "เข้า {time}",
     "openedOn": "เข้า {date} {time}",
     "opened": "เปิดงาน {number} แล้ว",
-    "closed": "ปิดแล้ว"
+    "closed": "ปิดแล้ว",
+    "colStatus": "สถานะ"
   },
   "work": {
     "title": "งานที่ทำ",
@@ -281,6 +283,8 @@
     "today": "นัดวันนี้",
     "todayEmpty": "วันนี้ไม่มีนัด",
     "seeAll": "ดูนัดทั้งหมด",
+    "waitingTitle": "รอคุณตอบ",
+    "coming": "นัดที่จะมา",
     "followUp": "ต้องโทรหรือนัดใหม่",
     "followUpHint": "โทรหาคนขับแล้วบันทึกคำตอบ ระบบไม่ตามให้เอง",
     "confirmedList": "ยืนยันแล้ว",
@@ -1043,5 +1047,31 @@
     "flag": "แจ้งสำนักงาน",
     "flagged": "แจ้งสำนักงานแล้ว: คนขับน่าจะทิ้งรถคันนี้",
     "flaggedBy": "โดย {name} · {date}"
+  },
+  "carStatus": {
+    "WAITING": "รอซ่อม",
+    "REPAIRING": "ซ่อมอยู่",
+    "WAITING_PARTS": "รออะไหล่",
+    "DONE": "ซ่อมเสร็จ",
+    "NO_REPAIR": "ไม่ได้ซ่อม",
+    "days": "{count} วัน"
+  },
+  "statusBoard": {
+    "title": "สถานะรถ",
+    "inWorkshop": "อยู่ในอู่",
+    "waitingParts": "รออะไหล่",
+    "doneToday": "ซ่อมเสร็จวันนี้",
+    "cars": "คัน",
+    "inWorkshopTitle": "รถที่อยู่ในอู่",
+    "inWorkshopHint": "ซ่อมเสร็จ คือเคาน์เตอร์ปิดงานแล้ว",
+    "inWorkshopEmpty": "ตอนนี้ไม่มีรถในอู่",
+    "leftTodayTitle": "ออกจากอู่วันนี้",
+    "leftTodayEmpty": "วันนี้ยังไม่มีรถที่ปิดงาน",
+    "colPlate": "ทะเบียน",
+    "colSymptom": "อาการ",
+    "colBranch": "สาขา",
+    "colStatus": "สถานะ",
+    "workCount": "{count, plural, =0 {ยังไม่มีงาน} other {# งาน}}",
+    "aside": "รถที่ออกจากอู่วันนี้"
   }
 }

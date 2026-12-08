@@ -46,7 +46,8 @@
     "requisitions": "Requisitions",
     "office": "Office",
     "stock": "Stock",
-    "reports": "Reports"
+    "reports": "Reports",
+    "status": "Car status"
   },
   "home": {
     "greeting": "Hello, {name}",
@@ -157,7 +158,8 @@
     "openedAt": "in {time}",
     "openedOn": "in {date} {time}",
     "opened": "Visit {number} opened",
-    "closed": "Closed"
+    "closed": "Closed",
+    "colStatus": "Status"
   },
   "work": {
     "title": "Work done",
@@ -281,6 +283,8 @@
     "today": "Today's Appointments",
     "todayEmpty": "No Appointments today",
     "seeAll": "All Appointments",
+    "waitingTitle": "Waiting for you",
+    "coming": "Coming in",
     "followUp": "To phone or rebook",
     "followUpHint": "Phone the driver and record the answer. Nothing chases automatically.",
     "confirmedList": "Confirmed",
@@ -1043,5 +1047,31 @@
     "flag": "Flag for the office",
     "flagged": "Flagged for the office: the driver seems to have left this car",
     "flaggedBy": "by {name} · {date}"
+  },
+  "carStatus": {
+    "WAITING": "Waiting",
+    "REPAIRING": "Repairing",
+    "WAITING_PARTS": "Waiting for parts",
+    "DONE": "Finished",
+    "NO_REPAIR": "No repair",
+    "days": "{count, plural, one {# day} other {# days}}"
+  },
+  "statusBoard": {
+    "title": "Car status",
+    "inWorkshop": "In the workshop",
+    "waitingParts": "Waiting for parts",
+    "doneToday": "Finished today",
+    "cars": "cars",
+    "inWorkshopTitle": "Cars in the workshop",
+    "inWorkshopHint": "Finished means the counter has closed the Visit.",
+    "inWorkshopEmpty": "No car in the workshop right now",
+    "leftTodayTitle": "Left today",
+    "leftTodayEmpty": "No Visit closed yet today",
+    "colPlate": "Plate",
+    "colSymptom": "Symptom",
+    "colBranch": "Branch",
+    "colStatus": "Status",
+    "workCount": "{count, plural, =0 {no work yet} one {# piece of work} other {# pieces of work}}",
+    "aside": "Cars that left today"
   }
 }

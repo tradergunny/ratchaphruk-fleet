@@ -6,10 +6,10 @@ import { isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/lib/nav";
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("the main menu", () => {
-  it("gives the Manager four daily pages in the pill and the other six under More", () => {
+  it("gives the Manager four daily pages in the pill, the status board second, and the other seven under More", () => {
     const { front, more } = navFor("MANAGER");
-    expect(keys(front)).toEqual(["home", "appointments", "requisitions", "overview"]);
-    expect(keys(more)).toEqual(["reports", "office", "parts", "stock", "tablet", "settings"]);
+    expect(keys(front)).toEqual(["home", "status", "appointments", "requisitions"]);
+    expect(keys(more)).toEqual(["overview", "reports", "office", "parts", "stock", "tablet", "settings"]);
     expect(front).toHaveLength(NAV_FRONT);
   });
 

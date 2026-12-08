@@ -11,7 +11,7 @@ export type DayLoad = { cars: number; followUp: number };
 
 /**
  * The weeks ahead at a glance: five weeks from this week's Sunday (two on a
- * narrow screen), a dot for each car booked on a day, up to three. A day with cars jumps to its list on the page.
+ * narrow screen), in the page's grey rail, a dot for each car booked on a day, up to three. A day with cars jumps to its list on the page.
  */
 export async function MonthCalendar({
   today,
@@ -28,11 +28,8 @@ export async function MonthCalendar({
   const days = Array.from({ length: WEEKS * 7 }, (_, index) => addDaysInput(first, index));
   const month = today.slice(0, 7);
   return (
-    <nav aria-label={t("calendar")} className="w-full max-w-[340px] justify-self-center lg:justify-self-end">
-      <p className="flex items-baseline justify-between gap-2 px-1">
-        <span className="font-semibold">{formatMonthYear(parseDateInput(today)!, locale)}</span>
-        <span className="text-[13px] text-muted-foreground">{t("calendarHint")}</span>
-      </p>
+    <nav aria-label={t("calendar")} className="mx-auto w-full max-w-[340px]">
+      <p className="px-1 font-semibold">{formatMonthYear(parseDateInput(today)!, locale)}</p>
       <div className="mt-2 grid grid-cols-7 gap-1 text-center" aria-hidden>
         {days.slice(0, 7).map((day) => (
           <span key={day} className="text-xs text-faint">
@@ -68,13 +65,13 @@ export async function MonthCalendar({
           );
           const cell = "flex h-12 flex-col items-center justify-start gap-0.5 rounded-[12px] pt-1";
           return (
-            // Under the plate box (a narrow screen) two weeks are enough.
+            // On a narrow screen two weeks are enough.
             <li key={day} className={index >= 14 ? "max-lg:hidden" : undefined}>
               {held ? (
                 <Link
                   href={`#day-${day}`}
                   aria-label={`${formatDate(date, locale)} · ${t("carsBooked", { count: held.cars })}`}
-                  className={cn(cell, "bg-primary-soft font-medium text-primary-lo hover:brightness-95")}
+                  className={cn(cell, "bg-card font-medium text-primary-lo hover:bg-primary-soft")}
                 >
                   {number}
                   {dots}

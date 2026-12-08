@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout drafts: the Appointments page</title>
+<style>
+  :root {
+    --ground: #e9e9ea; --rail: #dfdfe1; --card: #fff; --soft: #f4f4f5;
+    --ink: #111113; --muted: #5c5d63; --faint: #77787e; --line: #e6e6e8;
+    --blue: #0a6fe6; --blue-hi: #1a86f4; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
+    --ok: #16a34a; --warn: #ad4a08; --warn-soft: #fdf2e8; --bad: #b42318; --bad-soft: #fdecea; --plate: #fcd535;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", "Thonburi", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.5; color: var(--ink); background: #fafafa;
+    font-variant-numeric: tabular-nums; padding: 40px 32px 80px;
+  }
+  ::selection { background: #cfe3fd; }
+  .page { max-width: 1320px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 72ch; margin-top: 8px; }
+
+  /* the plain-words table of regions */
+  table { border-collapse: collapse; margin-top: 20px; width: 100%; max-width: 980px; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--muted); }
+  td b { font-weight: 500; }
+  .act { color: var(--blue-lo); font-weight: 500; white-space: nowrap; }
+  .read { color: var(--muted); white-space: nowrap; }
+
+  .draft { margin-top: 64px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 6px; max-width: 72ch; }
+  .draft > ul { color: var(--muted); padding-left: 18px; margin-bottom: 18px; font-size: 14px; max-width: 80ch; }
+  .draft > ul b { color: var(--ink); font-weight: 500; }
+  .pick { display: inline-block; background: var(--blue-soft); color: var(--blue-lo); border-radius: 999px; padding: 1px 12px; font-size: 13px; font-weight: 500; margin-left: 8px; vertical-align: 3px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 1000px) { .pair { grid-template-columns: 1fr; } }
+  .who { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+
+  /* a screen */
+  .frame { background: var(--ground); border-radius: 22px; padding: 16px; border: 1px solid #d5d5d8; font-size: 13px; line-height: 1.45; }
+  .stack > * + * { margin-top: 12px; }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .muted { color: var(--muted); } .faint { color: #66676d; font-size: 12px; }
+  .t { font-weight: 600; font-size: 14px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .wrap { flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .right { margin-left: auto; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .plate { display: inline-flex; align-items: baseline; gap: 4px; background: var(--plate); border: 1.5px solid #1b1700; border-radius: 6px; padding: 0 7px; font-weight: 600; font-size: 14px; white-space: nowrap; color: #1b1700; }
+  .plate small { font-size: 11px; font-weight: 500; }
+  .ok { background: #e7f5ec; color: #0b6b2e; } .wait { background: var(--warn-soft); color: var(--warn); } .miss { background: var(--bad-soft); color: var(--bad); }
+  .ok, .wait, .miss { border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .line { color: #0b6b2e; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+
+  /* section title: icon, title, count */
+  .st { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .st i { width: 30px; height: 30px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; flex: none; }
+  .st h3 { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .st h3 span { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .st p { color: var(--muted); font-size: 12px; }
+  .title { font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+
+  .box { display: flex; align-items: center; gap: 9px; border: 2px solid var(--blue); border-radius: 14px; padding: 11px 14px; font-size: 15px; font-weight: 500; background: var(--card); }
+  .box.idle { border-color: transparent; background: var(--soft); color: var(--muted); font-weight: 400; }
+  .box svg { width: 18px; height: 18px; color: var(--muted); }
+  .hit { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+  .hit:last-child { border-bottom: 0; padding-bottom: 0; }
+  .soft { background: var(--soft); border-radius: 13px; padding: 10px 12px; }
+  .soft + .soft { margin-top: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 500; color: #fff; white-space: nowrap; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6); }
+  .btn.big { padding: 12px 18px; border-radius: 14px; font-size: 14px; }
+  .apill { display: inline-flex; align-items: center; gap: 5px; background: var(--soft); color: var(--blue-lo); border-radius: 999px; padding: 5px 11px; font-weight: 500; font-size: 12px; white-space: nowrap; }
+  .link { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-lo); font-weight: 500; font-size: 12px; white-space: nowrap; }
+  .day { display: flex; align-items: baseline; gap: 8px; font-weight: 600; font-size: 14px; padding: 12px 0 6px; }
+  .day:first-of-type { padding-top: 0; }
+  .day span { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .day em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
+  .ap { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); font-size: 12px; }
+  .facts span { display: inline-flex; align-items: center; gap: 4px; }
+  .facts svg { width: 13px; height: 13px; }
+  .done { display: flex; align-items: center; gap: 8px; color: var(--muted); padding: 6px 0 2px; }
+
+  /* the month, and the two-week strip */
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+  .cal span { padding: 5px 0 10px; border-radius: 9px; position: relative; }
+  .cal .d { color: #66676d; font-size: 11px; padding: 0 0 2px; }
+  .cal .dim { color: #606167; }
+  .cal .has { background: var(--blue-soft); color: var(--blue-lo); font-weight: 500; }
+  .cal .has::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--blue); }
+  .cal .has.w::after { background: var(--warn); }
+  .cal .now b { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -2px 0; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 600; }
+  .rail .cal .has { background: var(--card); }
+  .calhead { display: flex; align-items: baseline; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+  .calhead span { font-weight: 400; color: #55565c; font-size: 11px; }
+
+  /* A and B: two sides */
+  .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; align-items: start; }
+  .rail { background: var(--rail); border-radius: 18px; padding: 14px; }
+  .rail h4 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .rail h4 span { font-weight: 400; color: #55565c; }
+  .rail .item { background: var(--card); border-radius: 11px; padding: 8px 10px; }
+  .rail .item + .item { margin-top: 6px; }
+  .rail .sep { border-top: 1px solid #cfcfd2; margin: 12px 0; }
+  .rail .faint { color: #55565c; }
+  .rday { font-weight: 600; font-size: 12px; margin: 10px 0 5px; display: flex; gap: 6px; align-items: baseline; }
+  .rday span { font-weight: 400; color: #55565c; }
+  .door { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .door svg:last-child { margin-left: auto; color: #55565c; }
+  .todo { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 13px; padding: 10px 12px; }
+  .todo + .todo { margin-top: 8px; }
+
+  /* C: the week board */
+  .board { display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .board .dh { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+  .board .dh b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .board .dh.today b { color: var(--blue-lo); }
+  .board .rl { align-self: center; font-size: 12px; color: var(--muted); }
+  .cell { background: var(--soft); border-radius: 11px; padding: 6px 4px 6px 6px; min-height: 68px; font-size: 11px; letter-spacing: -.02em; border: 2px solid transparent; overflow: hidden; }
+  .cell.z { background: transparent; border: 1px dashed #d4d4d8; }
+  .cell.on { border-color: var(--blue); background: var(--blue-soft); }
+  .cell b { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; }
+  .cell span { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .cell span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--ok); flex: none; }
+  .cell span.w::before { background: var(--warn); }
+  .board.small .cell { min-height: 46px; text-align: center; padding: 8px 2px; }
+  .board.small { grid-template-columns: 28px repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .dots { display: flex; justify-content: center; gap: 3px; margin-top: 3px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); } .dots i.w { background: var(--warn); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The Appointments page: telling the regions apart</h1>
+  <p class="lede">นัดซ่อม is the only screen Sales has, and the Clerk and the Manager use it too. All three see the same regions (the Manager also sees each car's Branch). Today the plate box and the calendar share one white box, every day is another white box, and the cars that still need a phone call are listed twice. Below: what each region is for, the page as it is today, then three ways to rebuild it. Each draft shows a desktop on the left and a Tablet held upright on the right. Sample data only.</p>
+
+  <table>
+    <tr><th>Region today</th><th>What it is for</th><th>Acts or reads</th></tr>
+    <tr><td><b>ทะเบียนรถ</b> the plate box (top box, left)</td><td>Find a car, then book it in (นัดซ่อม) or link its people's LINE (เชื่อม LINE). This is the main job of the page.</td><td class="act">acts</td></tr>
+    <tr><td><b>ปฏิทิน</b> the month (top box, right)</td><td>Shows which days have cars booked. Tapping a day jumps down to that day.</td><td class="read">reads</td></tr>
+    <tr><td><b>คำขอนัดทาง LINE</b> requests from drivers</td><td>A driver asked for a day on LINE. It is not an Appointment until staff answer. Shows only when one is waiting.</td><td class="act">acts (must answer)</td></tr>
+    <tr><td><b>One box per day</b> วันนี้, พรุ่งนี้, ...</td><td>The cars booked on each day. Each row hides บันทึกคำตอบ, นัดใหม่ and ยกเลิกนัด behind a small button.</td><td class="read">mostly reads</td></tr>
+    <tr><td><b>ต้องโทรหรือนัดใหม่</b> (right)</td><td>Cars whose driver has not answered or did not come. The same rows as in the day boxes, listed again; tapping one only jumps to its row.</td><td class="read">reads, but it is a to-do</td></tr>
+    <tr><td><b>รถถึงรอบเปลี่ยนน้ำมันเครื่อง</b> (right)</td><td>A door to another page: cars due for an oil change.</td><td class="read">goes elsewhere</td></tr>
+    <tr><td><b>Green strip</b> after saving</td><td>Says the Appointment was saved and whether LINE was sent.</td><td class="read">reads</td></tr>
+  </table>
+
+  <svg style="display:none">
+    <symbol id="a-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="a-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+    <symbol id="a-calplus" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M12 13v4M10 15h4"/></symbol>
+    <symbol id="a-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="a-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="a-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></symbol>
+    <symbol id="a-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="a-reply" viewBox="0 0 24 24"><path d="M9 8L4 13l5 5"/><path d="M4 13h10a6 6 0 0 1 6 6"/></symbol>
+    <symbol id="a-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="a-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+    <symbol id="a-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  </svg>
+
+  <!-- TODAY -->
+  <section class="draft">
+    <h2>Today</h2>
+    <p>For comparison only. Drawn with one LINE request and two cars to phone, so every region shows (the sample data has none waiting right now).</p>
+    <ul>
+      <li><b>Six white boxes that look alike.</b> Nothing says which one needs you.</li>
+      <li><b>The to-do is the smallest thing on the page</b>: a narrow list at the right that only jumps, and a small button at the end of a row.</li>
+      <li><b>Three help lines</b> explain what the layout should already show.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Desktop</div>
+        <div class="frame stack">
+          <div class="card" style="display:grid;grid-template-columns:1.7fr 1fr;gap:24px;padding:18px 22px">
+            <div>
+              <div class="title" style="margin-bottom:10px">นัดซ่อม</div>
+              <div class="box"><svg><use href="#a-search"/></svg>ทก 12</div>
+              <div class="faint" style="margin:6px 2px">พบ 2 คัน</div>
+              <div class="hit"><span class="plate"><small>ทก</small>1202</span><span class="grow t" style="font-weight:500">สายใจ ตัวอย่าง</span><span class="link"><svg><use href="#a-calplus"/></svg>นัดซ่อม</span><span class="link"><svg><use href="#a-msg"/></svg>เชื่อม LINE</span></div>
+              <div class="hit"><span class="plate"><small>ทก</small>1234</span><span class="grow t" style="font-weight:500">สมมติ ใจดี (ตัวอย่าง)</span><span class="link"><svg><use href="#a-calplus"/></svg>นัดซ่อม</span><span class="link"><svg><use href="#a-msg"/></svg>เชื่อม LINE</span></div>
+            </div>
+            <div>
+              <div class="calhead">ธันวาคม 2569 <span>จุดคือรถที่นัด</span></div>
+              <div class="cal">
+                <span class="d">อา.</span><span class="d">จ.</span><span class="d">อ.</span><span class="d">พ.</span><span class="d">พฤ.</span><span class="d">ศ.</span><span class="d">ส.</span>
+                <span class="dim">6</span><span class="dim">7</span><span class="dim">8</span><span class="has now"><b>9</b></span><span>10</span><span class="has w">11</span><span>12</span>
+                <span>13</span><span class="has">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+                <span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
+              </div>
+            </div>
+          </div>
+          <div class="cols" style="grid-template-columns:1.9fr 1fr">
+            <div class="stack">
+              <div class="card"><div class="st"><i><svg><use href="#a-msg"/></svg></i><div><h3>คำขอนัดทาง LINE <span>(1)</span></h3><p>ยังไม่ใช่นัดจนกว่าจะยืนยัน คนขับได้คำตอบทาง LINE</p></div></div>
+                <div class="row wrap"><span class="plate"><small>ทก</small>1202</span><span class="t" style="font-weight:500">ขอวันพฤหัสบดี 10 ธ.ค. ช่วงเช้า</span></div>
+                <div style="margin:4px 0">เบรกมีเสียงดัง</div>
+                <div class="row"><span class="facts grow"><span><svg><use href="#a-msg"/></svg>สายใจ ตัวอย่าง</span></span><span class="apill" style="background:var(--blue-soft)"><svg><use href="#a-reply"/></svg>ตอบคำขอ</span></div></div>
+              <div class="card"><div class="day">วันนี้ <span>วันพุธ 9 ธ.ค. 2569</span><em>2 คัน</em></div>
+                <div class="row wrap"><span class="plate"><small>ทก</small>1201</span><span class="t" style="font-weight:500">ช่วงเช้า</span><span class="ok">ยืนยันแล้ว</span></div>
+                <div style="margin:4px 0">ตรวจเสียงช่วงล่าง</div>
+                <div class="row"><span class="facts grow"><span><svg><use href="#a-user"/></svg>บุญมี ตัวอย่าง</span><span><svg><use href="#a-phone"/></svg>โทรศัพท์</span></span><span class="apill"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+                <div class="faint" style="margin-top:8px">+ อีก 1 คัน</div></div>
+              <div class="card"><div class="day">วันศุกร์ 11 ธ.ค. 2569<em>2 คัน</em></div>
+                <div class="row wrap"><span class="plate"><small>ทค</small>5560</span><span class="t" style="font-weight:500">ช่วงบ่าย</span><span class="wait">รอคำตอบ</span></div>
+                <div style="margin:4px 0">เปลี่ยนยาง</div>
+                <div class="row"><span class="facts grow"><span><svg><use href="#a-user"/></svg>ประเสริฐ ตัวอย่าง</span><span><svg><use href="#a-phone"/></svg>ต้องโทรแจ้ง</span></span><span class="apill"><svg><use href="#a-cal"/></svg>บันทึกคำตอบ</span></div></div>
+            </div>
+            <div class="stack">
+              <div class="card"><div class="st"><i><svg><use href="#a-phone"/></svg></i><div><h3>ต้องโทรหรือนัดใหม่ <span>(2)</span></h3><p>โทรหาคนขับแล้วบันทึกคำตอบ ระบบไม่ตามให้เอง</p></div></div>
+                <div class="ap"><span class="plate"><small>ทง</small>7781</span><span class="grow">ถ่ายน้ำมันเครื่อง</span><span class="miss">ไม่มาตามนัด</span></div>
+                <div class="ap"><span class="plate"><small>ทค</small>5560</span><span class="grow">เปลี่ยนยาง</span><span class="wait">รอคำตอบ</span></div></div>
+              <div class="card door"><svg><use href="#a-drop"/></svg><span>รถถึงรอบเปลี่ยนน้ำมันเครื่อง<br><span class="faint" style="font-weight:400">รถที่ถึงรอบตามระยะทาง เพื่อนัดเข้าอู่</span></span><svg><use href="#a-chev"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div><div class="who">Tablet</div>
+        <div class="frame stack">
+          <div class="card"><div class="title" style="margin-bottom:10px">นัดซ่อม</div>
+            <div class="box idle"><svg><use href="#a-search"/></svg>พิมพ์ทะเบียน เช่น ทก 1234</div>
+            <div class="faint" style="margin:6px 2px 12px">พิมพ์ทะเบียน แล้วกดนัดซ่อมหรือเชื่อม LINE</div>
+            <div class="calhead" style="max-width:260px;margin:0 auto 6px">ธันวาคม 2569 <span>จุดคือรถที่นัด</span></div>
+            <div class="cal" style="max-width:260px;margin:0 auto">
+              <span class="dim">6</span><span class="dim">7</span><span class="dim">8</span><span class="has now"><b>9</b></span><span>10</span><span class="has w">11</span><span>12</span>
+              <span>13</span><span class="has">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+            </div></div>
+          <div class="card"><div class="st"><i><svg><use href="#a-msg"/></svg></i><div><h3>คำขอนัดทาง LINE <span>(1)</span></h3><p>ยังไม่ใช่นัดจนกว่าจะยืนยัน</p></div></div>
+            <div class="row"><span class="plate"><small>ทก</small>1202</span><span class="grow">ขอ พฤ. 10 ธ.ค. เช้า</span><span class="apill" style="background:var(--blue-soft)">ตอบคำขอ</span></div></div>
+          <div class="card"><div class="day">วันนี้ <span>พ. 9 ธ.ค.</span><em>2 คัน</em></div>
+            <div class="ap"><span class="plate"><small>ทก</small>1201</span><span class="grow">ตรวจเสียงช่วงล่าง</span><span class="ok">ยืนยันแล้ว</span></div></div>
+          <div class="card"><div class="day">วันศุกร์ 11 ธ.ค.<em>2 คัน</em></div>
+            <div class="ap"><span class="plate"><small>ทค</small>5560</span><span class="grow">เปลี่ยนยาง</span><span class="wait">รอคำตอบ</span></div></div>
+          <div class="card"><div class="st"><i><svg><use href="#a-phone"/></svg></i><div><h3>ต้องโทรหรือนัดใหม่ <span>(2)</span></h3></div></div>
+            <div class="ap"><span class="plate"><small>ทง</small>7781</span><span class="grow">ถ่ายน้ำมันเครื่อง</span><span class="miss">ไม่มาตามนัด</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A -->
+  <section class="draft">
+    <h2>A. Two sides: do on the left, look on the right <span class="pick">my pick</span></h2>
+    <p>The same rule you chose for the Visit page. The left side is white and has three boxes, each with one job and its own heading: book a car, answer what is waiting, the diary. The right side is a grey rail you only look at: the month and the door to oil changes.</p>
+    <ul>
+      <li><b>Rule:</b> white on the left = you act here. Grey rail on the right = you only read here.</li>
+      <li><b>Good:</b> everything that needs an answer (LINE requests, no answer yet, did not come) is one list near the top, and each row has its one button showing. นัดซ่อม becomes a real blue button. The days become one diary instead of a box per day. No help lines. The smallest change from today, and the same rule as the Visit page.</li>
+      <li><b>Costs:</b> on a busy week the diary is a long list to scroll (the month in the rail still jumps to a day). On a Tablet the rail cannot sit beside, so the month becomes a two-week strip between the to-do and the diary.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Desktop (a plate typed)</div>
+        <div class="frame">
+          <div class="title" style="padding:2px 4px 12px">นัดซ่อม</div>
+          <div class="cols">
+            <div class="stack">
+              <div class="card">
+                <div class="box"><svg><use href="#a-search"/></svg>ทก 12</div>
+                <div class="hit" style="margin-top:6px"><span class="plate"><small>ทก</small>1202</span><span class="grow"><span class="t" style="font-weight:500">สายใจ ตัวอย่าง</span> <span class="line"><svg><use href="#a-msg"/></svg>LINE</span></span><span class="link"><svg><use href="#a-msg"/></svg>เชื่อม LINE</span><span class="btn"><svg><use href="#a-calplus"/></svg>นัดซ่อม</span></div>
+                <div class="hit"><span class="plate"><small>ทก</small>1234</span><span class="grow t" style="font-weight:500">สมมติ ใจดี (ตัวอย่าง)</span><span class="link"><svg><use href="#a-msg"/></svg>เชื่อม LINE</span><span class="btn"><svg><use href="#a-calplus"/></svg>นัดซ่อม</span></div>
+              </div>
+              <div class="card"><div class="st"><i><svg><use href="#a-reply"/></svg></i><h3>รอคุณตอบ <span>(3)</span></h3></div>
+                <div class="todo"><span class="plate"><small>ทก</small>1202</span><div class="grow"><div class="t">เบรกมีเสียงดัง</div><div class="faint"><span class="line"><svg><use href="#a-msg"/></svg>ขอทาง LINE</span> · พฤ. 10 ธ.ค. เช้า · สายใจ ตัวอย่าง</div></div><span class="btn"><svg><use href="#a-reply"/></svg>ตอบคำขอ</span></div>
+                <div class="todo"><span class="plate"><small>ทค</small>5560</span><div class="grow"><div class="t">เปลี่ยนยาง</div><div class="faint">ศ. 11 ธ.ค. บ่าย · ประเสริฐ ตัวอย่าง</div></div><span class="wait">รอคำตอบ</span><span class="btn"><svg><use href="#a-phone"/></svg>บันทึกคำตอบ</span></div>
+                <div class="todo"><span class="plate"><small>ทง</small>7781</span><div class="grow"><div class="t">ถ่ายน้ำมันเครื่อง</div><div class="faint">อ. 8 ธ.ค. เช้า · มานพ ตัวอย่าง</div></div><span class="miss">ไม่มาตามนัด</span><span class="btn"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+              </div>
+              <div class="card"><div class="st"><i><svg><use href="#a-list"/></svg></i><h3>นัดที่จะมา <span>(4)</span></h3></div>
+                <div class="day">วันนี้ <span>พ. 9 ธ.ค.</span><em>2 คัน</em></div>
+                <div class="ap"><span class="plate"><small>ทก</small>1201</span><div class="grow"><div class="t" style="font-weight:500">ตรวจเสียงช่วงล่าง</div><div class="faint">เช้า · บุญมี ตัวอย่าง</div></div><span class="ok">ยืนยันแล้ว</span><span class="apill"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+                <div class="ap"><span class="plate"><small>ทจ</small>2045</span><div class="grow"><div class="t" style="font-weight:500">ถ่ายน้ำมันเครื่อง</div><div class="faint">บ่าย · วันดี ตัวอย่าง</div></div><span class="ok">ยืนยันแล้ว</span><span class="apill"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+                <div class="day">ศ. 11 ธ.ค.<em>2 คัน</em></div>
+                <div class="ap"><span class="plate"><small>ทข</small>3410</span><div class="grow"><div class="t" style="font-weight:500">เติมน้ำยาแอร์</div><div class="faint">บ่าย · ชูชาติ ตัวอย่าง</div></div><span class="ok">ยืนยันแล้ว</span><span class="apill"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+                <div class="ap"><span class="plate"><small>ทค</small>5560</span><div class="grow"><div class="t" style="font-weight:500">เปลี่ยนยาง</div><div class="faint">บ่าย · ประเสริฐ ตัวอย่าง</div></div><span class="wait">รอคำตอบ</span></div>
+              </div>
+            </div>
+            <div class="rail">
+              <div class="calhead">ธันวาคม 2569</div>
+              <div class="cal">
+                <span class="d">อา.</span><span class="d">จ.</span><span class="d">อ.</span><span class="d">พ.</span><span class="d">พฤ.</span><span class="d">ศ.</span><span class="d">ส.</span>
+                <span class="dim">6</span><span class="dim">7</span><span class="dim">8</span><span class="has now"><b>9</b></span><span>10</span><span class="has w">11</span><span>12</span>
+                <span>13</span><span class="has">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+                <span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
+                <span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span class="dim">1</span><span class="dim">2</span>
+              </div>
+              <div class="sep"></div>
+              <div class="door"><svg><use href="#a-drop"/></svg>รถถึงรอบเปลี่ยนน้ำมันเครื่อง<svg><use href="#a-chev"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div><div class="who">Tablet (the month becomes a strip)</div>
+        <div class="frame stack">
+          <div class="title" style="padding:2px 4px 0">นัดซ่อม</div>
+          <div class="card"><div class="box idle"><svg><use href="#a-search"/></svg>พิมพ์ทะเบียน เช่น ทก 1234</div></div>
+          <div class="card"><div class="st"><i><svg><use href="#a-reply"/></svg></i><h3>รอคุณตอบ <span>(3)</span></h3></div>
+            <div class="todo"><span class="plate"><small>ทก</small>1202</span><div class="grow"><div class="t">เบรกมีเสียงดัง</div><div class="faint">LINE · พฤ. 10 เช้า</div></div><span class="btn">ตอบคำขอ</span></div>
+            <div class="todo"><span class="plate"><small>ทค</small>5560</span><div class="grow"><div class="t">เปลี่ยนยาง</div><div class="faint">ศ. 11 บ่าย</div></div><span class="btn">บันทึกคำตอบ</span></div>
+            <div class="todo"><span class="plate"><small>ทง</small>7781</span><div class="grow"><div class="t">ถ่ายน้ำมันเครื่อง</div><div class="faint">ไม่มาตามนัด</div></div><span class="btn">นัดใหม่</span></div></div>
+          <div class="rail">
+            <div class="cal">
+              <span class="d">อา.</span><span class="d">จ.</span><span class="d">อ.</span><span class="d">พ.</span><span class="d">พฤ.</span><span class="d">ศ.</span><span class="d">ส.</span>
+              <span class="dim">6</span><span class="dim">7</span><span class="dim">8</span><span class="has now"><b>9</b></span><span>10</span><span class="has w">11</span><span>12</span>
+              <span>13</span><span class="has">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+            </div></div>
+          <div class="card"><div class="st"><i><svg><use href="#a-list"/></svg></i><h3>นัดที่จะมา <span>(4)</span></h3></div>
+            <div class="day">วันนี้ <span>พ. 9 ธ.ค.</span><em>2 คัน</em></div>
+            <div class="ap"><span class="plate"><small>ทก</small>1201</span><div class="grow"><div class="t" style="font-weight:500">ตรวจเสียงช่วงล่าง</div><div class="faint">เช้า</div></div><span class="ok">ยืนยันแล้ว</span></div>
+            <div class="ap"><span class="plate"><small>ทจ</small>2045</span><div class="grow"><div class="t" style="font-weight:500">ถ่ายน้ำมันเครื่อง</div><div class="faint">บ่าย</div></div><span class="ok">ยืนยันแล้ว</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="draft">
+    <h2>B. To-do on the left, the whole diary on the right</h2>
+    <p>A stricter version of A. The white side holds only what needs your hands: the plate box and the cars waiting for an answer. Everything booked moves into the grey rail under the month, as short lines.</p>
+    <ul>
+      <li><b>Rule:</b> if it is white, it is waiting for you. When nothing waits, the white side says so and the page is quiet.</li>
+      <li><b>Good:</b> the clearest answer to "what do I have to do now?". The month and the days it describes sit together.</li>
+      <li><b>Costs:</b> confirmed cars get a narrow line each, so the driver's name and how they answered move behind a tap, and so does นัดใหม่. With ten cars a day the rail becomes a long thin list. On a Tablet the whole diary drops to the bottom.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Desktop</div>
+        <div class="frame">
+          <div class="title" style="padding:2px 4px 12px">นัดซ่อม</div>
+          <div class="cols" style="grid-template-columns:1.25fr 1fr">
+            <div class="stack">
+              <div class="card"><div class="box idle"><svg><use href="#a-search"/></svg>พิมพ์ทะเบียน เช่น ทก 1234</div></div>
+              <div class="card"><div class="st"><i><svg><use href="#a-reply"/></svg></i><h3>รอคุณตอบ <span>(3)</span></h3></div>
+                <div class="todo wrap"><span class="plate"><small>ทก</small>1202</span><div class="grow"><div class="t">เบรกมีเสียงดัง</div><div class="faint"><span class="line"><svg><use href="#a-msg"/></svg>ขอทาง LINE</span> · พฤ. 10 ธ.ค. เช้า</div></div><span class="btn"><svg><use href="#a-reply"/></svg>ตอบคำขอ</span></div>
+                <div class="todo wrap"><span class="plate"><small>ทค</small>5560</span><div class="grow"><div class="t">เปลี่ยนยาง</div><div class="faint">ศ. 11 ธ.ค. บ่าย · รอคำตอบ</div></div><span class="btn"><svg><use href="#a-phone"/></svg>บันทึกคำตอบ</span></div>
+                <div class="todo wrap"><span class="plate"><small>ทง</small>7781</span><div class="grow"><div class="t">ถ่ายน้ำมันเครื่อง</div><div class="faint">อ. 8 ธ.ค. เช้า · ไม่มาตามนัด</div></div><span class="btn"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+              </div>
+            </div>
+            <div class="rail">
+              <div class="calhead">ธันวาคม 2569</div>
+              <div class="cal">
+                <span class="d">อา.</span><span class="d">จ.</span><span class="d">อ.</span><span class="d">พ.</span><span class="d">พฤ.</span><span class="d">ศ.</span><span class="d">ส.</span>
+                <span class="dim">6</span><span class="dim">7</span><span class="dim">8</span><span class="has now"><b>9</b></span><span>10</span><span class="has w">11</span><span>12</span>
+                <span>13</span><span class="has">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+                <span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span>
+              </div>
+              <div class="sep"></div>
+              <div class="rday" style="margin-top:0">วันนี้ <span>พ. 9 ธ.ค. · 2 คัน</span></div>
+              <div class="item row"><span class="plate"><small>ทก</small>1201</span><span class="grow">ตรวจเสียงช่วงล่าง<br><span class="faint">เช้า</span></span><span class="ok">ยืนยันแล้ว</span></div>
+              <div class="item row"><span class="plate"><small>ทจ</small>2045</span><span class="grow">ถ่ายน้ำมันเครื่อง<br><span class="faint">บ่าย</span></span><span class="ok">ยืนยันแล้ว</span></div>
+              <div class="rday">ศ. 11 ธ.ค. <span>2 คัน</span></div>
+              <div class="item row"><span class="plate"><small>ทข</small>3410</span><span class="grow">เติมน้ำยาแอร์<br><span class="faint">บ่าย</span></span><span class="ok">ยืนยันแล้ว</span></div>
+              <div class="item row"><span class="plate"><small>ทค</small>5560</span><span class="grow">เปลี่ยนยาง<br><span class="faint">บ่าย</span></span><span class="wait">รอคำตอบ</span></div>
+              <div class="rday">จ. 14 ธ.ค. <span>1 คัน</span></div>
+              <div class="item row"><span class="plate"><small>ทก</small>1234</span><span class="grow">เปลี่ยนผ้าเบรก<br><span class="faint">เช้า</span></span><span class="ok">ยืนยันแล้ว</span></div>
+              <div class="sep"></div>
+              <div class="door"><svg><use href="#a-drop"/></svg>รถถึงรอบเปลี่ยนน้ำมันเครื่อง<svg><use href="#a-chev"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div><div class="who">Tablet (nothing waiting)</div>
+        <div class="frame stack">
+          <div class="title" style="padding:2px 4px 0">นัดซ่อม</div>
+          <div class="card"><div class="box idle"><svg><use href="#a-search"/></svg>พิมพ์ทะเบียน เช่น ทก 1234</div>
+            <div class="done" style="margin-top:8px"><svg><use href="#a-check"/></svg>ไม่มีนัดรอตอบ</div></div>
+          <div class="rail">
+            <div class="cal">
+              <span class="d">อา.</span><span class="d">จ.</span><span class="d">อ.</span><span class="d">พ.</span><span class="d">พฤ.</span><span class="d">ศ.</span><span class="d">ส.</span>
+              <span class="dim">6</span><span class="dim">7</span><span class="dim">8</span><span class="has now"><b>9</b></span><span>10</span><span class="has">11</span><span>12</span>
+              <span>13</span><span class="has">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+            </div>
+            <div class="sep"></div>
+            <div class="rday" style="margin-top:0">วันนี้ <span>พ. 9 ธ.ค. · 2 คัน</span></div>
+            <div class="item row"><span class="plate"><small>ทก</small>1201</span><span class="grow">ตรวจเสียงช่วงล่าง<br><span class="faint">เช้า</span></span><span class="ok">ยืนยันแล้ว</span></div>
+            <div class="item row"><span class="plate"><small>ทจ</small>2045</span><span class="grow">ถ่ายน้ำมันเครื่อง<br><span class="faint">บ่าย</span></span><span class="ok">ยืนยันแล้ว</span></div>
+            <div class="rday">ศ. 11 ธ.ค. <span>1 คัน</span></div>
+            <div class="item row"><span class="plate"><small>ทข</small>3410</span><span class="grow">เติมน้ำยาแอร์<br><span class="faint">บ่าย</span></span><span class="ok">ยืนยันแล้ว</span></div>
+            <div class="sep"></div>
+            <div class="door"><svg><use href="#a-drop"/></svg>รถถึงรอบเปลี่ยนน้ำมันเครื่อง<svg><use href="#a-chev"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="draft">
+    <h2>C. The week on a board</h2>
+    <p>This is how the original mockup drew the page. The week is a wall planner: seven days across, morning and afternoon down. Each box shows how many cars and their plates. Tap a box and its cars show underneath, with their buttons. What waits for an answer sits in the rail.</p>
+    <ul>
+      <li><b>Rule:</b> the board says how full each half-day is. Tap a box to work on its cars.</li>
+      <li><b>Good:</b> you book by morning or afternoon with no limit, and this is the only draft that shows a crowded morning before you add another car to it. No scrolling however busy the week. It matches the mockup.</li>
+      <li><b>Costs:</b> one more tap to see any car's details. Only one week shows at a time. On a Tablet the boxes are too narrow for plates, so they show numbers and dots only. The to-do in the rail bends the Two Sides Rule: those lines lead to an action, not only reading. The biggest rebuild of the three.</li>
+    </ul>
+    <div class="pair">
+      <div><div class="who">Desktop (Friday afternoon picked)</div>
+        <div class="frame">
+          <div class="row" style="padding:2px 4px 12px"><span class="title">นัดซ่อม</span><span class="box idle grow" style="padding:9px 14px;font-size:13px;background:#fff"><svg><use href="#a-search"/></svg>พิมพ์ทะเบียนเพื่อนัดรถ</span></div>
+          <div class="cols" style="grid-template-columns:2.6fr 1fr">
+            <div class="stack">
+              <div class="card">
+                <div class="board">
+                  <span></span><div class="dh today">วันนี้<b>9</b></div><div class="dh">พฤ.<b>10</b></div><div class="dh">ศ.<b>11</b></div><div class="dh">ส.<b>12</b></div><div class="dh">อา.<b>13</b></div><div class="dh">จ.<b>14</b></div><div class="dh">อ.<b>15</b></div>
+                  <span class="rl">เช้า</span><div class="cell"><b>1</b><span>ทก 1201</span></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div><div class="cell"><b>1</b><span>ทก 1234</span></div><div class="cell z"></div>
+                  <span class="rl">บ่าย</span><div class="cell"><b>1</b><span>ทจ 2045</span></div><div class="cell z"></div><div class="cell on"><b>2</b><span>ทข 3410</span><span class="w">ทค 5560</span></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div>
+                </div>
+              </div>
+              <div class="card"><div class="st"><i><svg><use href="#a-cal"/></svg></i><h3>ศ. 11 ธ.ค. ช่วงบ่าย <span>(2)</span></h3></div>
+                <div class="todo"><span class="plate"><small>ทข</small>3410</span><div class="grow"><div class="t">เติมน้ำยาแอร์</div><div class="faint">ชูชาติ ตัวอย่าง</div></div><span class="ok">ยืนยันแล้ว</span><span class="apill" style="background:#fff"><svg><use href="#a-cal"/></svg>นัดใหม่</span></div>
+                <div class="todo"><span class="plate"><small>ทค</small>5560</span><div class="grow"><div class="t">เปลี่ยนยาง</div><div class="faint">ประเสริฐ ตัวอย่าง</div></div><span class="wait">รอคำตอบ</span><span class="btn"><svg><use href="#a-phone"/></svg>บันทึกคำตอบ</span></div>
+              </div>
+            </div>
+            <div class="rail">
+              <h4><svg><use href="#a-reply"/></svg>รอคุณตอบ <span>3</span></h4>
+              <div class="item"><div class="row"><span class="plate"><small>ทก</small>1202</span><span class="line right"><svg><use href="#a-msg"/></svg>ขอทาง LINE</span></div><div class="faint">พฤ. 10 ธ.ค. เช้า</div></div>
+              <div class="item"><div class="row"><span class="plate"><small>ทค</small>5560</span><span class="wait right">รอคำตอบ</span></div><div class="faint">ศ. 11 ธ.ค. บ่าย</div></div>
+              <div class="item"><div class="row"><span class="plate"><small>ทง</small>7781</span><span class="miss right">ไม่มาตามนัด</span></div><div class="faint">อ. 8 ธ.ค. เช้า</div></div>
+              <div class="sep"></div>
+              <div class="door"><svg><use href="#a-drop"/></svg>รถถึงรอบเปลี่ยนน้ำมันเครื่อง<svg><use href="#a-chev"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div><div class="who">Tablet (numbers and dots only)</div>
+        <div class="frame stack">
+          <div class="title" style="padding:2px 4px 0">นัดซ่อม</div>
+          <div class="card"><div class="box idle"><svg><use href="#a-search"/></svg>พิมพ์ทะเบียนเพื่อนัดรถ</div></div>
+          <div class="card">
+            <div class="board small">
+              <span></span><div class="dh today">พ.<b>9</b></div><div class="dh">พฤ.<b>10</b></div><div class="dh">ศ.<b>11</b></div><div class="dh">ส.<b>12</b></div><div class="dh">อา.<b>13</b></div><div class="dh">จ.<b>14</b></div><div class="dh">อ.<b>15</b></div>
+              <span class="rl">เช้า</span><div class="cell"><b>1</b><div class="dots"><i></i></div></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div><div class="cell"><b>1</b><div class="dots"><i></i></div></div><div class="cell z"></div>
+              <span class="rl">บ่าย</span><div class="cell"><b>1</b><div class="dots"><i></i></div></div><div class="cell z"></div><div class="cell on"><b>2</b><div class="dots"><i></i><i class="w"></i></div></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div><div class="cell z"></div>
+            </div>
+          </div>
+          <div class="card"><div class="st"><i><svg><use href="#a-cal"/></svg></i><h3>ศ. 11 ธ.ค. ช่วงบ่าย <span>(2)</span></h3></div>
+            <div class="todo"><span class="plate"><small>ทข</small>3410</span><div class="grow"><div class="t">เติมน้ำยาแอร์</div></div><span class="ok">ยืนยันแล้ว</span></div>
+            <div class="todo"><span class="plate"><small>ทค</small>5560</span><div class="grow"><div class="t">เปลี่ยนยาง</div></div><span class="btn">บันทึกคำตอบ</span></div></div>
+          <div class="rail">
+            <h4><svg><use href="#a-reply"/></svg>รอคุณตอบ <span>3</span></h4>
+            <div class="item row"><span class="plate"><small>ทก</small>1202</span><span class="line right"><svg><use href="#a-msg"/></svg>ขอทาง LINE</span></div>
+            <div class="item row"><span class="plate"><small>ทง</small>7781</span><span class="miss right">ไม่มาตามนัด</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>What I would build</h2>
+    <p>A. It uses the rule you already chose for the Visit page, it puts everything that waits for an answer in one place with its button showing, and it removes the most words for the least rebuilding. If the workshop later books many cars per half-day, C's board is the one to come back to: it is the only draft that shows how full a morning is. All three drafts keep to DESIGN.md (one blue, yellow only on plates, no outlined cards, no second colour); the one bend is named under C. Two things I looked at and did not draw: a different colour per region (breaks the One Blue Rule), and tabs for one job per screen (that rule is for the Mechanic's Tablet, and this page is mostly used at a desk).</p>
+    <p>Words that go away in every draft: the help line under the plate box, "จุดคือรถที่นัด" beside the month, and the help lines under คำขอนัดทาง LINE, ต้องโทรหรือนัดใหม่ and the oil-change door.</p>
+  </section>
+</div>
+</body>
+</html>
