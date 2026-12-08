@@ -228,7 +228,13 @@ async function Counter({
           )}
 
           <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
-            <SectionTitle icon={CarFront} title={tVisits("openList")} count={openVisits.length} className="px-3 sm:px-4" />
+            <SectionTitle
+              icon={CarFront}
+              title={tVisits("openList")}
+              count={openVisits.length}
+              hint={openVisits.length > 0 ? tHome("hintCars") : undefined}
+              className="px-3 sm:px-4"
+            />
             {openVisits.length === 0 ? (
               <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tVisits("openEmptyBody")}</p>
             ) : (
@@ -288,7 +294,7 @@ async function Counter({
 
         <aside aria-label={tHome("summaryAside")} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
           <section className="rounded-card bg-card p-5 shadow-card">
-            <SectionTitle icon={ListTodo} title={tHome("todo")} />
+            <SectionTitle icon={ListTodo} title={tHome("todo")} hint={tHome("hintTodo")} />
             {can(session.role, "appointment.make") && (
               <TodoRow href="/appointments" count={summary.requests} label={tHome("todoRequests")}>
                 <MessageCircle className="size-[18px] flex-none" aria-hidden />
@@ -300,7 +306,12 @@ async function Counter({
           </section>
 
           <section className="rounded-card bg-card p-5 shadow-card">
-            <SectionTitle icon={CalendarDays} title={tAppointments("today")} count={appointments.length}>
+            <SectionTitle
+              icon={CalendarDays}
+              title={tAppointments("today")}
+              count={appointments.length}
+              hint={appointments.length > 0 ? tHome("hintAppointments") : undefined}
+            >
               <Link
                 href="/appointments"
                 className="flex min-h-9 items-center text-[13.5px] font-medium text-primary-lo hover:underline"
@@ -367,7 +378,11 @@ async function CounterDay({ summary }: { summary: CounterSummary }) {
       </section>
 
       <section className="min-w-0 rounded-card bg-card p-5 shadow-card">
-        <SectionTitle icon={ReceiptText} title={t("latestBills")} />
+        <SectionTitle
+          icon={ReceiptText}
+          title={t("latestBills")}
+          hint={summary.latestBills.length > 0 ? t("hintBills") : undefined}
+        />
         {summary.latestBills.length === 0 ? (
           <p className="pt-2 text-sm text-muted-foreground">{t("noBills")}</p>
         ) : (
