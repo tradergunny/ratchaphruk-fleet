@@ -124,7 +124,8 @@ function WorkLine({
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] bg-card px-4 py-3 ring-1 ring-border">
-      <div className="min-w-0 flex-1">
+      {/* On a phone the title has the row to itself; the buttons go under it. */}
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
         <p className="text-lg font-semibold">{row.title}</p>
         <p className="text-sm text-muted-foreground">
           {[row.group ?? t("work.typed"), t("work.by", { name: row.addedByName })].join(" · ")}

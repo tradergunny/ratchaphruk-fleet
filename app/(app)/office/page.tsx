@@ -82,10 +82,10 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
             {mismatches.map((row) => (
               <li key={row.id} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={`/cars/${row.car.id}`} aria-label={t("openCar", { plate: row.car.plate })}>
+                  <Link href={`/cars/${row.car.id}`} aria-label={t("openCar", { plate: row.car.plate })} className="flex min-h-10 items-center">
                     <PlateChip plate={row.car.plate} />
                   </Link>
-                  <Link href={`/visits/${row.visit.id}`} className="text-sm font-medium text-primary tabular-nums hover:underline">
+                  <Link href={`/visits/${row.visit.id}`} className="-my-2.5 py-2.5 text-sm font-medium text-primary tabular-nums hover:underline">
                     {formatVisitNumber(row.visit.number)}
                   </Link>
                   <span className="text-sm text-muted-foreground">
@@ -118,7 +118,7 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
             {abandoned.map((row) => (
               <li key={row.id} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={`/cars/${row.carId}`} aria-label={t("openCar", { plate: row.plate })}>
+                  <Link href={`/cars/${row.carId}`} aria-label={t("openCar", { plate: row.plate })} className="flex min-h-10 items-center">
                     <PlateChip plate={row.plate} />
                   </Link>
                   <span className="text-sm text-muted-foreground">

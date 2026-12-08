@@ -54,7 +54,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
               defaultValue={q}
               placeholder={t("searchPlaceholder")}
               autoComplete="off"
-              className={`${INPUT_CLASS} h-12 pl-11 text-lg`}
+              className={`${INPUT_CLASS} h-12 pl-11 text-base sm:text-lg`}
             />
           </div>
           <button type="submit" className="h-12 rounded-[12px] fill-primary px-5 font-medium hover:brightness-105">
