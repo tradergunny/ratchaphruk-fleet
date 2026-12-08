@@ -1,4 +1,4 @@
-import { ArrowLeft, Banknote, Building2, Camera, CircleSlash, Clock, Gauge, History, Lock, MapPin, Package, PenLine, Printer, RotateCcw, Store, TriangleAlert, UserRound, Wrench } from "lucide-react";
+import { ArrowLeft, Banknote, Building2, Camera, CircleSlash, Clock, Gauge, History, Lock, Package, PenLine, Printer, RotateCcw, Store, TriangleAlert, UserRound, Wrench } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -77,10 +77,10 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
         <h1 className="flex flex-wrap items-center gap-3">
           {can(session.role, "car.history") ? (
             <Link href={`/cars/${visit.car.id}`} aria-label={tHistory("link")} className="rounded-[10px] hover:opacity-80">
-              <PlateChip plate={visit.car.plate} size="xl" />
+              <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
             </Link>
           ) : (
-            <PlateChip plate={visit.car.plate} size="xl" />
+            <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
           )}
           <span className="text-xl font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
         </h1>
@@ -105,7 +105,6 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
           />
           {/* The Mechanic needs the car and the problem; whose car it is, is for the counter. */}
           {counter && <Fact icon={Building2} label={visit.car.cooperative.name} />}
-          {counter && visit.car.province && <Fact icon={MapPin} label={visit.car.province} />}
           {/* The Branch only for someone who sees every Branch. */}
           {!session.branchId && visit.branchName && <Fact icon={Store} label={visit.branchName} />}
         </p>

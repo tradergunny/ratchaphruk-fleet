@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Banknote, CalendarDays, CarFront, Gauge, History, MapPin, MessageCircle, Store } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, CalendarDays, CarFront, Gauge, History, MessageCircle, Store } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -55,14 +55,13 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
             <ArrowLeft className="size-6" aria-hidden />
           </Link>
           <h1 className="flex flex-wrap items-center gap-3">
-            <PlateChip plate={car.plate} size="xl" />
+            <PlateChip plate={car.plate} size="xl" province={car.province} />
             <span className="sr-only">{t("title")}</span>
           </h1>
           <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
             {car.cooperative.name}
           </span>
         </div>
-        {car.province && <Fact icon={MapPin} label={car.province} className="text-muted-foreground" />}
         <p className="flex items-center gap-2 text-lg">
           <Gauge className="size-5 text-muted-foreground" aria-hidden />
           {lastMileageKm != null ? t("lastMileage", { km: lastMileageKm.toLocaleString("en-US") }) : t("noMileage")}

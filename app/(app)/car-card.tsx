@@ -133,8 +133,7 @@ export async function CarCard({
   return (
     <article className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <PlateChip plate={car.plate} size="xl" />
-        {car.province && <span className="text-muted-foreground">{car.province}</span>}
+        <PlateChip plate={car.plate} size="xl" province={car.province} />
         <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
           {car.cooperative.name}
         </span>

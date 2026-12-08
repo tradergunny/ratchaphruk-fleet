@@ -51,7 +51,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.45
 rounded:
-  plate: "7px"
+  plate: "5px"
   field: "12px"
   inner: "14px"
   row: "18px"
@@ -186,7 +186,7 @@ Greys carry the structure, one blue carries intent, and yellow belongs to the pl
 - **Body** (400, 15px, 1.5): everything read in a sentence.
 - **Emphasis** (500, 15px): a card's small heading, a person's name, a work title.
 - **Label** (400, 13px to 13.5px, 1.45, muted): the line under a row, a chip, a hint.
-- **Plate** (600, 17px, +0.03em for the digits; 500, 12px for the letters): the digits lead because they are what the Clerk types. The large plate on a car's page is 34px digits with 20px letters.
+- **Plate** (600, 15px, +0.02em): letters and digits the same size, as painted. The large plate is 28px, with the province under it in 11px, 500.
 
 ### Named Rules
 **The Tabular Rule.** Every number is set in tabular figures, so prices, counts and dates line up down a column.
@@ -256,7 +256,7 @@ A white pill with 6px padding and the card shadow. Each item is an icon (18px, 1
 The way in, always at the top of the main column. 62px high, 16px radius, Soft Grey, a search icon in Faint Ink. Typed text is 24px, 600; the placeholder is 18px, 400. Focus turns it white with a 2px blue border. Suggestions float under it as rows of plate chip, car and Contract Holder.
 
 ### Plate chip
-A Thai taxi plate as painted: Taxi Yellow, Plate Ink text and a 1.5px Plate Ink outline, 7px radius. Letters small, digits large. It is the car's name everywhere a car is listed.
+A Thai taxi plate drawn like the one on the car *(founder chose draft 2, 2026-12-09; drafts in `docs/design/layout-drafts/plate-chip.html`)*: Taxi Yellow, Plate Ink text, and a pressed double rim (a 1px Plate Ink line at the edge, then a faint second line 2px inside it), 5px radius. Letters and digits are the same height, a space between them. The large plate (8px radius), where one car is the subject, carries the province under the number in 11px, as a real plate does. It is the car's name everywhere a car is listed (`components/blocks/plate-chip.tsx`).
 
 ### Car and Appointment rows
 Soft Grey, 18px radius, 11px by 14px: the plate chip, then the symptom or the work in Ink, then one muted line (the half-day, how long it has waited). A status sits at the right as a white pill with a coloured dot. Hover darkens to `#ececee`. Selected: white, 2px blue border, 3px Blue Wash halo.
