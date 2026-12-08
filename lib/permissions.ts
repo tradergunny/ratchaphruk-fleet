@@ -73,6 +73,12 @@ export const PERMISSIONS = {
   /** The Daily Overview: one day at one Branch, with the cost of parts used (issue 20). */
   "overview.view": ["MANAGER"],
   /**
+   * The status board: every car in the workshop now, at every Branch, and
+   * the cars finished today. Read from what staff already record
+   * (lib/car-status.ts).
+   */
+  "status.view": ["MANAGER"],
+  /**
    * Download every part handed out and signed for in a date range, with
    * prices, as an Excel file (issue 21, decision 35).
    */

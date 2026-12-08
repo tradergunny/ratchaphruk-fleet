@@ -263,6 +263,9 @@ A Thai taxi plate drawn like the one on the car *(founder chose draft 2, 2026-12
 ### Car and Appointment rows
 Soft Grey, 18px radius, 11px by 14px: the plate chip, then the symptom or the work in Ink, then one muted line (the half-day, how long it has waited). A status sits at the right as a white pill with a coloured dot. Hover darkens to `#ececee`. Selected: white, 2px blue border, 3px Blue Wash halo.
 
+### Car status pill
+Where a car's repair stands, wherever a car is listed (`components/blocks/car-status-pill.tsx`, `lib/car-status.ts`): a full pill with a dot, the status word, and the days in the workshop from the second day on. Grey for รอซ่อม and ซ่อมอยู่, rust for รออะไหล่, green for ซ่อมเสร็จ. Never blue. On the grey ground the grey pill turns white. The Manager's สถานะรถ board follows the Two Sides Rule: three figures, the cars in the workshop at the left, the cars that left today in the rail.
+
 ### Cards
 White, 22px radius, 20px padding, the card shadow, no border. A heading in Title or Emphasis, then the content. A card that exists for one number shows it as a Figure with a muted unit beside it.
 

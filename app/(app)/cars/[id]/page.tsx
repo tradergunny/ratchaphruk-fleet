@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Avatar } from "@/components/blocks/avatar";
+import { CarStatusPill } from "@/components/blocks/car-status-pill";
 import { Fact } from "@/components/blocks/fact";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
@@ -11,6 +12,7 @@ import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
 import { NOTE_MAX, openFlag } from "@/lib/abandoned-cars";
 import { carHistory, type HistoryVisit } from "@/lib/car-history";
+import { carStatus, daysIn } from "@/lib/car-status";
 import { formatDate, type DateLocale } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { can } from "@/lib/permissions";
@@ -42,6 +44,8 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
   ]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
   const { car, contract, regularDrivers, lineLinked, lastMileageKm, visits } = history;
+  // The Visit still open, at whichever Branch: the car's status now.
+  const inWorkshop = visits.find((visit) => visit.closedAt == null);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
@@ -58,6 +62,13 @@ export default async function CarPage({ params }: PageProps<"/cars/[id]">) {
             <PlateChip plate={car.plate} size="xl" province={car.province} />
             <span className="sr-only">{t("title")}</span>
           </h1>
+          {inWorkshop && (
+            <CarStatusPill
+              size="lg"
+              status={carStatus({ ...inWorkshop, workCount: inWorkshop.work.length })}
+              days={daysIn(inWorkshop.openedAt)}
+            />
+          )}
           <span className="ml-auto rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-lo">
             {car.cooperative.name}
           </span>
@@ -191,9 +202,11 @@ async function VisitEntry({ visit, locale }: { visit: HistoryVisit; locale: Date
             (visit.closedAt ? ` · ${t("closedOn", { date: formatDate(visit.closedAt, locale) })}` : "")
           }
         />
-        {open && (
-          <span className="ml-auto rounded-full bg-ok/10 px-3 py-0.5 text-sm font-medium text-ok">{t("stillOpen")}</span>
-        )}
+        <CarStatusPill
+          className="ml-auto"
+          status={carStatus({ ...visit, workCount: visit.work.length })}
+          days={open ? daysIn(visit.openedAt) : undefined}
+        />
       </header>
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

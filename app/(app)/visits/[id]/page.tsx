@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BottomTab, BottomTabs } from "@/components/blocks/bottom-tabs";
+import { CarStatusPill } from "@/components/blocks/car-status-pill";
 import { Fact } from "@/components/blocks/fact";
 import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
+import { carStatus, daysIn } from "@/lib/car-status";
 import { listReopenings, visitBill } from "@/lib/closing";
 import { formatDate, formatTime } from "@/lib/dates";
 import { can } from "@/lib/permissions";
@@ -63,6 +65,13 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
   const bill = closer ? await visitBill(db, visit.id) : null;
   const reopenings = closer ? await listReopenings(db, visit.id) : [];
   const closed = visit.closedAt != null;
+  // Where the repair stands, read from the work and the parts asked for (lib/car-status.ts).
+  const status = carStatus({
+    closedAt: visit.closedAt,
+    noRepairReason: visit.noRepairReason,
+    workCount: work.length,
+    partsWaiting: requisitionList.filter((requisition) => requisition.status === "WAITING").length,
+  });
 
   const header = (
     <header className="flex flex-col gap-2 px-1 sm:px-2">
@@ -84,10 +93,13 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
           )}
           <span className="text-xl font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
         </h1>
-        <span className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-sm font-medium">
-          {closed ? <Lock className="size-4" aria-hidden /> : <i aria-hidden className="size-2 rounded-full bg-ok" />}
-          {closed ? tVisits("closed") : tVisits("stillOpen")}
-        </span>
+        <CarStatusPill status={status} days={closed ? undefined : daysIn(visit.openedAt)} size="lg" onGround />
+        {closed && (
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Lock className="size-4" aria-hidden />
+            {tVisits("closed")}
+          </span>
+        )}
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums sm:ml-auto">
           <Fact
             icon={Gauge}

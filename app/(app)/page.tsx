@@ -15,12 +15,14 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BottomTab, BottomTabs } from "@/components/blocks/bottom-tabs";
 import { EmptyState } from "@/components/blocks/empty-state";
+import { CarStatusPill } from "@/components/blocks/car-status-pill";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale, type Locale } from "@/i18n/config";
 import { findCars, listCooperatives, listDrivers, SEARCH_LIMIT } from "@/lib/cars";
 import { todaysAppointments } from "@/lib/appointments";
+import { openVisitsWithStatus } from "@/lib/car-status";
 import { counterSummary, type CounterSummary } from "@/lib/counter";
 import { formatDate, formatTime, formatWeekday } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
@@ -155,15 +157,16 @@ async function Counter({
     session.workshopId,
     cars.map((car) => car.id),
   );
-  const openVisits = await listOpenVisits(db);
+  // Each with its status (lib/car-status.ts): the fleet's owner asked to see it.
+  const openVisits = await openVisitsWithStatus(db);
   // Today's Appointments at this Branch (a Manager: every Branch), issue 29.
   const appointments = await todaysAppointments(db);
   const summary = await counterSummary(actorOf(session));
   const now = new Date();
   // The table's columns: the Branch only for someone who sees every Branch.
   const columns = allBranches
-    ? "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_minmax(0,0.7fr)_132px_16px]"
-    : "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_132px_16px]";
+    ? "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_minmax(0,0.7fr)_152px_132px_16px]"
+    : "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_152px_132px_16px]";
 
   return (
     <div className="flex w-full flex-1 flex-col gap-4">
@@ -249,6 +252,7 @@ async function Counter({
                   <span>{tVisits("symptom")}</span>
                   <span>{tVisits("colNumber")}</span>
                   {allBranches && <span>{tVisits("branch")}</span>}
+                  <span>{tVisits("colStatus")}</span>
                   <span>{tVisits("colOpened")}</span>
                 </div>
                 <ul className="divide-y max-sm:mt-2">
@@ -261,7 +265,7 @@ async function Counter({
                       <li key={visit.id}>
                         <Link
                           href={`/visits/${visit.id}`}
-                          className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4 ${columns}`}
+                          className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4 ${columns}`}
                         >
                           <span>
                             <PlateChip plate={visit.car.plate} />
@@ -280,6 +284,9 @@ async function Counter({
                           {allBranches && (
                             <span className="truncate text-sm text-muted-foreground max-sm:hidden">{visit.branchName}</span>
                           )}
+                          <span className="max-sm:col-start-2">
+                            <CarStatusPill status={visit.status} days={visit.days} />
+                          </span>
                           <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">{since}</span>
                           <ChevronRight className="size-4 text-faint max-sm:hidden" aria-hidden />
                         </Link>
