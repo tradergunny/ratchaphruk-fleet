@@ -516,7 +516,13 @@ async function Workfloor({
           {mine.length === 0 ? (
             <p className="px-1 text-muted-foreground">{tReq("mineEmpty")}</p>
           ) : (
-            mine.map((requisition) => <RequisitionCard key={requisition.id} requisition={requisition} />)
+            <ul className="divide-y">
+              {mine.map((requisition) => (
+                <li key={requisition.id}>
+                  <RequisitionCard requisition={requisition} />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       )}
@@ -555,9 +561,13 @@ async function PartsRoom() {
             hint={t("queueHint")}
             className="border-b px-1 pb-3"
           />
-          {waiting.map((requisition) => (
-            <RequisitionCard key={requisition.id} requisition={requisition} showWho />
-          ))}
+          <ul className="divide-y">
+            {waiting.map((requisition) => (
+              <li key={requisition.id}>
+                <RequisitionCard requisition={requisition} showWho />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>

@@ -152,11 +152,13 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
     mine: session.role !== "MECHANIC" || photo.addedByStaffId === session.staffId,
   }));
   const canAddPhotos = !closed && can(session.role, "photo.add");
-  const requisitionCards = requisitionList.map((requisition) => (
-    <li key={requisition.id}>
-      <RequisitionCard requisition={requisition} showWho showDate hideCar />
-    </li>
-  ));
+  // Plain rows: parted by a hairline on the Tablet's white card, white on the counter's rail.
+  const requisitionRows = (surface: "card" | "rail") =>
+    requisitionList.map((requisition) => (
+      <li key={requisition.id}>
+        <RequisitionCard requisition={requisition} showWho showDate hideCar surface={surface} />
+      </li>
+    ));
 
   // The Tablet: one job per screen, the others a tab away.
   if (!counter) {
@@ -185,7 +187,7 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
             {requisitionList.length === 0 ? (
               <p className="rounded-[16px] bg-muted px-4 py-4 text-muted-foreground">{tReq("mineEmpty")}</p>
             ) : (
-              <ul className="flex flex-col gap-2">{requisitionCards}</ul>
+              <ul className="divide-y">{requisitionRows("card")}</ul>
             )}
           </section>
         )}
@@ -338,7 +340,7 @@ export default async function VisitPage({ params, searchParams }: PageProps<"/vi
 
           {requisitionList.length > 0 && (
             <RailSection id="requisitions" icon={Package} title={tReq("ofVisit", { count: requisitionList.length })}>
-              <ul className="flex flex-col gap-2">{requisitionCards}</ul>
+              <ul className="flex flex-col gap-2">{requisitionRows("rail")}</ul>
             </RailSection>
           )}
 

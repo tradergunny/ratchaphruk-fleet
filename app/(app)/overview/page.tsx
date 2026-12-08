@@ -244,11 +244,13 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         {overview.waiting.length === 0 ? (
           <Empty>{t("noWaiting")}</Empty>
         ) : (
-          <div className="flex flex-col gap-3 pt-2">
+          <ul className="divide-y">
             {overview.waiting.map((requisition) => (
-              <RequisitionCard key={requisition.id} requisition={requisition} showWho />
+              <li key={requisition.id}>
+                <RequisitionCard requisition={requisition} showWho />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </Section>
     </div>

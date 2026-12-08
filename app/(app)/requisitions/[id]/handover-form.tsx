@@ -1,8 +1,8 @@
 "use client";
 
-import { Ban, PackageCheck, RotateCcw, Shuffle, X } from "lucide-react";
+import { ArrowRight, Ban, PackageCheck, RotateCcw, Shuffle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PartPicker, QuantityStepper, type PartOption } from "../controls";
@@ -30,10 +30,13 @@ export function HandoverForm({
   requisitionId,
   lines,
   parts,
+  title,
 }: {
   requisitionId: string;
   lines: Line[];
   parts: PartOption[];
+  /** The card's heading, drawn by the page. */
+  title: ReactNode;
 }) {
   const t = useTranslations();
   const [given, setGiven] = useState<Record<string, Given>>(() =>
@@ -66,8 +69,10 @@ export function HandoverForm({
     });
 
   return (
-    <div className="flex flex-col gap-3">
-      <ol className="flex flex-col gap-2">
+    <>
+      <section className="flex flex-col gap-4 rounded-card bg-card p-4 shadow-card sm:p-5">
+        {title}
+        <ol className="flex flex-col gap-2">
         {lines.map((line, index) => {
           const row = given[line.id]!;
           const unavailable = row.quantity === 0;
@@ -160,21 +165,24 @@ export function HandoverForm({
             </li>
           );
         })}
-      </ol>
+        </ol>
+      </section>
 
       {state.error && (
-        <p role="alert" className="text-bad">
+        <p role="alert" className="px-2 text-bad">
           {t(`errors.${state.error}`)}
         </p>
       )}
+      {/* The one job of this screen: full width, in reach at the bottom (DESIGN.md). */}
       <Button
         type="button"
         onClick={submit}
         disabled={pending || Object.values(given).some((row) => row.picking)}
-        className="h-14 self-end rounded-[14px] px-8 text-lg fill-primary hover:brightness-105"
+        className="h-16 w-full rounded-card text-lg fill-primary shadow-card hover:brightness-105"
       >
         {pending ? t("handover.saving") : t("handover.handOver")}
+        <ArrowRight className="size-6" aria-hidden />
       </Button>
-    </div>
+    </>
   );
 }
