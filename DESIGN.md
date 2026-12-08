@@ -135,7 +135,7 @@ The mockup is the reference for layout as well as colour. A new screen starts fr
 
 **Key Characteristics:**
 - Light only. There is no dark theme.
-- White cards on a grey ground, three columns on a desktop counter.
+- White cards on a grey ground; the plate box across the top of a desktop counter.
 - One blue accent, used for the next action and the current selection.
 - The car leads: the yellow plate chip names it, and the plate box is always the way in.
 - Thai first. Numbers, money and dates line up in tabular figures.
@@ -199,15 +199,13 @@ The signed-in shell fills the window: 16px above, 24px at the sides, 20px below,
 
 **Top bar.** Three columns: the round logo (44px) and the name on the left; the pill nav centred; the signed-in person's chip on the right, with their name and role.
 
-**The counter (the mockup's first screen) has three columns with 16px between them:**
+**The counter leads with the plate box, then two columns with 16px between them.** It departs from the mockup's three columns (chosen by the founder, 2026-12-08), so the plate box and the taxi get the full width.
 
-| Column | Width | Holds |
+| Part | Width | Holds |
 | --- | --- | --- |
-| Left rail | 340px | Cooperative filter chips, today's Appointments, then the cars in the workshop. One card, scrolling on its own. |
-| Main | the rest | The plate box at the top. Below it, the taxi and "รถคันไหนเข้ามา" when no car is chosen, or the chosen car's Visit. |
-| Right rail | 320px | Small cards, 12px apart: cars in over the last 7 days, closed today, the latest bills. |
-
-Each column scrolls on its own, so the plate box never leaves the screen.
+| Plate card | full | The day and Branch, "รถคันไหนเข้ามา", the plate box, and the taxi at the right when no car is chosen. |
+| Main | the rest | The cars found, then the cars in the workshop as a table (plate, symptom, Visit number, Branch, time in), then two cards side by side: closed today and the latest bills. |
+| Right column | 360px | What waits on the counter, then today's Appointments. |
 
 **Reference screens.** A new screen starts from the mockup screen nearest to it:
 
@@ -223,7 +221,7 @@ Each column scrolls on its own, so the plate box never leaves the screen.
 
 **Rhythm.** 10px between rows in a list, 12px between cards in a rail, 14px between sections inside a card, 16px between columns, 18px between the shell's blocks. Card padding is 20px; the main card is 24px by 28px.
 
-**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the three columns stack: plate box first, then the left rail's lists, then the right rail's cards. The nav pill keeps the active item's word and shows the others as icons; it scrolls sideways only if that still does not fit. Touch targets on a Tablet are at least 44px high.
+**Smaller screens.** *(to confirm: the mockup is drawn for a desktop counter only.)* On a Tablet or a phone the counter stacks: plate box first, then the cars in the workshop, closed today and the bills, then what waits and today's Appointments. The nav pill keeps the active item's word and shows the others as icons; it scrolls sideways only if that still does not fit. Touch targets on a Tablet are at least 44px high.
 
 ## Elevation & Depth
 

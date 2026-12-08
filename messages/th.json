@@ -146,6 +146,8 @@
     "recentEmpty": "ยังไม่มีประวัติในระบบ",
     "stillOpen": "อยู่ในอู่",
     "openList": "รถในอู่",
+    "colNumber": "เลขงาน",
+    "colOpened": "เข้าเมื่อ",
     "openCount": "{count} คัน",
     "openEmptyTitle": "ยังไม่มีรถในอู่",
     "openEmptyBody": "พิมพ์ทะเบียนด้านบนเพื่อเปิดงานซ่อมเมื่อรถเข้ามา",
