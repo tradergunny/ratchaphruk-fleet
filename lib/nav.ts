@@ -13,7 +13,8 @@ export const NAV_ITEMS = [
   { href: "/", key: "home", any: ["counter.view", "workfloor.view"] },
   { href: "/status", key: "status", any: ["status.view"] },
   { href: "/appointments", key: "appointments", any: ["appointments.view"] },
-  { href: "/requisitions", key: "requisitions", any: ["requisition.list"] },
+  // Reached from the overview by whoever has it (founder's choice, 2026-12-09).
+  { href: "/requisitions", key: "requisitions", any: ["requisition.list"], unless: "overview.view" },
   { href: "/overview", key: "overview", any: ["overview.view"] },
   { href: "/reports", key: "reports", any: ["reports.view"] },
   { href: "/parts", key: "parts", any: ["parts.view"] },
@@ -72,8 +73,8 @@ export function carHref(carId: string, from: CarFrom, back?: { plate?: string; v
 const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null };
 
 // A page reached from another one keeps that one lit too: Tablets from
-// Settings, and Stock from Parts.
-const ALSO_UNDER: Record<string, string> = { "/tablet-setup": "/settings", "/stock": "/parts" };
+// Settings, Stock from Parts, and Requisitions from the overview.
+const ALSO_UNDER: Record<string, string> = { "/tablet-setup": "/settings", "/stock": "/parts", "/requisitions": "/overview" };
 
 /**
  * Whether the page at `pathname` belongs to this menu item. `from` is the

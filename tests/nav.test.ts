@@ -6,14 +6,14 @@ import { carFrom, carHref, isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/l
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("the main menu", () => {
-  it("gives the Manager four daily pages in the pill, the status board second, and the other four under More, Tablets reached from Settings and Stock from Parts", () => {
+  it("gives the Manager four pages in the pill and three under More; Requisitions, Stock and Tablets are reached from the overview, Parts and Settings", () => {
     const { front, more } = navFor("MANAGER");
-    expect(keys(front)).toEqual(["home", "status", "appointments", "requisitions"]);
-    expect(keys(more)).toEqual(["overview", "reports", "parts", "settings"]);
+    expect(keys(front)).toEqual(["home", "status", "appointments", "overview"]);
+    expect(keys(more)).toEqual(["reports", "parts", "settings"]);
     expect(front).toHaveLength(NAV_FRONT);
   });
 
-  it("gives the Clerk her own four, with the rest under More", () => {
+  it("gives the Clerk their own four, with the rest under More", () => {
     const { front, more } = navFor("CLERK");
     expect(keys(front)).toEqual(["home", "appointments", "requisitions", "reports"]);
     expect(keys(more)).toEqual(["parts", "tablet"]);
@@ -30,8 +30,8 @@ describe("the main menu", () => {
     expect(keys(navFor("SALES").front)).toEqual(["appointments"]);
     expect(keys(navFor("MECHANIC").front)).toEqual(["home"]);
     const manager = navFor("MANAGER");
-    // Every page but Tablets and Stock, which the Manager opens from Settings and Parts.
-    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length - 2);
+    // Every page but Requisitions, Tablets and Stock, which the Manager opens from other pages.
+    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length - 3);
   });
 
   it("marks the page on screen, and its pages underneath, but not a look-alike address", () => {
@@ -48,8 +48,10 @@ describe("the main menu", () => {
     expect(isNavActive(settings, "/tablet-setup")).toBe(true);
     expect(isNavActive(tablet, "/tablet-setup")).toBe(true);
     expect(isNavActive(settings, "/tablet-setupx")).toBe(false);
-    // and Stock from Parts.
+    // and Stock from Parts, and Requisitions from the overview.
     expect(isNavActive(parts, "/stock")).toBe(true);
+    const overview = NAV_ITEMS.find((item) => item.key === "overview")!;
+    expect(isNavActive(overview, "/requisitions/abc")).toBe(true);
   });
 
   it("keeps lit, on a car's page, the item of the place it was opened from", () => {
