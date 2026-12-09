@@ -6,10 +6,10 @@ import { carFrom, carHref, isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/l
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("the main menu", () => {
-  it("gives the Manager four daily pages in the pill, the status board second, and the other six under More", () => {
+  it("gives the Manager four daily pages in the pill, the status board second, and the other five under More, Tablets reached from Settings", () => {
     const { front, more } = navFor("MANAGER");
     expect(keys(front)).toEqual(["home", "status", "appointments", "requisitions"]);
-    expect(keys(more)).toEqual(["overview", "reports", "parts", "stock", "tablet", "settings"]);
+    expect(keys(more)).toEqual(["overview", "reports", "parts", "stock", "settings"]);
     expect(front).toHaveLength(NAV_FRONT);
   });
 
@@ -30,7 +30,8 @@ describe("the main menu", () => {
     expect(keys(navFor("SALES").front)).toEqual(["appointments"]);
     expect(keys(navFor("MECHANIC").front)).toEqual(["home"]);
     const manager = navFor("MANAGER");
-    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length);
+    // Every page but Tablets, which the Manager opens from Settings.
+    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length - 1);
   });
 
   it("marks the page on screen, and its pages underneath, but not a look-alike address", () => {
@@ -41,6 +42,12 @@ describe("the main menu", () => {
     expect(isNavActive(parts, "/partsroom")).toBe(false);
     expect(isNavActive(home, "/")).toBe(true);
     expect(isNavActive(home, "/parts")).toBe(false);
+    // Tablets are reached from Settings, so Settings stays lit there.
+    const settings = NAV_ITEMS.find((item) => item.key === "settings")!;
+    const tablet = NAV_ITEMS.find((item) => item.key === "tablet")!;
+    expect(isNavActive(settings, "/tablet-setup")).toBe(true);
+    expect(isNavActive(tablet, "/tablet-setup")).toBe(true);
+    expect(isNavActive(settings, "/tablet-setupx")).toBe(false);
   });
 
   it("keeps lit, on a car's page, the item of the place it was opened from", () => {

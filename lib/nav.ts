@@ -18,9 +18,16 @@ export const NAV_ITEMS = [
   { href: "/reports", key: "reports", any: ["reports.view"] },
   { href: "/parts", key: "parts", any: ["parts.view"] },
   { href: "/stock", key: "stock", any: ["stock.record"] },
-  { href: "/tablet-setup", key: "tablet", any: ["tablet.manage"] },
+  // Reached from ตั้งค่า by whoever has it (founder's choice, 2026-12-09).
+  { href: "/tablet-setup", key: "tablet", any: ["tablet.manage"], unless: "branch.manage" },
   { href: "/settings", key: "settings", any: ["branch.manage"] },
-] as const satisfies readonly { href: string; key: string; any: readonly Permission[] }[];
+] as const satisfies readonly NavRule[];
+
+/**
+ * A menu item: shown to a role holding any of `any`, unless it also holds
+ * `unless`, which means the page is already reached from another one.
+ */
+type NavRule = { href: string; key: string; any: readonly Permission[]; unless?: Permission };
 
 export type NavItem = (typeof NAV_ITEMS)[number];
 export type NavKey = NavItem["key"];
@@ -33,7 +40,9 @@ export const NAV_FRONT = 4;
  * Up to five items all fit in the pill: "More" never hides a single page.
  */
 export function navFor(role: StaffRole): { front: NavItem[]; more: NavItem[] } {
-  const items = NAV_ITEMS.filter((item) => item.any.some((permission) => can(role, permission)));
+  const items = NAV_ITEMS.filter(
+    (item: NavRule) => item.any.some((permission) => can(role, permission)) && !(item.unless && can(role, item.unless)),
+  );
   if (items.length <= NAV_FRONT + 1) return { front: items, more: [] };
   return { front: items.slice(0, NAV_FRONT), more: items.slice(NAV_FRONT) };
 }
@@ -61,6 +70,9 @@ export function carHref(carId: string, from: CarFrom, back?: { plate?: string; v
 // and neither does one opened from the office lists, out of the menu.
 const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null };
 
+// A page reached from another one keeps that one lit too: Tablets from Settings.
+const ALSO_UNDER: Record<string, string> = { "/tablet-setup": "/settings" };
+
 /**
  * Whether the page at `pathname` belongs to this menu item. `from` is the
  * address's `?from=`, read only on a car's page.
@@ -68,5 +80,6 @@ const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, offic
 export function isNavActive(item: Pick<NavItem, "href">, pathname: string, from?: string | null) {
   if (pathname.startsWith("/cars/")) return item.href === CAR_ITEM[carFrom(from)];
   if (item.href === "/") return pathname === "/";
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  return under(item.href) || Object.entries(ALSO_UNDER).some(([page, owner]) => owner === item.href && under(page));
 }
