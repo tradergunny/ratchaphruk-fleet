@@ -5,6 +5,7 @@ import { can, type Permission } from "@/lib/permissions";
  * The main menu (DESIGN.md, Navigation; the founder chose "4 + เพิ่มเติม" on
  * 2026-12-08). A role sees only the pages it may open, in this order: daily
  * work first. The first four sit in the pill; the rest go under "More".
+ * งานสำนักงาน left the menu on 2026-12-09 (app/(app)/office/page.tsx says why).
  *
  * A plain module, so the rule can be tested without a browser.
  */
@@ -15,7 +16,6 @@ export const NAV_ITEMS = [
   { href: "/requisitions", key: "requisitions", any: ["requisition.list"] },
   { href: "/overview", key: "overview", any: ["overview.view"] },
   { href: "/reports", key: "reports", any: ["reports.view"] },
-  { href: "/office", key: "office", any: ["office.lists", "office.export"] },
   { href: "/parts", key: "parts", any: ["parts.view"] },
   { href: "/stock", key: "stock", any: ["stock.record"] },
   { href: "/tablet-setup", key: "tablet", any: ["tablet.manage"] },
@@ -57,8 +57,9 @@ export function carHref(carId: string, from: CarFrom, back?: { plate?: string; v
 
 // A car's page has no menu item of its own. It keeps lit the item of the
 // place it was opened from, so the person still knows where they are. A
-// Visit's page has no item either, so a car opened from one lights none.
-const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: "/office" };
+// Visit's page has no item either, so a car opened from one lights none,
+// and neither does one opened from the office lists, out of the menu.
+const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null };
 
 /**
  * Whether the page at `pathname` belongs to this menu item. `from` is the

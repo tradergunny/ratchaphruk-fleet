@@ -3,28 +3,24 @@ import {
   CarFront,
   CircleCheck,
   CircleDot,
-  Download,
-  FileSpreadsheet,
   PenLine,
   Store,
   UserRoundX,
 } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { FormAction } from "@/components/blocks/action-form";
 import { Fact } from "@/components/blocks/fact";
 import { PlateChip } from "@/components/blocks/plate-chip";
-import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale } from "@/i18n/config";
 import { ABANDONED_FLAGS_PAUSED, abandonedCars, FLAG_LIST_LIMIT } from "@/lib/abandoned-cars";
 import { daysIn } from "@/lib/car-status";
-import { formatDate, parseDateInput, todayInput, type DateLocale } from "@/lib/dates";
+import { formatDate, type DateLocale } from "@/lib/dates";
 import { carHref } from "@/lib/nav";
-import { CONTRACT_MISMATCH_PAUSED, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches } from "@/lib/office";
-import { can } from "@/lib/permissions";
+import { CONTRACT_MISMATCH_PAUSED, LIST_LIMIT, openMismatches } from "@/lib/office";
 import { actorOf, requirePermission } from "@/lib/session";
-import { INPUT_CLASS } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { clearFlagAction, settleMismatchAction } from "./actions";
@@ -34,15 +30,19 @@ import { DoneButton } from "./done-button";
 const COLUMNS = "sm:grid-cols-[104px_minmax(0,1fr)_124px_132px]";
 
 
-// The office's worklist (issues 27 and 33), as a triage inbox with two sides
-// (DESIGN.md, the office worklist). Left, to act: the Contract Mismatches to
-// settle and the cars a driver seems to have left, oldest first. Right, to
-// read: the office's file of closed Visits. A changed price shows on its
-// Visit's job sheet instead of in a list here (founder's choice, 2026-12-09).
-export default async function OfficePage({ searchParams }: PageProps<"/office">) {
+// The office's worklist (issues 27 and 33), as a triage inbox (DESIGN.md,
+// the office worklist): the Contract Mismatches to settle and the cars a
+// driver seems to have left, oldest first.
+//
+// Out of the menu since the founder's choices of 2026-12-09: both lists are
+// paused, a changed price shows on its Visit's job sheet, and the office's
+// file of closed Visits is downloaded from the reports page. While both
+// lists are paused this address leads there. A list turned back on belongs
+// at the top of the Manager's home, as what waits on the Manager.
+export default async function OfficePage() {
+  if (CONTRACT_MISMATCH_PAUSED && ABANDONED_FLAGS_PAUSED) redirect("/reports");
   const session = await requirePermission("office.lists");
   const actor = actorOf(session);
-  const params = await searchParams;
   const [t, rawLocale] = await Promise.all([getTranslations("office"), getLocale()]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
 
@@ -50,14 +50,6 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
   const mismatches = CONTRACT_MISMATCH_PAUSED ? [] : await openMismatches(actor);
   // Paused (lib/abandoned-cars.ts): no list of flagged cars.
   const abandoned = ABANDONED_FLAGS_PAUSED ? [] : await abandonedCars(actor);
-
-  const today = todayInput();
-  const monthStart = `${today.slice(0, 8)}01`;
-  const asked = (value: unknown, fallback: string) =>
-    typeof value === "string" && parseDateInput(value) ? value : fallback;
-  const from = asked(params.from, monthStart);
-  const to = asked(params.to, today);
-  const invalid = params.invalid === "1" || !exportRange(from, to);
 
   // A list cut at its limit holds more than it shows, so the count says "at least".
   const waiting = mismatches.length + abandoned.length;
@@ -72,132 +64,82 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
         </p>
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {!CONTRACT_MISMATCH_PAUSED && (
-            <Group
-              icon={UserRoundX}
-              title={t("mismatchTitle")}
-              hint={t("mismatchHint")}
-              count={mismatches.length}
-              empty={t("noMismatches")}
-              limit={LIST_LIMIT}
-            >
-              {mismatches.map((row) => (
-                <Item
-                  key={row.id}
-                  carId={row.car.id}
-                  plate={row.car.plate}
-                  since={row.createdAt}
-                  locale={locale}
-                  action={settleMismatchAction.bind(null, row.id)}
-                  actionLabel={t("settle")}
-                  facts={
-                    <>
-                      <Link
-                        href={`/visits/${row.visit.id}`}
-                        className="-my-2.5 py-2.5 font-medium text-primary-lo tabular-nums hover:underline"
-                      >
-                        {formatVisitNumber(row.visit.number)}
-                      </Link>
-                      <Fact icon={Store} label={row.branch.name} />
-                      {!row.visit.closedAt && <Fact icon={CircleDot} label={t("stillOpen")} />}
-                    </>
-                  }
-                >
-                  <Pair label={t("charged")} lead>
-                    {row.chargedName}
-                  </Pair>
-                  <Pair label={t("holder")} missing={row.recordedName == null}>
-                    {row.recordedName ?? t("notInRecords")}
-                  </Pair>
-                </Item>
-              ))}
-            </Group>
-          )}
+      <div className="flex min-w-0 flex-col gap-4">
+        {!CONTRACT_MISMATCH_PAUSED && (
+          <Group
+            icon={UserRoundX}
+            title={t("mismatchTitle")}
+            hint={t("mismatchHint")}
+            count={mismatches.length}
+            empty={t("noMismatches")}
+            limit={LIST_LIMIT}
+          >
+            {mismatches.map((row) => (
+              <Item
+                key={row.id}
+                carId={row.car.id}
+                plate={row.car.plate}
+                since={row.createdAt}
+                locale={locale}
+                action={settleMismatchAction.bind(null, row.id)}
+                actionLabel={t("settle")}
+                facts={
+                  <>
+                    <Link
+                      href={`/visits/${row.visit.id}`}
+                      className="-my-2.5 py-2.5 font-medium text-primary-lo tabular-nums hover:underline"
+                    >
+                      {formatVisitNumber(row.visit.number)}
+                    </Link>
+                    <Fact icon={Store} label={row.branch.name} />
+                    {!row.visit.closedAt && <Fact icon={CircleDot} label={t("stillOpen")} />}
+                  </>
+                }
+              >
+                <Pair label={t("charged")} lead>
+                  {row.chargedName}
+                </Pair>
+                <Pair label={t("holder")} missing={row.recordedName == null}>
+                  {row.recordedName ?? t("notInRecords")}
+                </Pair>
+              </Item>
+            ))}
+          </Group>
+        )}
 
-          {!ABANDONED_FLAGS_PAUSED && (
-            <Group
-              icon={CarFront}
-              title={t("abandonedTitle")}
-              hint={t("abandonedHint")}
-              count={abandoned.length}
-              empty={t("noAbandoned")}
-              limit={FLAG_LIST_LIMIT}
-            >
-              {abandoned.map((row) => (
-                <Item
-                  key={row.id}
-                  carId={row.carId}
-                  plate={row.plate}
-                  since={row.flaggedAt}
-                  locale={locale}
-                  action={clearFlagAction.bind(null, row.id)}
-                  actionLabel={t("dealtWith")}
-                  facts={
-                    <>
-                      <Fact icon={Building2} label={row.cooperativeName} />
-                      <Fact icon={PenLine} label={t("flaggedBy", { name: row.flaggedByName })} />
-                    </>
-                  }
-                >
-                  <Pair label={t("holder")} lead={row.contractHolderName != null} missing={row.contractHolderName == null}>
-                    {row.contractHolderName ?? t("notInRecords")}
-                  </Pair>
-                  {row.note && <Pair label={t("note")}>{row.note}</Pair>}
-                </Item>
-              ))}
-            </Group>
-          )}
-        </div>
-
-        {/* To read and to take away: flat on a darker grey, no lift. */}
-        <aside aria-label={t("toRead")} className="flex min-w-0 flex-col gap-4 rounded-card bg-foreground/[0.055] p-4">
-          {can(session.role, "office.export") && (
-            <RailSection icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileHint")}>
-              <form action="/office/export" method="get" className="flex flex-col gap-2.5">
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">
-                    {t("from")}
-                    <input
-                      type="date"
-                      name="from"
-                      defaultValue={from}
-                      max={today}
-                      required
-                      className={`${INPUT_CLASS} h-11 min-w-0 px-2.5 text-[15px] text-foreground`}
-                    />
-                  </label>
-                  <label className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">
-                    {t("to")}
-                    <input
-                      type="date"
-                      name="to"
-                      defaultValue={to}
-                      max={today}
-                      required
-                      className={`${INPUT_CLASS} h-11 min-w-0 px-2.5 text-[15px] text-foreground`}
-                    />
-                  </label>
-                </div>
-                {invalid && (
-                  <p role="alert" className="text-sm text-bad">
-                    {t("invalidRange", { days: MAX_EXPORT_DAYS })}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  className="flex h-11 w-fit items-center gap-1.5 rounded-[12px] bg-card px-3.5 text-[15px] font-medium hover:bg-card/70"
-                >
-                  <Download className="size-4" strokeWidth={1.75} aria-hidden />
-                  {t("download")}
-                </button>
-                <p className="text-[13px] text-muted-foreground">{t("provisional")}</p>
-              </form>
-            </RailSection>
-          )}
-
-        </aside>
+        {!ABANDONED_FLAGS_PAUSED && (
+          <Group
+            icon={CarFront}
+            title={t("abandonedTitle")}
+            hint={t("abandonedHint")}
+            count={abandoned.length}
+            empty={t("noAbandoned")}
+            limit={FLAG_LIST_LIMIT}
+          >
+            {abandoned.map((row) => (
+              <Item
+                key={row.id}
+                carId={row.carId}
+                plate={row.plate}
+                since={row.flaggedAt}
+                locale={locale}
+                action={clearFlagAction.bind(null, row.id)}
+                actionLabel={t("dealtWith")}
+                facts={
+                  <>
+                    <Fact icon={Building2} label={row.cooperativeName} />
+                    <Fact icon={PenLine} label={t("flaggedBy", { name: row.flaggedByName })} />
+                  </>
+                }
+              >
+                <Pair label={t("holder")} lead={row.contractHolderName != null} missing={row.contractHolderName == null}>
+                  {row.contractHolderName ?? t("notInRecords")}
+                </Pair>
+                {row.note && <Pair label={t("note")}>{row.note}</Pair>}
+              </Item>
+            ))}
+          </Group>
+        )}
       </div>
     </div>
   );

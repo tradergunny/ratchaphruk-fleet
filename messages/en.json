@@ -834,7 +834,11 @@
       "car": "Plate"
     },
     "download": "Excel file",
-    "moreInFile": "Showing {shown} of {count} rows. The Excel file has them all."
+    "moreInFile": "Showing {shown} of {count} rows. The Excel file has them all.",
+    "officeFileTitle": "File of closed Visits",
+    "officeFileHint": "One row per Visit, for collecting: only what Contract Holders owe, for the days and Branch above.",
+    "officeFileDownload": "Download Excel",
+    "officeFileProvisional": "The columns are still provisional."
   },
   "closing": {
     "title": "Prices and payers",
@@ -964,13 +968,6 @@
     "colWhat": "What",
     "colSince": "Since",
     "waited": "{days, plural, =0 {today} one {# day ago} other {# days ago}}",
-    "fileTitle": "File of closed Visits",
-    "fileHint": "Only what Contract Holders owe. Work the Cooperative pays for is left out.",
-    "from": "From",
-    "to": "To",
-    "download": "Download Excel",
-    "invalidRange": "Choose a start day on or before the end day, at most {days} days apart.",
-    "provisional": "The columns are still provisional.",
     "mismatchTitle": "Contract Mismatches",
     "mismatchHint": "Charged to someone other than the Contract Holder. Settle it in the contract program, then mark it settled.",
     "noMismatches": "Nothing to settle.",
@@ -980,21 +977,13 @@
     "stillOpen": "Visit still open",
     "openCar": "Open the car {plate}",
     "settle": "Settled",
-    "pricesTitle": "Changed prices",
-    "pricesHint": "Prices the counter changed, newest first.",
-    "noPrices": "No price has been changed.",
-    "noPrice": "No price",
-    "priceChange": "from {from} to {to}",
-    "changedBy": "changed by {name}",
-    "morePrices": "{count} more",
     "limited": "Showing the first {count}.",
     "abandonedTitle": "Cars a driver seems to have left",
     "abandonedHint": "Check in the contract program, then mark it dealt with. Nothing here changes who holds a contract.",
     "noAbandoned": "No car is flagged.",
     "note": "Note",
     "flaggedBy": "flagged by {name}",
-    "dealtWith": "Dealt with",
-    "toRead": "The file and changed prices"
+    "dealtWith": "Dealt with"
   },
   "officeFile": {
     "sheet": "Closed Visits",

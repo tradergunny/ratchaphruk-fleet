@@ -6,10 +6,10 @@ import { carFrom, carHref, isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/l
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("the main menu", () => {
-  it("gives the Manager four daily pages in the pill, the status board second, and the other seven under More", () => {
+  it("gives the Manager four daily pages in the pill, the status board second, and the other six under More", () => {
     const { front, more } = navFor("MANAGER");
     expect(keys(front)).toEqual(["home", "status", "appointments", "requisitions"]);
-    expect(keys(more)).toEqual(["overview", "reports", "office", "parts", "stock", "tablet", "settings"]);
+    expect(keys(more)).toEqual(["overview", "reports", "parts", "stock", "tablet", "settings"]);
     expect(front).toHaveLength(NAV_FRONT);
   });
 
@@ -45,13 +45,14 @@ describe("the main menu", () => {
 
   it("keeps lit, on a car's page, the item of the place it was opened from", () => {
     const home = NAV_ITEMS.find((item) => item.key === "home")!;
-    const office = NAV_ITEMS.find((item) => item.key === "office")!;
+    const reports = NAV_ITEMS.find((item) => item.key === "reports")!;
     expect(isNavActive(home, "/cars/abc", "home")).toBe(true);
-    expect(isNavActive(office, "/cars/abc", "home")).toBe(false);
-    expect(isNavActive(office, "/cars/abc", "office")).toBe(true);
-    expect(isNavActive(home, "/cars/abc", "office")).toBe(false);
-    // A Visit's page has no item of its own, so neither has a car opened from one.
+    expect(isNavActive(reports, "/cars/abc", "home")).toBe(false);
+    // A Visit's page has no item of its own, so neither has a car opened from one;
+    // nor the office lists, out of the menu.
     expect(isNavActive(home, "/cars/abc", "visit")).toBe(false);
+    expect(isNavActive(home, "/cars/abc", "office")).toBe(false);
+    expect(NAV_ITEMS.some((item) => item.key === ("office" as string))).toBe(false);
     // A link with no word on it, or a made-up one, came from the home page.
     expect(isNavActive(home, "/cars/abc")).toBe(true);
     expect(isNavActive(home, "/cars/abc", "elsewhere")).toBe(true);
