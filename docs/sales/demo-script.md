@@ -50,12 +50,12 @@ If asked, these are filled too, but stay out of the story: รายงาน, �
 
 ## If something goes wrong
 
-- **A page is slow or the internet drops:** keep talking and play the clips in `docs/sales/clips/` from the laptop (they are silent, with Thai captions): clip 1 covers step 1, clip 2 steps 2 to 4, clip 3 step 6. Step 5 has no clip: show `screenshots/19a-visit-closed.png` and `19b-repair-bill.png`.
+- **A page is slow or the internet drops:** keep talking and play the clips in `docs/sales/clips/` from the laptop (they have Thai captions and sound: soft music and click sounds, so turn the volume down if you talk over them): clip 1 covers step 1, clip 2 steps 2 to 4, clip 3 step 6. Step 5 has no clip: show `screenshots/19a-visit-closed.png` and `19b-repair-bill.png`.
 - **No internet at all, with time to spare:** run it on the laptop: `npx prisma dev`, `SEED_RESET=1 npm run db:seed`, `npm run dev`, then the same three windows at `http://localhost:3000` (password `demo1234`, PIN `1234`).
 - **A number on the board is off by one:** someone clicked ahead. Say what the number should be and carry on; the car's own row shows its status.
 - **A wrong click in the story:** do not reseed in front of the owners. Use the clips for the rest.
 
 ## Files
 
-- `clips/clip-1-counter-opens-visit.mp4` (33 s), `clip-2-mechanic-parts-signature.mp4` (57 s), `clip-3-owner-overview-excel.mp4` (22 s). Each opens on a title card, zooms toward the action and dims the rest of the screen, and shows the board with +1/−1 beside the numbers that moved. Screen work is sped up 1.15× (counter, owner) and 1.35× (Tablet); the board shots play at normal speed. Recorded on a local copy with the same seed, by a script driving Chrome.
+- `clips/clip-1-counter-opens-visit.mp4` (33 s), `clip-2-mechanic-parts-signature.mp4` (57 s), `clip-3-owner-overview-excel.mp4` (22 s). Each opens on a title card. The app sits in a browser or Tablet frame; a panel beside it says who is using it, which screen, and what is happening; and a tracker along the bottom shows where ทก 1201 is in its repair (รอซ่อม, ซ่อมอยู่, รออะไหล่, ซ่อมเสร็จ). The footage zooms toward the action and dims the rest of the screen. Sound is synthesized: clicks, key taps, a chime when the car's status moves, and a soft music bed. Screen work is sped up 1.15× (counter, owner) and 1.35× (Tablet); the board shots play at normal speed. Recorded on a local copy with the same seed, by a script driving Chrome; the edit lives in the v2 project `~/Movies/ratchaphruk-pitch-clips`.
 - `screenshots/`: 35 stills at 2880×1800 (Tablet 2360×1640). `01`, `07`, `11`, `14`, `19c` are the board at each step; `02` to `06` the counter; `08` to `17b` the Tablet, signature and PDF; `18` to `19b` closing and the Repair Bill; `20` to `32` the owner's screens and the Excel.
