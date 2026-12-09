@@ -162,10 +162,14 @@ export async function CarCard({
                 </Link>
               )
             : canOpen && (
-                <Link href={`/visits/new?car=${car.id}`} className={`${ROW_ACTION} fill-primary hover:brightness-105`}>
+                // A plain link on purpose: an in-app navigation to /visits/new is
+                // caught by the Visit side sheet's intercepting route
+                // (@sheet/(.)visits/[id]), which looks for a Visit called "new"
+                // and shows a 404.
+                <a href={`/visits/new?car=${car.id}`} className={`${ROW_ACTION} fill-primary hover:brightness-105`}>
                   {tVisits("open")}
                   <ArrowRight className="size-4" aria-hidden />
-                </Link>
+                </a>
               )}
           <Link href={carHref(car.id, "home", { plate: searched })} className={`${ROW_ACTION} bg-muted hover:bg-ground`}>
             <History className="size-4" aria-hidden />
