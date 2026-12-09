@@ -1,0 +1,25 @@
+/* A refused PIN: the four dots shake once. Still for anyone who asks for less motion. */
+@keyframes refused {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+.refused {
+  animation: refused 0.36s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refused {
+    animation: none;
+  }
+}
