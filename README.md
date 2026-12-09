@@ -58,7 +58,17 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in. Everyone is an invented person in an invented Workshop, อู่ตัวอย่าง, which has two Branches, three invented Cooperatives, seven cars (try typing `ทก 12` at the counter), three cars in the workshop, a drafted Repair Type list (`prisma/repair-types.ts`, not the workshop's own) and a made-up Parts List (อะไหล่, prices for the Manager and Clerk only).
+Open http://localhost:3000 and sign in. Everyone is an invented person in a demo Workshop that borrows the cooperative's name marked as an example, สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด (ตัวอย่าง). It has two Branches, three invented Cooperatives, nineteen cars (try typing `ทก 12` at the counter), a drafted Repair Type list (`prisma/repair-types.ts`, not the workshop's own) and a made-up Parts List (อะไหล่, prices for the Manager and Clerk only).
+
+On top of that the seed makes one made-up working week (`prisma/seed-story.ts`), so no screen is empty: six cars in the workshop (รออะไหล่ 2, รอซ่อม 1, ซ่อมอยู่ 3) and two finished today, signed Parts Requisitions on most of the last seven days, closed Visits with a Repair Bill, Appointments today and tomorrow, two photos, a Contract Mismatch, a changed price, a car flagged to the office, and an oil-change interval of 10,000 km. ทก 1201 is deliberately not in the workshop: the sales demo opens its Visit live ([docs/sales/demo-script.md](docs/sales/demo-script.md)).
+
+The week is made once and dated from the moment it was seeded, so "today" on the status board is the day you ran it. To wipe the demo Workshop's cars, parts and records and make them again dated from now:
+
+```bash
+SEED_RESET=1 npm run db:seed
+```
+
+It keeps Branches, staff, logins and paired Tablets. It runs only on a local database or one marked `DEMO_DATA=1`.
 
 | Login | Password | Role | Branch |
 |---|---|---|---|
@@ -174,6 +184,12 @@ npx vercel env pull .env.demo.local --environment production
 
 ```bash
 (set -a; . ./.env.demo.local; set +a; DEMO_DATA=1 npm run db:seed)
+```
+
+Before a demo, wipe it and seed it again so that "today" is the day of the demo (every record there is made up):
+
+```bash
+(set -a; . ./.env.demo.local; set +a; DEMO_DATA=1 SEED_RESET=1 npm run db:seed)
 ```
 
 ## Importing the workshop's cars

@@ -29,7 +29,7 @@ The product pictures are real screens of the app running on the made-up demo dat
 | 9 | `19c-status-board-end.png` | Detail: the cars waiting for parts, and the cars that left today |
 | 10 | `29-daily-overview-top.png` | The Daily Overview |
 | 11 | `29-daily-overview-top.png` | Detail: the per-Branch table, parts cost per car and per Mechanic |
-| 12 | `21-revenue-report.png` | The revenue report: what was billed, the daily chart, what is left after parts cost |
+| 12 | `21b-revenue-report-end.png` | The revenue report: what was billed, the daily chart, what is left after parts cost |
 
 ## Excel slides
 
@@ -44,7 +44,7 @@ Slides 13 to 17 show every file the app produces. Slide 13 lists them: three Exc
 
 The three files were downloaded from the app on the made-up demo data on 2026-12-10, for 1 to 10 December 2569, every Branch. They can be opened in the meeting. `sheets.py` (needs `openpyxl`) turns a sheet into the table's HTML: run it when a sample file changes and paste the output over the matching `<div class="xl">` in `deck.html`. The revenue and office layouts are still provisional in the code (`lib/reports-file.ts`, `lib/office-file.ts`), and the speaker notes ask the owners which columns they want.
 
-The revenue screen on slide 12 was retaken on 2026-12-10 after the demo story finished, so it agrees with the Excel on slide 16: 13 closed Visits, 26,065 baht.
+The revenue screen on slide 12 is `21b-revenue-report-end.png`, taken on 2026-12-10 after the demo story finished (the demo script's own `21-revenue-report.png` is one Visit earlier), so it agrees with the Excel on slide 16: 13 closed Visits, 26,065 baht.
 
 Slides 6, 9 and 11 are detail slides: each follows a product slide and shows parts of the same screens, cut out with a `.crop` box whose position and scale are set in the slide's `style`.
 
