@@ -1176,20 +1176,22 @@
   },
   "statusBoard": {
     "title": "สถานะรถ",
-    "inWorkshop": "อยู่ในอู่",
-    "waitingParts": "รออะไหล่",
-    "doneToday": "ซ่อมเสร็จวันนี้",
+    "asOf": "ข้อมูล ณ {time}",
     "cars": "คัน",
+    "longest": "นานสุด {days}",
+    "allToday": "เข้ามาวันนี้",
+    "doneLatest": "วันนี้ · ล่าสุด {time}",
+    "doneNone": "วันนี้",
     "inWorkshopTitle": "รถที่อยู่ในอู่",
     "inWorkshopHint": "ซ่อมเสร็จ คือเคาน์เตอร์ปิดงานแล้ว",
     "inWorkshopEmpty": "ตอนนี้ไม่มีรถในอู่",
+    "workCount": "{count, plural, =0 {ยังไม่มีงาน} other {# งาน}}",
+    "partsWaiting": "ห้องอะไหล่ยังไม่จ่าย {count} ใบ",
+    "today": "วันนี้",
+    "cameIn": "เข้า {when}",
     "leftTodayTitle": "ออกจากอู่วันนี้",
     "leftTodayEmpty": "วันนี้ยังไม่มีรถที่ปิดงาน",
-    "colPlate": "ทะเบียน",
-    "colSymptom": "อาการ",
-    "colBranch": "สาขา",
-    "colStatus": "สถานะ",
-    "workCount": "{count, plural, =0 {ยังไม่มีงาน} other {# งาน}}",
-    "aside": "รถที่ออกจากอู่วันนี้"
+    "byBranchTitle": "ในอู่ แยกตามสาขา",
+    "aside": "รถที่ออกจากอู่วันนี้ และรถในอู่แยกตามสาขา"
   }
 }
