@@ -11,7 +11,7 @@ import { requireSession } from "@/lib/session";
 
 // The signed-in shell, after the mockup: brand on the left, the pill nav in
 // the middle, who is signed in on the right, all on the grey ground.
-export default async function AppLayout({ children }: LayoutProps<"/">) {
+export default async function AppLayout({ children, sheet }: LayoutProps<"/">) {
   const session = await requireSession();
   const t = await getTranslations();
   const onTablet = session.via === "pin";
@@ -58,6 +58,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
+      {/* A Visit opened from another page, as a side sheet over it (app/(app)/@sheet). */}
+      {sheet}
       {process.env.DEMO_DATA === "1" && (
         <p className="no-print self-center rounded-full bg-foreground/80 px-3.5 py-1 text-xs text-background">
           {t("common.demoData")}

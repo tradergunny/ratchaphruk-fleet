@@ -161,7 +161,10 @@
     "openedOn": "เข้า {date} {time}",
     "opened": "เปิดงาน {number} แล้ว",
     "closed": "ปิดแล้ว",
-    "colStatus": "สถานะ"
+    "colStatus": "สถานะ",
+    "sheetLabel": "งานซ่อม {plate}",
+    "openFull": "เปิดเต็มหน้า",
+    "closeSheet": "ปิด"
   },
   "work": {
     "title": "งานที่ทำ",
@@ -198,7 +201,9 @@
     "tabWork": "งาน",
     "tabParts": "อะไหล่",
     "tabPhotos": "รูป",
-    "railLabel": "ข้อมูลของรถคันนี้"
+    "railLabel": "ข้อมูลของรถคันนี้",
+    "editOf": "แก้ไข {title}",
+    "removeOf": "ลบ {title}"
   },
   "parts": {
     "title": "รายการอะไหล่",
@@ -742,10 +747,8 @@
     "partLine": "{name} × {quantity}",
     "unit": "{price} ต่อชิ้น",
     "notOnList": "ไม่อยู่ในรายการอะไหล่ ไม่คิดเงิน",
-    "ownPayer": "ผู้จ่ายต่างจากงาน",
     "owed": "ผู้ถือสัญญาจ่าย",
     "cooperative": "สหกรณ์จ่าย {amount} (ไม่รวมในยอด)",
-    "chargedTo": "เรียกเก็บ {name}",
     "unpricedParts": "อะไหล่ {count} รายการไม่อยู่ในรายการอะไหล่ จึงไม่คิดเงิน",
     "pendingWarning": "ยังมีใบเบิก {count} ใบรอจ่ายหรือรอเซ็นรับ อะไหล่ในใบนั้นจะไม่อยู่ในบิล",
     "closeAnyway": "ปิดงานต่อ",
@@ -760,11 +763,14 @@
     "closeNoRepair": "ปิดโดยไม่ซ่อม",
     "closedBy": "ปิดโดย {name} {date} {time}",
     "closedNoRepair": "รถออกโดยไม่ซ่อม: {reason}",
-    "reopenTitle": "เปิดงานใหม่",
     "reopenHint": "เหตุผลจะถูกบันทึกไว้",
     "reopen": "เปิดงานใหม่",
-    "reopenings": "ประวัติการเปิดใหม่",
-    "reopened": "{date} {time} {name}: {reason}"
+    "reopened": "{date} {time} {name}: {reason}",
+    "sheetWork": "งานและอะไหล่",
+    "priceCol": "ราคา",
+    "payerOf": "ผู้จ่าย {title}",
+    "pendingParts": "อะไหล่ {count} รายการยังอยู่ที่ห้องอะไหล่ ยังไม่อยู่ในบิล",
+    "seeRequisitions": "ดูใบเบิก"
   },
   "reqList": {
     "pdf": "PDF",
