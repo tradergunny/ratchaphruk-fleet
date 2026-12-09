@@ -1,25 +1,49 @@
-import { ArrowRight, CarFront, Clock, Download, FileSpreadsheet, PenLine, Tag, UserRoundX, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  CarFront,
+  ChevronDown,
+  CircleCheck,
+  CircleDot,
+  Download,
+  FileSpreadsheet,
+  PenLine,
+  Store,
+  Tag,
+  UserRoundX,
+} from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import type { FormAction } from "@/components/blocks/action-form";
 import { Fact } from "@/components/blocks/fact";
-import { SectionTitle } from "@/components/blocks/section-title";
-import { ActionForm } from "@/components/blocks/action-form";
 import { PlateChip } from "@/components/blocks/plate-chip";
+import { RailSection } from "@/components/blocks/rail-section";
+import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale } from "@/i18n/config";
 import { abandonedCars, FLAG_LIST_LIMIT } from "@/lib/abandoned-cars";
-import { formatDate, formatTime, parseDateInput, todayInput } from "@/lib/dates";
+import { daysIn } from "@/lib/car-status";
+import { formatDate, formatTime, parseDateInput, todayInput, type DateLocale } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
-import { changedPrices, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches } from "@/lib/office";
 import { carHref } from "@/lib/nav";
+import { changedPrices, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches, type ChangedPrice } from "@/lib/office";
 import { can } from "@/lib/permissions";
 import { actorOf, requirePermission } from "@/lib/session";
 import { INPUT_CLASS } from "@/lib/ui";
+import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { clearFlagAction, settleMismatchAction } from "./actions";
+import { DoneButton } from "./done-button";
 
-// The Manager's lists and the office file (issue 27): Contract Mismatches to
-// settle, prices the counter changed, and the closed Visits of a date range
-// for the office's instalment program.
+// One row of the worklist: the plate, what is wrong, since when, the one thing to do.
+const COLUMNS = "sm:grid-cols-[104px_minmax(0,1fr)_124px_132px]";
+
+// How many changed prices the rail shows before the rest fold away.
+const PRICES_SHOWN = 5;
+
+// The office's worklist (issues 27 and 33), as a triage inbox with two sides
+// (DESIGN.md, the office worklist). Left, to act: the Contract Mismatches to
+// settle and the cars a driver seems to have left, oldest first. Right, to
+// read: the office's file of closed Visits and the prices the counter changed.
 export default async function OfficePage({ searchParams }: PageProps<"/office">) {
   const session = await requirePermission("office.lists");
   const actor = actorOf(session);
@@ -38,154 +62,325 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
   const from = asked(params.from, monthStart);
   const to = asked(params.to, today);
   const invalid = params.invalid === "1" || !exportRange(from, to);
-  const when = (date: Date) => `${formatDate(date, locale, "short")} · ${formatTime(date)}`;
+
+  // A list cut at its limit holds more than it shows, so the count says "at least".
+  const waiting = mismatches.length + abandoned.length;
+  const cut = mismatches.length === LIST_LIMIT || abandoned.length === FLAG_LIST_LIMIT;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
-      <div className="px-2">
-        <h1 className="text-[28px] font-medium tracking-[-0.02em]">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("subtitle")}</p>
-      </div>
+    <div className="flex w-full flex-1 flex-col gap-4">
+      <header className="px-1 pt-1 sm:px-2">
+        <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.025em]">{t("title")}</h1>
+        <p className={cn("mt-1 tabular-nums", waiting > 0 ? "font-medium text-warn" : "text-muted-foreground")}>
+          {cut ? t("waitingAtLeast", { count: waiting }) : t("waiting", { count: waiting })}
+        </p>
+      </header>
 
-      {can(session.role, "office.export") && (
-        <Section icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileHint")}>
-          <form action="/office/export" method="get" className="flex flex-wrap items-end gap-2 pt-3">
-            <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-              {t("from")}
-              <input type="date" name="from" defaultValue={from} max={today} required className={`${INPUT_CLASS} h-12 text-base text-foreground`} />
-            </label>
-            <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-              {t("to")}
-              <input type="date" name="to" defaultValue={to} max={today} required className={`${INPUT_CLASS} h-12 text-base text-foreground`} />
-            </label>
-            <button
-              type="submit"
-              className="flex h-12 items-center gap-2 rounded-[12px] fill-primary px-5 font-medium hover:brightness-105"
-            >
-              <Download className="size-5" aria-hidden />
-              {t("download")}
-            </button>
-          </form>
-          {invalid && (
-            <p role="alert" className="pt-2 text-sm text-bad">
-              {t("invalidRange", { days: MAX_EXPORT_DAYS })}
-            </p>
-          )}
-          <p className="pt-3 text-sm text-muted-foreground">{t("provisional")}</p>
-        </Section>
-      )}
-
-      <Section icon={UserRoundX} title={t("mismatchTitle", { count: mismatches.length })} hint={t("mismatchHint")}>
-        {mismatches.length === 0 ? (
-          <Empty>{t("noMismatches")}</Empty>
-        ) : (
-          <ul className="divide-y">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Group
+            icon={UserRoundX}
+            title={t("mismatchTitle")}
+            hint={t("mismatchHint")}
+            count={mismatches.length}
+            empty={t("noMismatches")}
+            limit={LIST_LIMIT}
+          >
             {mismatches.map((row) => (
-              <li key={row.id} className="flex flex-col gap-2 py-3">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={carHref(row.car.id, "office")} aria-label={t("openCar", { plate: row.car.plate })} className="flex min-h-10 items-center">
-                    <PlateChip plate={row.car.plate} />
-                  </Link>
-                  <Link href={`/visits/${row.visit.id}`} className="-my-2.5 py-2.5 text-sm font-medium text-primary tabular-nums hover:underline">
-                    {formatVisitNumber(row.visit.number)}
-                  </Link>
-                  <span className="text-sm text-muted-foreground">
-                    {row.branch.name} · {formatDate(row.createdAt, locale, "short")}
-                    {row.visit.closedAt ? "" : ` · ${t("stillOpen")}`}
-                  </span>
-                </div>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-muted-foreground">{row.recordedName ?? t("noHolder")}</span>
-                  <ArrowRight className="size-4 text-muted-foreground" aria-label={t("chargedInstead")} />
-                  <span className="font-medium">{row.chargedName}</span>
-                </p>
-                <ActionForm
-                  action={settleMismatchAction.bind(null, row.id)}
-                  submitLabel={t("settle")}
-                  variant="outline"
-                />
-              </li>
+              <Item
+                key={row.id}
+                carId={row.car.id}
+                plate={row.car.plate}
+                since={row.createdAt}
+                locale={locale}
+                action={settleMismatchAction.bind(null, row.id)}
+                actionLabel={t("settle")}
+                facts={
+                  <>
+                    <Link
+                      href={`/visits/${row.visit.id}`}
+                      className="-my-2.5 py-2.5 font-medium text-primary-lo tabular-nums hover:underline"
+                    >
+                      {formatVisitNumber(row.visit.number)}
+                    </Link>
+                    <Fact icon={Store} label={row.branch.name} />
+                    {!row.visit.closedAt && <Fact icon={CircleDot} label={t("stillOpen")} />}
+                  </>
+                }
+              >
+                <Pair label={t("charged")} lead>
+                  {row.chargedName}
+                </Pair>
+                <Pair label={t("holder")} missing={row.recordedName == null}>
+                  {row.recordedName ?? t("notInRecords")}
+                </Pair>
+              </Item>
             ))}
-          </ul>
-        )}
-        {mismatches.length === LIST_LIMIT && <p className="pt-2 text-sm text-muted-foreground">{t("limited", { count: LIST_LIMIT })}</p>}
-      </Section>
+          </Group>
 
-      <Section icon={CarFront} title={t("abandonedTitle", { count: abandoned.length })} hint={t("abandonedHint")}>
-        {abandoned.length === 0 ? (
-          <Empty>{t("noAbandoned")}</Empty>
-        ) : (
-          <ul className="divide-y">
+          <Group
+            icon={CarFront}
+            title={t("abandonedTitle")}
+            hint={t("abandonedHint")}
+            count={abandoned.length}
+            empty={t("noAbandoned")}
+            limit={FLAG_LIST_LIMIT}
+          >
             {abandoned.map((row) => (
-              <li key={row.id} className="flex flex-col gap-2 py-3">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={carHref(row.carId, "office")} aria-label={t("openCar", { plate: row.plate })} className="flex min-h-10 items-center">
-                    <PlateChip plate={row.plate} />
-                  </Link>
-                  <span className="text-sm text-muted-foreground">
-                    {row.cooperativeName} · {formatDate(row.flaggedAt, locale, "short")} · {t("flaggedBy", { name: row.flaggedByName })}
-                  </span>
-                </div>
-                <p className="text-sm">
-                  {row.contractHolderName ? t("holderInRecords", { name: row.contractHolderName }) : t("noHolder")}
-                </p>
-                {row.note && <p>{row.note}</p>}
-                <ActionForm action={clearFlagAction.bind(null, row.id)} submitLabel={t("dealtWith")} variant="outline" />
-              </li>
+              <Item
+                key={row.id}
+                carId={row.carId}
+                plate={row.plate}
+                since={row.flaggedAt}
+                locale={locale}
+                action={clearFlagAction.bind(null, row.id)}
+                actionLabel={t("dealtWith")}
+                facts={
+                  <>
+                    <Fact icon={Building2} label={row.cooperativeName} />
+                    <Fact icon={PenLine} label={t("flaggedBy", { name: row.flaggedByName })} />
+                  </>
+                }
+              >
+                <Pair label={t("holder")} lead={row.contractHolderName != null} missing={row.contractHolderName == null}>
+                  {row.contractHolderName ?? t("notInRecords")}
+                </Pair>
+                {row.note && <Pair label={t("note")}>{row.note}</Pair>}
+              </Item>
             ))}
-          </ul>
-        )}
-        {abandoned.length === FLAG_LIST_LIMIT && (
-          <p className="pt-2 text-sm text-muted-foreground">{t("limited", { count: FLAG_LIST_LIMIT })}</p>
-        )}
-      </Section>
+          </Group>
+        </div>
 
-      <Section icon={Tag} title={t("pricesTitle")} hint={t("pricesHint")}>
-        {prices.length === 0 ? (
-          <Empty>{t("noPrices")}</Empty>
-        ) : (
-          <ul className="divide-y">
-            {prices.map((row) => (
-              <li key={row.id} className="flex flex-col gap-1 py-3">
-                <div className="flex items-baseline gap-3">
-                  <span className="min-w-0 flex-1 font-medium">{row.title}</span>
-                  <span className="whitespace-nowrap tabular-nums">
-                    <span className="text-muted-foreground line-through">
-                      {row.fromSatang == null ? t("noPrice") : formatBaht(row.fromSatang)}
-                    </span>{" "}
-                    → <span className="font-semibold">{row.toSatang == null ? t("noPrice") : formatBaht(row.toSatang)}</span>
-                  </span>
+        {/* To read and to take away: flat on a darker grey, no lift. */}
+        <aside aria-label={t("toRead")} className="flex min-w-0 flex-col gap-4 rounded-card bg-foreground/[0.055] p-4">
+          {can(session.role, "office.export") && (
+            <RailSection icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileHint")}>
+              <form action="/office/export" method="get" className="flex flex-col gap-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">
+                    {t("from")}
+                    <input
+                      type="date"
+                      name="from"
+                      defaultValue={from}
+                      max={today}
+                      required
+                      className={`${INPUT_CLASS} h-11 min-w-0 px-2.5 text-[15px] text-foreground`}
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">
+                    {t("to")}
+                    <input
+                      type="date"
+                      name="to"
+                      defaultValue={to}
+                      max={today}
+                      required
+                      className={`${INPUT_CLASS} h-11 min-w-0 px-2.5 text-[15px] text-foreground`}
+                    />
+                  </label>
                 </div>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                  <PlateChip plate={row.plate} />
-                  <Link href={`/visits/${row.visitId}`} className="font-medium text-primary tabular-nums hover:underline">
-                    {formatVisitNumber(row.visitNumber)}
-                  </Link>
-                  <span>{row.branchName}</span>
-                  <Fact icon={PenLine} label={t("changedBy", { name: row.byName })}>
-                    {row.byName}
-                  </Fact>
-                  <Fact icon={Clock} label={when(row.at)} className="tabular-nums" />
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        {prices.length === LIST_LIMIT && <p className="pt-2 text-sm text-muted-foreground">{t("limited", { count: LIST_LIMIT })}</p>}
-      </Section>
+                {invalid && (
+                  <p role="alert" className="text-sm text-bad">
+                    {t("invalidRange", { days: MAX_EXPORT_DAYS })}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className="flex h-11 w-fit items-center gap-1.5 rounded-[12px] bg-card px-3.5 text-[15px] font-medium hover:bg-card/70"
+                >
+                  <Download className="size-4" strokeWidth={1.75} aria-hidden />
+                  {t("download")}
+                </button>
+                <p className="text-[13px] text-muted-foreground">{t("provisional")}</p>
+              </form>
+            </RailSection>
+          )}
+
+          <RailSection
+            icon={Tag}
+            title={t("pricesTitle")}
+            hint={prices.length > 0 ? t("pricesHint") : undefined}
+            trailing={prices.length}
+          >
+            {prices.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("noPrices")}</p>
+            ) : (
+              <>
+                <PriceList rows={prices.slice(0, PRICES_SHOWN)} locale={locale} />
+                {prices.length > PRICES_SHOWN && (
+                  <details className="group">
+                    <summary className="flex h-10 w-fit cursor-pointer list-none items-center gap-1 px-1 text-sm font-medium text-muted-foreground marker:hidden hover:text-foreground [&::-webkit-details-marker]:hidden">
+                      <ChevronDown className="size-4 group-open:rotate-180" strokeWidth={1.75} aria-hidden />
+                      {t("morePrices", { count: prices.length - PRICES_SHOWN })}
+                    </summary>
+                    <div className="pt-1">
+                      <PriceList rows={prices.slice(PRICES_SHOWN)} locale={locale} />
+                    </div>
+                  </details>
+                )}
+                {prices.length === LIST_LIMIT && (
+                  <p className="text-[13px] text-muted-foreground">{t("limited", { count: LIST_LIMIT })}</p>
+                )}
+              </>
+            )}
+          </RailSection>
+        </aside>
+      </div>
     </div>
   );
 }
 
-function Section({ icon, title, hint, children }: { icon: LucideIcon; title: string; hint?: string; children: React.ReactNode }) {
+/** One kind of thing that waits for the office: a white card, its heading and count, then plain rows. */
+async function Group({
+  icon,
+  title,
+  hint,
+  count,
+  empty,
+  limit,
+  children,
+}: {
+  icon: React.ComponentProps<typeof SectionTitle>["icon"];
+  title: string;
+  hint: string;
+  count: number;
+  empty: string;
+  limit: number;
+  children: React.ReactNode;
+}) {
+  const t = await getTranslations("office");
   return (
-    <section className="rounded-card bg-card px-5 py-4 shadow-card">
-      <SectionTitle icon={icon} title={title} hint={hint} />
-      {children}
+    <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
+      <SectionTitle icon={icon} title={title} count={count} hint={hint} className="px-3 sm:px-4" />
+      {count === 0 ? (
+        // Nothing waits: one quiet line, set under the title.
+        <p className="flex items-center gap-2 px-3 pt-2 pb-3 text-muted-foreground sm:pr-4 sm:pl-16">
+          <CircleCheck className="size-[18px] flex-none text-faint" strokeWidth={1.75} aria-hidden />
+          {empty}
+        </p>
+      ) : (
+        <>
+          <div aria-hidden className={cn("mt-3 hidden gap-x-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid", COLUMNS)}>
+            <span>{t("colPlate")}</span>
+            <span>{t("colWhat")}</span>
+            <span>{t("colSince")}</span>
+          </div>
+          <ul className="divide-y max-sm:mt-2">{children}</ul>
+          {count === limit && (
+            <p className="border-t px-3 py-3 text-sm text-muted-foreground sm:px-4">{t("limited", { count: limit })}</p>
+          )}
+        </>
+      )}
     </section>
   );
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-3 text-muted-foreground">{children}</p>;
+/** One thing that waits: which car, what is wrong, since when, and the one thing to do about it. */
+async function Item({
+  carId,
+  plate,
+  since,
+  locale,
+  action,
+  actionLabel,
+  facts,
+  children,
+}: {
+  carId: string;
+  plate: string;
+  since: Date;
+  locale: DateLocale;
+  action: FormAction;
+  actionLabel: string;
+  /** The quiet line under the names: icon facts and the way to the Visit. */
+  facts: React.ReactNode;
+  /** The names that matter, as label and value. */
+  children: React.ReactNode;
+}) {
+  const t = await getTranslations("office");
+  return (
+    <li className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2.5 px-3 py-4 sm:px-4", COLUMNS)}>
+      <Link
+        href={carHref(carId, "office")}
+        aria-label={t("openCar", { plate })}
+        className="-my-2 flex w-fit py-2 max-sm:row-start-1 sm:pt-[9px]"
+      >
+        <PlateChip plate={plate} />
+      </Link>
+      <div className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">
+        <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-0.5">{children}</dl>
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">{facts}</p>
+      </div>
+      <p className="tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:text-right">
+        <span className="text-[15px] leading-6 sm:block">{formatDate(since, locale, "short")}</span>
+        <span className="text-[13px] text-muted-foreground max-sm:ml-2 sm:block">{t("waited", { days: daysIn(since) })}</span>
+      </p>
+      <div className="max-sm:col-span-2 sm:justify-self-end">
+        <DoneButton action={action} label={actionLabel} plate={plate} />
+      </div>
+    </li>
+  );
+}
+
+/** A name with what it is, so two names in one row cannot be mixed up. */
+function Pair({
+  label,
+  lead,
+  missing,
+  children,
+}: {
+  label: string;
+  /** The name the row is about. */
+  lead?: boolean;
+  /** Nothing in our records: said quietly. */
+  missing?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <dt className="text-sm leading-6 text-muted-foreground">{label}</dt>
+      <dd className={cn("min-w-0 leading-6 break-words", lead && "font-medium", missing && "text-muted-foreground")}>{children}</dd>
+    </>
+  );
+}
+
+/** In the rail: prices the counter changed, each a white row on the grey. */
+async function PriceList({ rows, locale }: { rows: ChangedPrice[]; locale: DateLocale }) {
+  const t = await getTranslations("office");
+  const amount = (satang: number | null) => (satang == null ? t("noPrice") : formatBaht(satang));
+  return (
+    <ul className="flex flex-col gap-2">
+      {rows.map((row) => (
+        <li key={row.id} className="flex flex-col gap-1 rounded-[12px] bg-card px-3 py-2.5">
+          <p className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+            <PlateChip plate={row.plate} />
+            <Link href={`/visits/${row.visitId}`} className="-my-2 py-2 text-sm font-medium text-primary-lo tabular-nums hover:underline">
+              {formatVisitNumber(row.visitNumber)}
+            </Link>
+            <span className="ml-auto text-right tabular-nums">
+              {formatDate(row.at, locale, "short")} · {formatTime(row.at)}
+            </span>
+          </p>
+          <p className="text-sm font-medium">{row.title}</p>
+          <p className="flex items-center gap-1.5 text-[15px] tabular-nums">
+            <span className="sr-only">{t("priceChange", { from: amount(row.fromSatang), to: amount(row.toSatang) })}</span>
+            <span aria-hidden className="text-muted-foreground line-through">
+              {amount(row.fromSatang)}
+            </span>
+            <ArrowRight className="size-3.5 text-faint" aria-hidden />
+            <span aria-hidden className="font-semibold">
+              {amount(row.toSatang)}
+            </span>
+          </p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
+            <Fact icon={PenLine} label={t("changedBy", { name: row.byName })} className="gap-1 [&_svg]:size-3.5">
+              {row.byName}
+            </Fact>
+            <Fact icon={Store} label={row.branchName} className="gap-1 [&_svg]:size-3.5" />
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
