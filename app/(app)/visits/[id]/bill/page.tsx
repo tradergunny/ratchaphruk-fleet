@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { PlateChip } from "@/components/blocks/plate-chip";
 import { PrintButton } from "@/components/blocks/print-button";
 import { formatDate } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
@@ -11,9 +12,17 @@ import { actorOf, tenantContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
 
-// The printed Repair Bill (issue 24): the statement that closes a Visit, in
-// Thai, for the driver. It states a cost, never a payment, and totals only
-// what the Contract Holder owes. Printed with the browser's own dialog on A4
+// On paper there is black and two greys that survive a cheap printer: one for
+// secondary words, one for the rules between pieces of work.
+const SECOND = "text-[#4b4b4f]";
+const RULE = "border-[#c8c8cc]";
+const HEAD = "border-y border-black py-2 text-[13px] font-normal whitespace-nowrap";
+
+// The Repair Bill (issue 24; DESIGN.md, the Repair Bill): the statement that
+// closes a Visit, in Thai, for the driver. It states a cost, never a payment,
+// and totals only what the Contract Holder owes. On screen it is the sheet of
+// paper it will become: A4 at 96dpi with the print's 14mm margins, so what the
+// Clerk reads is what the driver gets. Printed with the browser's own dialog
 // (the print rules in globals.css keep only .print-doc on paper).
 export default async function RepairBillPage({ params }: PageProps<"/visits/[id]/bill">) {
   const { session } = await tenantContext("bill.print");
@@ -27,112 +36,149 @@ export default async function RepairBillPage({ params }: PageProps<"/visits/[id]
   const tUi = await getTranslations("bill");
   const locale = "th";
   const plate = splitPlate(bill.plate);
+  const number = formatVisitNumber(bill.number);
   const coop = (payer: string) => payer === "COOPERATIVE";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <div className="no-print flex flex-wrap items-center gap-3">
+    <div className="mx-auto flex w-full max-w-[794px] flex-col gap-4">
+      <div className="no-print flex flex-col gap-2">
         <Link
           href={`/visits/${id}`}
-          className="flex h-11 items-center gap-2 rounded-full bg-card px-4 font-medium shadow-card hover:bg-muted"
+          className="flex min-h-11 w-fit items-center gap-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-5" aria-hidden />
-          {tUi("back")}
+          <ArrowLeft className="size-[18px]" aria-hidden />
+          {tUi("back", { number })}
         </Link>
-        <div className="ml-auto">
-          <PrintButton />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[28px] leading-[1.15] font-medium tracking-[-0.025em]">
+            {tUi("title")}
+            <PlateChip plate={bill.plate} size="xl" province={bill.province} />
+          </h1>
+          <div className="ml-auto">
+            <PrintButton label={tUi("open")} />
+          </div>
         </div>
+        <p className="text-sm text-muted-foreground">{tUi(bill.owedSatang === 0 ? "optional" : "preview")}</p>
       </div>
 
-      <article className="print-doc flex flex-col gap-6 rounded-card bg-card px-6 py-8 text-[15px] text-black shadow-card sm:px-10">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-black/20 pb-4">
+      <article className="print-doc flex flex-col rounded-[6px] bg-white px-5 py-8 text-[15px] text-black shadow-[0_1px_2px_rgba(17,17,19,0.06),0_24px_48px_-28px_rgba(17,17,19,0.35)] sm:min-h-[1123px] sm:p-[53px] print:min-h-[266mm] print:max-w-none print:rounded-none">
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-black pb-[18px]">
           <div>
-            <p className="text-lg font-semibold">{bill.workshopName}</p>
-            <p className="text-black/70">{bill.branchName}</p>
+            <p className="text-[22px] leading-[1.25] font-semibold tracking-[-0.01em]">{bill.workshopName}</p>
+            <p className={cn("text-sm", SECOND)}>{bill.branchName}</p>
           </div>
-          <div className="text-right">
-            <h1 className="text-2xl font-semibold">{t("title")}</h1>
-            <p>{t("reference", { number: formatVisitNumber(bill.number) })}</p>
-            {bill.revision > 0 && (
-              <p className="font-semibold">{t("revision", { count: bill.revision })}</p>
-            )}
-            <p>{t("date", { date: formatDate(bill.closedAt, locale, "long") })}</p>
+          <div className="ml-auto text-right">
+            <h2 className="text-[26px] leading-[1.2] font-semibold tracking-[-0.01em]">{t("title")}</h2>
+            <p className="mt-1 text-base font-semibold">{t("reference", { number })}</p>
+            {bill.revision > 0 && <p className="text-sm font-semibold">{t("revision", { count: bill.revision })}</p>}
+            <p className={cn("text-sm", SECOND)}>{t("date", { date: formatDate(bill.closedAt, locale, "long") })}</p>
           </div>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-x-8 gap-y-4 pt-5 pb-6 sm:grid-cols-2">
           <div>
-            <p className="text-sm text-black/60">{t("car")}</p>
-            <p className="text-lg font-semibold">
-              {t("plate", { plate: [plate.prefix, plate.number].filter(Boolean).join(" ") })}
-            </p>
-            <p>{[bill.province, t("cooperative", { name: bill.cooperativeName })].filter(Boolean).join(" · ")}</p>
-            {bill.mileageKm != null && <p>{t("mileage", { km: bill.mileageKm.toLocaleString("en-US") })}</p>}
+            <h3 className={cn("mb-1.5 text-[13px] font-normal", SECOND)}>{t("car")}</h3>
+            <div className="flex items-center gap-3.5">
+              {/* The plate as on the car, without its yellow: paper is black on white. */}
+              <p className="flex flex-none flex-col items-center rounded-[6px] border-[1.5px] border-black px-3.5 pt-[3px] pb-0.5 text-xl leading-[1.2] font-semibold tracking-[0.02em] whitespace-nowrap">
+                <span>{[plate.prefix, plate.number].filter(Boolean).join(" ")}</span>
+                {bill.province && (
+                  <span className="text-[10px] leading-[1.35] font-medium tracking-normal">{bill.province}</span>
+                )}
+              </p>
+              <div className={cn("text-sm", SECOND)}>
+                <p>{t("cooperative", { name: bill.cooperativeName })}</p>
+                {bill.mileageKm != null && <p>{t("mileage", { km: bill.mileageKm.toLocaleString("en-US") })}</p>}
+              </div>
+            </div>
           </div>
           <div>
-            <p className="text-sm text-black/60">{t("contractHolder")}</p>
-            <p className="text-lg font-semibold">{bill.chargedName}</p>
+            <h3 className={cn("mb-1.5 text-[13px] font-normal", SECOND)}>{t("contractHolder")}</h3>
+            <p className="text-xl leading-[1.3] font-semibold">{bill.chargedName}</p>
           </div>
         </section>
 
         <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-black/40 text-left text-sm">
-              <th className="py-2 font-semibold">{t("item")}</th>
-              <th className="w-16 py-2 text-right font-semibold">{t("quantity")}</th>
-              <th className="w-28 py-2 text-right font-semibold">{t("unit")}</th>
-              <th className="w-32 py-2 text-right font-semibold">{t("amount")}</th>
+          <thead className={SECOND}>
+            <tr>
+              <th className={cn(HEAD, "w-[30px] text-left")}>{t("number")}</th>
+              <th className={cn(HEAD, "text-left")}>{t("item")}</th>
+              <th className={cn(HEAD, "w-14 text-right sm:w-16")}>{t("quantity")}</th>
+              <th className={cn(HEAD, "w-28 text-right max-sm:hidden")}>{t("unit")}</th>
+              <th className={cn(HEAD, "w-24 text-right sm:w-28")}>{t("amount")}</th>
             </tr>
           </thead>
           {bill.items.map((item, index) => (
             // One body per piece of work, so it stays together across pages.
-            <tbody key={item.id} className="break-inside-avoid border-b border-black/15">
-              <tr className="align-top">
-                <td className="pt-3 pb-1 font-semibold">
-                  {index + 1}. {item.title}
+            <tbody key={item.id} className={cn("break-inside-avoid border-b [&>tr:last-child>td]:pb-3", RULE)}>
+              <tr className="align-top font-medium">
+                <td className={cn("pt-3 font-normal", SECOND)}>{index + 1}</td>
+                <td className="pt-3">
+                  {item.title}
                   {coop(item.payer) && <CoopMark label={t("cooperativePays")} />}
                 </td>
-                <td className="pt-3 pb-1 text-right">1</td>
-                <td className="pt-3 pb-1 text-right">{item.priceSatang == null ? "-" : formatBaht(item.priceSatang)}</td>
-                <td className={cn("pt-3 pb-1 text-right", coop(item.payer) && "text-black/50")}>
+                <td className="pt-3 text-right">1</td>
+                <td className="pt-3 text-right max-sm:hidden">
+                  {item.priceSatang == null ? "-" : formatBaht(item.priceSatang)}
+                </td>
+                <td className={cn("pt-3 text-right", coop(item.payer) && cn("font-normal", SECOND))}>
                   {item.priceSatang == null ? "-" : formatBaht(item.priceSatang)}
                 </td>
               </tr>
               {item.parts.map((part) => (
-                <tr key={part.lineId} className="align-top text-[14px]">
-                  <td className="py-0.5 pl-5">
-                    {t("part")}: {part.name}
+                <tr key={part.lineId} className="align-top text-sm">
+                  <td />
+                  <td className="pt-1">
+                    <span className={cn("mr-1.5 text-[12.5px]", SECOND)}>{t("part")}</span>
+                    {part.name}
                     {coop(part.payer) && <CoopMark label={t("cooperativePays")} />}
                   </td>
-                  <td className="py-0.5 text-right">{part.quantity}</td>
-                  <td className="py-0.5 text-right">
+                  <td className="pt-1 text-right">{part.quantity}</td>
+                  <td className={cn("pt-1 text-right max-sm:hidden", part.unitSatang == null && SECOND)}>
                     {part.unitSatang == null ? t("notOnList") : formatBaht(part.unitSatang)}
                   </td>
-                  <td className={cn("py-0.5 text-right", coop(part.payer) && "text-black/50")}>
+                  <td className={cn("pt-1 text-right", coop(part.payer) && SECOND)}>
                     {part.totalSatang == null ? "-" : formatBaht(part.totalSatang)}
                   </td>
                 </tr>
               ))}
-              <tr>
-                <td className="pb-3" colSpan={4} />
-              </tr>
             </tbody>
           ))}
         </table>
 
-        <section className="flex break-inside-avoid flex-col items-end gap-1">
-          <p className="flex items-baseline gap-6 border-t-2 border-black pt-3">
-            <span className="text-lg font-semibold">{t("owed")}</span>
-            <span className="text-2xl font-semibold">{formatBaht(bill.owedSatang)}</span>
-          </p>
+        <section className="break-inside-avoid">
+          {/* What the Cooperative pays stands apart, above the total it is not in. */}
           {bill.cooperativeSatang > 0 && (
-            <p className="text-black/70">{t("cooperativeShare", { amount: formatBaht(bill.cooperativeSatang) })}</p>
+            <p className={cn("flex items-baseline justify-end gap-6 py-3 text-sm", SECOND)}>
+              <span>
+                <span className="font-medium text-black">{t("cooperativePays")}</span> {t("notInTotal")}
+              </span>
+              <span className="w-24 text-right text-[15px] sm:w-28">{formatBaht(bill.cooperativeSatang)}</span>
+            </p>
           )}
+          <div className="flex items-center justify-between gap-6 border-y-2 border-black py-3.5">
+            <p className="text-[17px] leading-[1.3] font-semibold">
+              {t("owed")}
+              <span className={cn("block text-sm font-normal", SECOND)}>{bill.chargedName}</span>
+            </p>
+            <p className="text-[32px] leading-[1.1] font-semibold tracking-[-0.02em] whitespace-nowrap">
+              {formatBaht(bill.owedSatang)}
+            </p>
+          </div>
         </section>
 
-        <footer className="flex flex-wrap justify-between gap-2 border-t border-black/20 pt-3 text-sm text-black/70">
-          <span>{t("statement")}</span>
-          {bill.closedByName && <span>{t("issuedBy", { name: bill.closedByName })}</span>}
+        <footer className="mt-auto break-inside-avoid pt-14">
+          <div className="grid grid-cols-2 gap-8 text-sm sm:gap-16">
+            <p className="flex flex-wrap justify-between gap-x-3 border-t border-black pt-2">
+              {t("signIssuer")}
+              {bill.closedByName && <span className={SECOND}>{bill.closedByName}</span>}
+            </p>
+            <p className="border-t border-black pt-2">{t("signReceiver")}</p>
+          </div>
+          <p className={cn("mt-7 flex justify-between gap-4 border-t pt-2.5 text-[13px]", RULE, SECOND)}>
+            <span>{t("statement")}</span>
+            <span>{number}</span>
+          </p>
         </footer>
       </article>
     </div>
@@ -141,7 +187,7 @@ export default async function RepairBillPage({ params }: PageProps<"/visits/[id]
 
 function CoopMark({ label }: { label: string }) {
   return (
-    <span className="ml-2 inline-block rounded border border-black/50 px-1.5 text-[12px] font-medium whitespace-nowrap">
+    <span className="ml-2 inline-block rounded-[4px] border border-[#4b4b4f] px-1.5 align-[1px] text-xs leading-normal font-medium whitespace-nowrap">
       {label}
     </span>
   );
