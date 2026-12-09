@@ -1,11 +1,11 @@
 import bcrypt from "bcryptjs";
 import { prismaUnscoped } from "../lib/db";
 import type { StaffRole } from "../lib/generated/prisma/enums";
-import { parseDateInput, todayInput } from "../lib/dates";
+import { addDaysInput, parseDateInput, todayInput } from "../lib/dates";
 import { normalizePhone, normalizePlate } from "../lib/normalize";
 import { forWorkshop } from "../lib/tenant";
-import { allocateVisitNumber } from "../lib/visit-number";
 import { DRAFT_OIL_CHANGE, DRAFT_REPAIR_TYPES, DRAFT_SUGGESTED_PRICES_BAHT } from "./repair-types";
+import { seedStory, wipeDemo } from "./seed-story";
 
 // Made-up data only. No real person's name, phone or LINE contact goes in
 // before the workshop signs the data permission (decision 21, issue 35), so
@@ -13,13 +13,20 @@ import { DRAFT_OIL_CHANGE, DRAFT_REPAIR_TYPES, DRAFT_SUGGESTED_PRICES_BAHT } fro
 //
 // One Workshop with two Branches and someone in every role, so each way of
 // signing in can be tried on a fresh clone, and made-up cars with their
-// Cooperatives, Contract Holders and regular Drivers (issue 13), a few
-// Visits (issue 14), and the drafted Repair Type list with some work on the
-// open Visits (issue 15), a made-up Parts List (issue 16), and two waiting
-// Parts Requisitions (issue 17). Idempotent: safe to re-run. The rest is seeded by
-// the issues that add it.
+// Cooperatives, Contract Holders and regular Drivers (issue 13), the drafted
+// Repair Type list (issue 15), a made-up Parts List (issue 16), and a made-up
+// working week on top of them (prisma/seed-story.ts): Visits in every status,
+// signed Parts Requisitions, Repair Bills, Appointments and photos.
+// Idempotent: safe to re-run. The working week is made once and is dated
+// from the moment it was seeded; SEED_RESET=1 wipes the demo Workshop's
+// records and makes them again, dated from now.
 
-const WORKSHOP_NAME = "อู่ตัวอย่าง";
+// The cooperative the product is being built with lends the demo its name,
+// marked as an example (ruled by the founder for the 2026-12 pitch). Every
+// person, plate and phone under it is still invented.
+const WORKSHOP_NAME = "สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด (ตัวอย่าง)";
+/** What the demo Workshop was called before: found under these and renamed. */
+const FORMER_WORKSHOP_NAMES = ["อู่ตัวอย่าง"];
 
 type SeedStaff = {
   name: string;
@@ -59,6 +66,18 @@ const DRIVERS: { name: string; phone?: string; line?: string }[] = [
   // Shares a phone with ทองดี: a phone is not an identity.
   { name: "ชูชาติ ตัวอย่าง", phone: "000-000-0104" },
   { name: "เสาวนีย์ ตัวอย่าง", phone: "000-000-0108" },
+  { name: "สุรชัย ตัวอย่าง", phone: "000-000-0109" },
+  { name: "วันเพ็ญ ตัวอย่าง", phone: "000-000-0110" },
+  { name: "อำนาจ ตัวอย่าง", phone: "000-000-0111" },
+  { name: "พิศมัย ตัวอย่าง", phone: "000-000-0112" },
+  { name: "ณรงค์ ตัวอย่าง", phone: "000-000-0113" },
+  { name: "รัตนา ตัวอย่าง" },
+  { name: "สมหมาย ตัวอย่าง", phone: "000-000-0115" },
+  { name: "ละเอียด ตัวอย่าง", phone: "000-000-0116" },
+  { name: "ไพโรจน์ ตัวอย่าง", phone: "000-000-0117" },
+  { name: "อุไร ตัวอย่าง", phone: "000-000-0118" },
+  { name: "เกรียงไกร ตัวอย่าง", phone: "000-000-0119" },
+  { name: "บุญเรือน ตัวอย่าง", phone: "000-000-0120" },
 ];
 
 type SeedCar = {
@@ -80,6 +99,20 @@ const CARS: SeedCar[] = [
   // No Contract Holder at the moment.
   { plate: "ทค 5521", province: "ปทุมธานี", cooperative: 2, holders: [] },
   { plate: "ทง 7008", province: null, cooperative: 0, holders: [["เสาวนีย์ ตัวอย่าง", "2025-09-09"]] },
+  // More cars, so the working week (prisma/seed-story.ts) has a workshop's worth.
+  { plate: "ทข 3412", province: "กรุงเทพมหานคร", cooperative: 1, holders: [["สุรชัย ตัวอย่าง", "2025-02-14"]] },
+  { plate: "ทง 7009", province: "กรุงเทพมหานคร", cooperative: 0, holders: [["วันเพ็ญ ตัวอย่าง", "2024-11-01"]] },
+  { plate: "ทจ 2215", province: "กรุงเทพมหานคร", cooperative: 0, holders: [["อำนาจ ตัวอย่าง", "2025-05-20"]] },
+  { plate: "ทจ 2216", province: "กรุงเทพมหานคร", cooperative: 0, holders: [["พิศมัย ตัวอย่าง", "2026-02-03"]] },
+  { plate: "ทฉ 4102", province: "นนทบุรี", cooperative: 1, holders: [["ณรงค์ ตัวอย่าง", "2024-07-18"]] },
+  { plate: "ทฉ 4103", province: "นนทบุรี", cooperative: 1, holders: [["รัตนา ตัวอย่าง", "2025-12-01"]] },
+  { plate: "ทช 6301", province: "กรุงเทพมหานคร", cooperative: 2, holders: [["สมหมาย ตัวอย่าง", "2026-03-09"]] },
+  { plate: "ทช 6302", province: "กรุงเทพมหานคร", cooperative: 2, holders: [["ละเอียด ตัวอย่าง", "2025-08-25"]] },
+  { plate: "1ทค 5522", province: "กรุงเทพมหานคร", cooperative: 2, holders: [["ไพโรจน์ ตัวอย่าง", "2026-06-15"]] },
+  { plate: "ทฌ 8120", province: "ปทุมธานี", cooperative: 0, holders: [["อุไร ตัวอย่าง", "2025-01-06"]] },
+  { plate: "ทญ 9044", province: "กรุงเทพมหานคร", cooperative: 1, holders: [["เกรียงไกร ตัวอย่าง", "2025-10-10"]] },
+  // Flagged to the office: its driver seems to have left it (issue 33).
+  { plate: "ทญ 9045", province: "กรุงเทพมหานคร", cooperative: 1, holders: [["บุญเรือน ตัวอย่าง", "2026-05-02"]] },
 ];
 
 /**
@@ -134,10 +167,21 @@ function seedSecrets() {
 async function main() {
   const secrets = seedSecrets();
 
+  const former = await prismaUnscoped.workshop.findFirst({ where: { name: { in: FORMER_WORKSHOP_NAMES } } });
   const workshop =
     (await prismaUnscoped.workshop.findFirst({ where: { name: WORKSHOP_NAME } })) ??
-    (await prismaUnscoped.workshop.create({ data: { name: WORKSHOP_NAME } }));
+    (former
+      ? await prismaUnscoped.workshop.update({ where: { id: former.id }, data: { name: WORKSHOP_NAME } })
+      : await prismaUnscoped.workshop.create({ data: { name: WORKSHOP_NAME } }));
   console.log(`workshop: ${workshop.name} (${workshop.id})`);
+
+  if (process.env.SEED_RESET === "1") {
+    // Only where every record is made up: a local database, or the demo address.
+    if (!isLocalDatabase() && process.env.DEMO_DATA !== "1") {
+      throw new Error("Refusing SEED_RESET on a hosted database without DEMO_DATA=1: it deletes the Workshop's records.");
+    }
+    await wipeDemo(workshop.id);
+  }
 
   const branchIds = new Map<string, string>();
   for (const name of BRANCHES) {
@@ -211,57 +255,9 @@ async function main() {
   }
 
   await seedCars(workshop.id);
-  await seedVisits(workshop.id);
   await seedRepairTypes(workshop.id);
-  await seedWork(workshop.id);
   await seedParts(workshop.id);
-  await seedRequisitions(workshop.id);
-}
-
-/** Two made-up requisitions waiting in สาขา 1's parts room, made once. */
-async function seedRequisitions(workshopId: string) {
-  const db = forWorkshop(workshopId);
-  if ((await db.partsRequisition.count()) > 0) {
-    console.log("exists: requisitions");
-    return;
-  }
-  const mechanic = await db.staff.findFirstOrThrow({ where: { name: "สมชาย ตัวอย่าง" } });
-  const work = await db.workItem.findFirst({
-    where: { title: "เปลี่ยนผ้าเบรกหน้า", visit: { closedAt: null } },
-    select: { id: true, visitId: true, branchId: true },
-  });
-  const pads = await db.part.findFirstOrThrow({ where: { name: "ผ้าเบรกหน้า (ชุด)" }, select: { id: true, name: true } });
-  const requisitions = [
-    {
-      work,
-      lines: [
-        { partId: pads.id, name: pads.name, quantity: 1 },
-        { partId: null, name: "สปริงคลิปผ้าเบรก", quantity: 2 },
-      ],
-    },
-    { work: null, lines: [{ partId: null, name: "ผ้าเช็ดมือ", quantity: 5 }] },
-  ];
-  for (const spec of requisitions) {
-    const branchId = spec.work?.branchId ?? mechanic.branchId!;
-    await db.$transaction(async (tx) => {
-      const requisition = await tx.partsRequisition.create({
-        data: {
-          workshopId,
-          branchId,
-          visitId: spec.work?.visitId ?? null,
-          workItemId: spec.work?.id ?? null,
-          requestedByStaffId: mechanic.id,
-          requestedByName: mechanic.name,
-        },
-      });
-      for (const [position, line] of spec.lines.entries()) {
-        await tx.requisitionLine.create({
-          data: { workshopId, branchId, requisitionId: requisition.id, position, ...line },
-        });
-      }
-    });
-  }
-  console.log("created: 2 requisitions");
+  await seedStory(workshop.id);
 }
 
 // A made-up Parts List: invented names and prices, in baht. The workshop's
@@ -291,8 +287,11 @@ const PARTS: [string, number][] = [
 
 /**
  * The two kinds of tyres the owner counts on paper (issue 61), made up.
- * Their stock is counted, and each Branch starts with a made-up opening count.
+ * Their stock is counted, and each Branch starts with a made-up opening
+ * count two weeks back, so the tyres handed out in the working week
+ * (prisma/seed-story.ts) come off it.
  */
+const STOCK_OPENED_DAYS_AGO = 14;
 const COUNTED_PARTS: [string, number, number][] = [
   ["ยางรถ MG EP (ตัวอย่าง)", 2900, 12],
   ["ยางรถสันดาป (ตัวอย่าง)", 1650, 20],
@@ -309,6 +308,7 @@ async function seedParts(workshopId: string) {
     });
   }
   console.log(`parts: ${PARTS.length} made-up`);
+  const opened = addDaysInput(todayInput(), -STOCK_OPENED_DAYS_AGO);
   for (const [name, baht, opening] of COUNTED_PARTS) {
     const part = await db.part.upsert({
       where: { workshopId_name: { workshopId, name } },
@@ -326,7 +326,8 @@ async function seedParts(workshopId: string) {
           partId: part.id,
           kind: "OPENING",
           quantity: opening,
-          day: parseDateInput(todayInput())!,
+          day: parseDateInput(opened)!,
+          createdAt: new Date(`${opened}T09:00:00+07:00`),
           note: "ยอดยกมา (ตัวอย่าง)",
           recordedByStaffId: storekeeper.id,
           recordedByName: storekeeper.name,
@@ -369,119 +370,6 @@ async function seedRepairTypes(workshopId: string) {
     }
   }
   console.log("repair types: drafted list");
-}
-
-// Work a Mechanic recorded on the seeded Visits: [plate, Mechanic, Repair
-// Type or typed text, note].
-const WORK: [string, string, { type: string } | { text: string }, string | null][] = [
-  ["ทก 1202", "สมชาย ตัวอย่าง", { type: "ถ่ายน้ำมันเครื่องพร้อมกรอง" }, null],
-  ["ทก 1201", "สมชาย ตัวอย่าง", { type: "ถ่ายน้ำมันเครื่องพร้อมกรอง" }, null],
-  ["ทข 3410", "สมชาย ตัวอย่าง", { type: "เปลี่ยนผ้าเบรกหน้า" }, "ผ้าเบรกเหลือน้อย"],
-  ["ทข 3410", "วิชัย ตัวอย่าง", { text: "ขันน็อตล้อหน้าซ้าย" }, null],
-];
-
-/** Made-up work on the seeded Visits, added once. */
-async function seedWork(workshopId: string) {
-  const db = forWorkshop(workshopId);
-  for (const [plate, mechanic, work, note] of WORK) {
-    const visit = await db.visit.findFirst({
-      where: { car: { plate: normalizePlate(plate) } },
-      orderBy: { openedAt: "asc" },
-      select: { id: true, branchId: true },
-    });
-    if (!visit) continue;
-    const staff = await db.staff.findFirstOrThrow({ where: { name: mechanic } });
-    const type = "type" in work ? await db.repairType.findFirstOrThrow({ where: { name: work.type } }) : null;
-    const title = type?.name ?? ("text" in work ? work.text : "");
-    if (await db.workItem.findFirst({ where: { visitId: visit.id, title } })) continue;
-    await db.workItem.create({
-      data: {
-        workshopId,
-        branchId: visit.branchId,
-        visitId: visit.id,
-        repairTypeId: type?.id ?? null,
-        title,
-        note,
-        addedByStaffId: staff.id,
-        addedByName: staff.name,
-      },
-    });
-    console.log(`created: work on ${plate}`);
-  }
-}
-
-type SeedVisit = {
-  plate: string;
-  branch: string;
-  /** Who opened it: a Clerk's seeded name. */
-  openedBy: string;
-  daysAgo: number;
-  /** Null: still in the workshop. */
-  closedAfterDays: number | null;
-  mileageKm: number | null;
-  missingReason?: "DISPLAY_BROKEN";
-  symptom: string;
-};
-
-// Two cars in the workshop now, one at each Branch, and finished Visits so a
-// car has history beside the form. ทก 1201 has two mileage readings and an
-// oil change, so the oil-change list (issue 31) has a car to estimate once a
-// Manager sets the interval.
-const VISITS: SeedVisit[] = [
-  { plate: "ทก 1201", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 120, closedAfterDays: 1, mileageKm: 152300, symptom: "เปลี่ยนน้ำมันเครื่องตามระยะ" },
-  { plate: "ทก 1201", branch: "สาขา 2", openedBy: "อรุณี ตัวอย่าง", daysAgo: 40, closedAfterDays: 1, mileageKm: 158900, symptom: "ยางรั่ว" },
-  { plate: "ทก 1202", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 30, closedAfterDays: 1, mileageKm: 401200, symptom: "ถึงรอบเปลี่ยนน้ำมันเครื่อง" },
-  { plate: "ทข 3410", branch: "สาขา 1", openedBy: "นิภา ตัวอย่าง", daysAgo: 0, closedAfterDays: null, mileageKm: 288430, symptom: "เบรกมีเสียงดัง" },
-  { plate: "ทข 3411", branch: "สาขา 2", openedBy: "อรุณี ตัวอย่าง", daysAgo: 1, closedAfterDays: null, mileageKm: null, missingReason: "DISPLAY_BROKEN", symptom: "แอร์ไม่เย็น" },
-];
-
-/** Made-up Visits, each charging the car's Contract Holder. */
-async function seedVisits(workshopId: string) {
-  const db = forWorkshop(workshopId);
-  for (const spec of VISITS) {
-    const car = await db.car.findUnique({
-      where: { workshopId_plate: { workshopId, plate: normalizePlate(spec.plate) } },
-      select: { id: true, contractPeriods: { where: { endsOn: null }, select: { driver: { select: { id: true, name: true } } } } },
-    });
-    if (!car) continue;
-    if ((await db.visit.count({ where: { carId: car.id, symptom: spec.symptom } })) > 0) {
-      console.log(`exists: a Visit of ${spec.plate}`);
-      continue;
-    }
-    const holder = car.contractPeriods[0]?.driver;
-    const branch = await db.branch.findFirstOrThrow({ where: { name: spec.branch } });
-    const opener = await db.staff.findFirstOrThrow({ where: { name: spec.openedBy } });
-    const openedAt = new Date(Date.now() - spec.daysAgo * 86_400_000 - 2 * 3_600_000);
-    await db.$transaction(async (tx) => {
-      const number = await allocateVisitNumber(tx, workshopId);
-      await tx.visit.create({
-        data: {
-          workshopId,
-          branchId: branch.id,
-          carId: car.id,
-          number,
-          openedAt,
-          openedByStaffId: opener.id,
-          openedByName: opener.name,
-          ...(spec.closedAfterDays == null
-            ? {}
-            : {
-                closedAt: new Date(openedAt.getTime() + spec.closedAfterDays * 86_400_000),
-                closedByStaffId: opener.id,
-                closedByName: opener.name,
-                // Made-up past Visits, from before closing was built: no bill.
-                noRepairReason: "ข้อมูลตัวอย่าง ไม่มีใบแจ้งซ่อม",
-              }),
-          mileageKm: spec.mileageKm,
-          mileageMissingReason: spec.missingReason ?? null,
-          symptom: spec.symptom,
-          chargedDriverId: holder?.id ?? null,
-          chargedName: holder?.name ?? "ไม่ทราบชื่อ (ตัวอย่าง)",
-        },
-      });
-    });
-    console.log(`created: a Visit of ${spec.plate}`);
-  }
 }
 
 /** Made-up cars and the people behind them. */
