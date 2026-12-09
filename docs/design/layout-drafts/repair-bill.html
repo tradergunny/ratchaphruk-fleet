@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout drafts: the Repair Bill, on screen and on paper</title>
+<style>
+  @font-face { font-family: Geist; src: url("../../../app/fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-500-normal.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-600-normal.woff2") format("woff2"); font-weight: 600; }
+  :root {
+    --ground: #e9e9ea; --ground-2: #c9c9cb; --card: #fff; --soft: #f4f4f5;
+    --ink: #111113; --muted: #5c5d63; --quiet: #66676d; --line: #e6e6e8;
+    --blue: #0a6fe6; --blue-hi: #1a86f4; --blue-lo: #0559c6; --plate: #fcd535;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+    /* on paper: black, and two greys that survive a cheap printer */
+    --p-ink: #000; --p-2: #4b4b4f; --p-rule: #c8c8cc;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", Thonburi, system-ui, sans-serif;
+    font-size: 16px; line-height: 1.5; color: var(--ink); background: #fafafa;
+    font-variant-numeric: tabular-nums; padding: 40px 24px 96px;
+  }
+  .page { width: 1440px; margin: 0 auto; }
+  .page > h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 78ch; margin-top: 8px; }
+  .draft { margin-top: 56px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 18px; max-width: 82ch; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- the screen, at the counter's real size ---------- */
+  .screen { width: 1440px; height: 1000px; overflow: hidden; border-radius: 22px; border: 1px solid #d5d5d8; background: linear-gradient(180deg, var(--ground) 0%, var(--ground) 62%, var(--ground-2) 100%); padding: 16px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 18px; }
+  .brand i { width: 44px; height: 44px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--blue); box-shadow: var(--shadow); }
+  .nav { display: flex; gap: 2px; background: var(--card); border-radius: 999px; padding: 6px; box-shadow: var(--shadow); }
+  .nav span { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-weight: 500; color: var(--muted); font-size: 15px; }
+  .nav .on { color: #fff; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); }
+  .me { justify-self: end; background: var(--card); border-radius: 999px; padding: 8px 18px; box-shadow: var(--shadow); font-weight: 600; font-size: 14px; }
+
+  .col { width: 794px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .trail { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--muted); font-size: 15px; font-weight: 500; }
+  .bar { display: flex; align-items: center; gap: 16px; }
+  .bar h3 { font-size: 28px; font-weight: 500; letter-spacing: -.025em; line-height: 1.15; display: flex; align-items: center; gap: 16px; }
+  .bar p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .go { margin-left: auto; height: 46px; padding: 0 22px; border-radius: 14px; display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; color: #fff; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6); white-space: nowrap; }
+  .plate { display: inline-flex; flex-direction: column; align-items: center; background: var(--plate); color: #1b1700; font-weight: 600; white-space: nowrap; letter-spacing: .02em; border-radius: 8px; padding: 6px 20px 5px; font-size: 28px; line-height: 1.15; box-shadow: inset 0 0 0 1.5px #1b1700, inset 0 0 0 4px var(--plate), inset 0 0 0 5px rgba(27,23,0,.35); }
+  .plate small { font-size: 11px; font-weight: 500; letter-spacing: 0; line-height: 1.3; margin-top: 1px; }
+
+  /* ---------- the paper: A4 at 96dpi, 14mm margins ---------- */
+  .paper { width: 794px; min-height: 1123px; padding: 53px; background: #fff; color: var(--p-ink); font-size: 15px; display: flex; flex-direction: column; }
+  .screen .paper { border-radius: 6px; box-shadow: 0 1px 2px rgba(17,17,19,.06), 0 24px 48px -28px rgba(17,17,19,.35); }
+  .print .paper { outline: 1px solid #d5d5d8; }
+  .bhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 18px; border-bottom: 2px solid var(--p-ink); }
+  .from b { display: block; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+  .from span { color: var(--p-2); font-size: 14px; }
+  .ref { text-align: right; }
+  .ref h4 { font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+  .ref .no { font-size: 16px; font-weight: 600; margin-top: 4px; }
+  .ref .when { color: var(--p-2); font-size: 14px; }
+  .ref .rev { font-size: 14px; font-weight: 600; }
+
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 20px 0 24px; }
+  .who h5 { font-size: 13px; font-weight: 400; color: var(--p-2); margin-bottom: 6px; }
+  .who .name { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .who p { color: var(--p-2); font-size: 14px; }
+  .carline { display: flex; align-items: center; gap: 14px; }
+  .pplate { display: inline-flex; flex-direction: column; align-items: center; border: 1.5px solid var(--p-ink); border-radius: 6px; padding: 3px 14px 2px; font-size: 20px; font-weight: 600; letter-spacing: .02em; line-height: 1.2; white-space: nowrap; }
+  .pplate small { font-size: 10px; font-weight: 500; letter-spacing: 0; line-height: 1.35; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 13px; font-weight: 400; color: var(--p-2); text-align: left; padding: 8px 0; border-top: 1px solid var(--p-ink); border-bottom: 1px solid var(--p-ink); white-space: nowrap; }
+  th.r, td.r { text-align: right; }
+  .n { width: 30px; }
+  .q { width: 64px; }
+  .u { width: 112px; }
+  .a { width: 112px; }
+  td { vertical-align: top; padding: 0; }
+  tbody { border-bottom: 1px solid var(--p-rule); }
+  .work td { padding-top: 12px; font-weight: 500; }
+  .work td.n { font-weight: 400; color: var(--p-2); }
+  .partrow td { padding-top: 4px; font-size: 14px; }
+  .partrow small { font-size: 12.5px; color: var(--p-2); margin-right: 6px; }
+  tbody tr:last-child td { padding-bottom: 12px; }
+  .off { color: var(--p-2); }
+  .co { display: inline-block; margin-left: 8px; border: 1px solid var(--p-2); border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
+
+  .sums { margin-top: 0; }
+  .coop { display: flex; justify-content: flex-end; align-items: baseline; gap: 24px; padding: 12px 0; font-size: 14px; color: var(--p-2); }
+  .coop b { font-weight: 500; color: var(--p-ink); }
+  .coop .fig { width: 112px; text-align: right; font-size: 15px; }
+  .total { display: flex; justify-content: space-between; align-items: center; gap: 24px; border-top: 2px solid var(--p-ink); border-bottom: 2px solid var(--p-ink); padding: 14px 0; }
+  .total .lab { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .total .lab small { display: block; font-size: 14px; font-weight: 400; color: var(--p-2); }
+  .total .fig { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
+
+  .end { margin-top: auto; padding-top: 56px; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+  .sign div { border-top: 1px solid var(--p-ink); padding-top: 8px; font-size: 14px; display: flex; justify-content: space-between; gap: 12px; }
+  .sign span { color: var(--p-2); }
+  .stmt { margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--p-rule); font-size: 13px; color: var(--p-2); display: flex; justify-content: space-between; gap: 16px; }
+
+  .pair { display: flex; gap: 40px; align-items: flex-start; }
+  .pair figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; max-width: 70ch; }
+  .notes { max-width: 520px; color: var(--muted); font-size: 15px; }
+  .notes li { margin: 0 0 10px 18px; }
+  .notes b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 11 6.5 6.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4M3 17h18M6 17v2M18 17v2M7 14h.01M17 14h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/></symbol>
+</svg>
+
+<div class="page">
+  <h1>The Repair Bill, on screen and on paper</h1>
+  <p class="lede">The Clerk sees the bill as the sheet of paper it will become, with one way back and one action. The paper itself is black on white: who issued it, the car and who is charged, the work and parts as one table, the Cooperative's share apart, and the Contract Holder's total between two heavy rules. It states a cost and never a payment. Drawn at real size (A4 at 96dpi, 14mm margins). Sample data only.</p>
+
+  <section class="draft">
+    <h2>1. On screen: the preview</h2>
+    <p>On the grey ground: a trail back to the Visit, the title beside the plate, and the page's one filled blue button. Under them the paper, the same width and margins as the print, so what the Clerk reads is what the driver gets.</p>
+    <div class="screen">
+      <div class="top">
+        <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+        <div class="nav"><span class="on"><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-car"/></svg>สถานะรถ</span><span><svg><use href="#i-cal"/></svg>นัดซ่อม</span><span><svg><use href="#i-clip"/></svg>ใบเบิก</span><span>เพิ่มเติม</span></div>
+        <div class="me">สมศรี ตัวอย่าง</div>
+      </div>
+      <div class="col">
+        <div>
+          <span class="trail"><svg><use href="#i-left"/></svg>งานซ่อม V-1004</span>
+          <div class="bar">
+            <div>
+              <h3>ใบแจ้งค่าซ่อม <span class="plate">ทข 3410<small>กรุงเทพมหานคร</small></span></h3>
+            </div>
+            <span class="go"><svg><use href="#i-print"/></svg>พิมพ์ใบแจ้งค่าซ่อม</span>
+          </div>
+          <p style="color:var(--muted);font-size:14px;margin-top:8px">ตัวอย่างก่อนพิมพ์ กระดาษ A4</p>
+        </div>
+
+        <article class="paper">
+          <header class="bhead">
+            <div class="from"><b>อู่ตัวอย่าง</b><span>สาขา 1</span></div>
+            <div class="ref"><h4>ใบแจ้งค่าซ่อม</h4><div class="no">เลขที่ V-1004</div><div class="when">วันที่ 9 ธันวาคม 2569</div></div>
+          </header>
+          <section class="who">
+            <div><h5>รถ</h5><div class="carline"><span class="pplate">ทข 3410<small>กรุงเทพมหานคร</small></span><p>สหกรณ์แท็กซี่ฟ้าใส (ตัวอย่าง)<br>เลขไมล์ 288,430 กม.</p></div></div>
+            <div><h5>ผู้ถือสัญญา</h5><div class="name">ทองดี ตัวอย่าง</div></div>
+          </section>
+          <table>
+            <thead><tr><th class="n">ที่</th><th>รายการ</th><th class="q r">จำนวน</th><th class="u r">ราคาต่อหน่วย</th><th class="a r">จำนวนเงิน</th></tr></thead>
+            <tbody>
+              <tr class="work"><td class="n">1</td><td>เปลี่ยนผ้าเบรกหน้า</td><td class="r">1</td><td class="r">฿400</td><td class="r">฿400</td></tr>
+              <tr class="partrow"><td></td><td><small>อะไหล่</small>ผ้าเบรกหลัง (ชุด)</td><td class="r">1</td><td class="r">฿750</td><td class="r">฿750</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="work"><td class="n">2</td><td>ขันน็อตล้อหน้าซ้าย</td><td class="r">1</td><td class="r">฿150</td><td class="r">฿150</td></tr>
+              <tr class="partrow"><td></td><td><small>อะไหล่</small>น็อตล้อ</td><td class="r">2</td><td class="r">฿25</td><td class="r">฿50</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="work"><td class="n">3</td><td>เปลี่ยนโช้คอัพหน้า<span class="co">สหกรณ์รับผิดชอบ</span></td><td class="r">1</td><td class="r">฿800</td><td class="r off">฿800</td></tr>
+            </tbody>
+          </table>
+          <div class="sums">
+            <div class="coop"><span><b>สหกรณ์รับผิดชอบ</b> ไม่รวมในยอดของผู้ถือสัญญา</span><span class="fig">฿800</span></div>
+            <div class="total"><div class="lab">ค่าใช้จ่ายส่วนของผู้ถือสัญญา<small>ทองดี ตัวอย่าง</small></div><div class="fig">฿1,350</div></div>
+          </div>
+          <div class="end">
+            <div class="sign"><div>ผู้ออกเอกสาร<span>สมศรี ตัวอย่าง</span></div><div>ผู้รับรถ</div></div>
+            <div class="stmt"><span>เอกสารนี้แจ้งค่าใช้จ่ายของการซ่อมครั้งนี้</span><span>V-1004</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft print">
+    <h2>2. On paper: A4</h2>
+    <p>Only the document prints. Left, the usual bill, where the Cooperative pays for one piece of work. Right, a corrected bill where the Cooperative pays for everything: the total is zero, said as plainly as any other total.</p>
+    <div class="pair">
+      <figure>
+        <article class="paper">
+          <header class="bhead">
+            <div class="from"><b>อู่ตัวอย่าง</b><span>สาขา 1</span></div>
+            <div class="ref"><h4>ใบแจ้งค่าซ่อม</h4><div class="no">เลขที่ V-1004</div><div class="when">วันที่ 9 ธันวาคม 2569</div></div>
+          </header>
+          <section class="who">
+            <div><h5>รถ</h5><div class="carline"><span class="pplate">ทข 3410<small>กรุงเทพมหานคร</small></span><p>สหกรณ์แท็กซี่ฟ้าใส (ตัวอย่าง)<br>เลขไมล์ 288,430 กม.</p></div></div>
+            <div><h5>ผู้ถือสัญญา</h5><div class="name">ทองดี ตัวอย่าง</div></div>
+          </section>
+          <table>
+            <thead><tr><th class="n">ที่</th><th>รายการ</th><th class="q r">จำนวน</th><th class="u r">ราคาต่อหน่วย</th><th class="a r">จำนวนเงิน</th></tr></thead>
+            <tbody>
+              <tr class="work"><td class="n">1</td><td>เปลี่ยนผ้าเบรกหน้า</td><td class="r">1</td><td class="r">฿400</td><td class="r">฿400</td></tr>
+              <tr class="partrow"><td></td><td><small>อะไหล่</small>ผ้าเบรกหลัง (ชุด)</td><td class="r">1</td><td class="r">฿750</td><td class="r">฿750</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="work"><td class="n">2</td><td>ขันน็อตล้อหน้าซ้าย</td><td class="r">1</td><td class="r">฿150</td><td class="r">฿150</td></tr>
+              <tr class="partrow"><td></td><td><small>อะไหล่</small>น็อตล้อ</td><td class="r">2</td><td class="r">฿25</td><td class="r">฿50</td></tr>
+              <tr class="partrow"><td></td><td><small>อะไหล่</small>แหวนรองพิเศษ</td><td class="r">1</td><td class="r off">ไม่มีราคา</td><td class="r">-</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="work"><td class="n">3</td><td>เปลี่ยนโช้คอัพหน้า<span class="co">สหกรณ์รับผิดชอบ</span></td><td class="r">1</td><td class="r">฿800</td><td class="r off">฿800</td></tr>
+            </tbody>
+          </table>
+          <div class="sums">
+            <div class="coop"><span><b>สหกรณ์รับผิดชอบ</b> ไม่รวมในยอดของผู้ถือสัญญา</span><span class="fig">฿800</span></div>
+            <div class="total"><div class="lab">ค่าใช้จ่ายส่วนของผู้ถือสัญญา<small>ทองดี ตัวอย่าง</small></div><div class="fig">฿1,350</div></div>
+          </div>
+          <div class="end">
+            <div class="sign"><div>ผู้ออกเอกสาร<span>สมศรี ตัวอย่าง</span></div><div>ผู้รับรถ</div></div>
+            <div class="stmt"><span>เอกสารนี้แจ้งค่าใช้จ่ายของการซ่อมครั้งนี้</span><span>V-1004</span></div>
+          </div>
+        </article>
+        <figcaption>A part with no price on the Parts List says so and adds nothing.</figcaption>
+      </figure>
+
+      <figure style="zoom:.72">
+        <article class="paper">
+          <header class="bhead">
+            <div class="from"><b>อู่ตัวอย่าง</b><span>สาขา 2</span></div>
+            <div class="ref"><h4>ใบแจ้งค่าซ่อม</h4><div class="no">เลขที่ V-1001</div><div class="rev">ฉบับแก้ไขครั้งที่ 1</div><div class="when">วันที่ 8 ธันวาคม 2569</div></div>
+          </header>
+          <section class="who">
+            <div><h5>รถ</h5><div class="carline"><span class="pplate">ทก 1201<small>กรุงเทพมหานคร</small></span><p>สหกรณ์แท็กซี่ร่มเย็น (ตัวอย่าง)<br>เลขไมล์ 412,050 กม.</p></div></div>
+            <div><h5>ผู้ถือสัญญา</h5><div class="name">บุญมี ตัวอย่าง</div></div>
+          </section>
+          <table>
+            <thead><tr><th class="n">ที่</th><th>รายการ</th><th class="q r">จำนวน</th><th class="u r">ราคาต่อหน่วย</th><th class="a r">จำนวนเงิน</th></tr></thead>
+            <tbody>
+              <tr class="work"><td class="n">1</td><td>เปลี่ยนถ่ายน้ำมันเครื่อง<span class="co">สหกรณ์รับผิดชอบ</span></td><td class="r">1</td><td class="r">฿800</td><td class="r off">฿800</td></tr>
+              <tr class="partrow"><td></td><td><small>อะไหล่</small>น้ำมันเครื่อง 5W-30 (ลิตร)<span class="co">สหกรณ์รับผิดชอบ</span></td><td class="r">4</td><td class="r">฿180.50</td><td class="r off">฿722</td></tr>
+            </tbody>
+          </table>
+          <div class="sums">
+            <div class="coop"><span><b>สหกรณ์รับผิดชอบ</b> ไม่รวมในยอดของผู้ถือสัญญา</span><span class="fig">฿1,522</span></div>
+            <div class="total"><div class="lab">ค่าใช้จ่ายส่วนของผู้ถือสัญญา<small>บุญมี ตัวอย่าง</small></div><div class="fig">฿0</div></div>
+          </div>
+          <div class="end">
+            <div class="sign"><div>ผู้ออกเอกสาร<span>สมศรี ตัวอย่าง</span></div><div>ผู้รับรถ</div></div>
+            <div class="stmt"><span>เอกสารนี้แจ้งค่าใช้จ่ายของการซ่อมครั้งนี้</span><span>V-1001</span></div>
+          </div>
+        </article>
+        <figcaption style="font-size:19px">A revision, with nothing for the Contract Holder (shown smaller).</figcaption>
+      </figure>
+    </div>
+  </section>
+</div>
+</body>
+</html>
