@@ -55,6 +55,8 @@ Signing freezes a copy of the requisition that never changes afterwards: the car
 
 Parts take the **Payer** of the piece of work they were requested for, and the Clerk can change it.
 
+In Thai, the parts room **ให้ของ** (hands the parts over) and its Storekeeper is **ผู้ให้ของ**. A requisition is **รอห้องอะไหล่** until the parts are handed over, then **รอช่างเซ็นรับ** until the Mechanic signs. These never use จ่าย, which means "pay" as well as "hand out": จ่าย is kept for money alone (ruled 2026-12-09, after the founder read รอจ่าย as a payment waiting).
+
 A Parts Requisition can instead be "for the workshop", with no car, for things not used on one car such as rags, gloves or a tool. It is signed and reported the same way.
 
 ### Parts List
@@ -69,7 +71,7 @@ An entry in the workshop's own short list of common repairs, in its own words, e
 A Repair Type may carry a suggested price. The Clerk can change the price on any Visit without approval, because the same repair can cost different amounts (a reconditioned part costs less than a new one). Every changed price stays visible to the manager, with who changed it and from what amount. Working assumption pending the site visit: how they set prices today is unconfirmed.
 
 ### Payer
-Who bears the cost of one piece of work on a Visit: the car's Contract Holder or the car's Cooperative. Routine maintenance, such as an oil change or a periodic service, is paid by the Cooperative. Wear repairs, such as shock absorbers and brakes, and all accident damage are paid by the Contract Holder (ruled 2026-11-18). One Visit can hold work for both Payers. The Payer comes from the Repair Type, and the Clerk can change it on any piece of work. Freely typed work is paid by the Contract Holder unless the Clerk says otherwise.
+Who bears the cost of one piece of work on a Visit: the car's Contract Holder or the car's Cooperative. Routine maintenance, such as an oil change or a periodic service, is paid by the Cooperative. Wear repairs, such as shock absorbers and brakes, and all accident damage are paid by the Contract Holder (ruled 2026-11-18). One Visit can hold work for both Payers. In Thai the Payer is **ผู้จ่าย**, and จ่าย is used for money and nothing else (see **Parts Requisition**). The record never knows whether a Payer has paid: that stays in the cooperative's own program (see **Repair Bill**). The Payer comes from the Repair Type, and the Clerk can change it on any piece of work. Freely typed work is paid by the Contract Holder unless the Clerk says otherwise.
 
 Workshop staff stated this split at a survey visit. It conflicts with the earlier interview, in which rent-to-own drivers bear their repair costs and no exception was mentioned. Working assumption pending the site visit: whether the split depends on the contract type is unconfirmed, and so is who pays for maintenance on a car that is not Ratchaphruk's. Every Ratchaphruk car carries third-party-only insurance (ประกันชั้น 3), which is why a Contract Holder pays for damage to their own car. Body work paid through an insurance claim is not a separate Payer (ruled 2026-11-18).
 
