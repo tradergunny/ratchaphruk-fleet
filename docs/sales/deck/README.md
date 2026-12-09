@@ -1,12 +1,12 @@
 # Pitch deck for the cooperative meeting
 
-Twenty-one Thai slides for the owners of สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด, about 20 minutes with the live demo after slide 21. The look is [DESIGN.md](../../../DESIGN.md)'s. The wording matches the printed documents in [docs/sales](../README.md).
+Twenty-two Thai slides for the owners of สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด, about 20 minutes with the live demo after slide 22. The look is [DESIGN.md](../../../DESIGN.md)'s. The wording matches the printed documents in [docs/sales](../README.md).
 
 | File | What it is |
 |---|---|
 | `deck.html` | The source. Edit this one. |
 | `present.html` | Built. One file with the fonts and pictures inside it: copy it to the laptop and open it in Chrome, no internet needed. |
-| `deck.pdf` | Built. The 21 slides, one per page, to print. |
+| `deck.pdf` | Built. The 22 slides, one per page, to print. |
 | `deck-notes.pdf` | Built. Each slide with its Thai speaker note under it. |
 | `build.mjs` | `node build.mjs` rebuilds the three built files and lists the screenshots still missing. |
 
@@ -29,19 +29,20 @@ The product pictures are real screens of the app running on the made-up demo dat
 | 9 | `19c-status-board-end.png` | Detail: the cars waiting for parts, and the cars that left today |
 | 10 | `29-daily-overview-top.png` | The Daily Overview |
 | 11 | `29-daily-overview-top.png` | Detail: the per-Branch table, parts cost per car and per Mechanic |
+| 12 | `21-revenue-report.png` | The revenue report: what was billed, the daily chart, what is left after parts cost |
 
 ## Excel slides
 
-Slides 12 to 16 show every file the app produces. Slide 12 lists them: three Excel files and the signed requisition's PDF. Slides 13 to 16 show each sheet as a table drawn from the real file, not a picture:
+Slides 13 to 17 show every file the app produces. Slide 13 lists them: three Excel files and the signed requisition's PDF. Slides 14 to 17 show each sheet as a table drawn from the real file, not a picture:
 
 | Slide | File in `docs/sales/excel-samples/` | Sheet |
 |---|---|---|
-| 13 | `parts.xlsx` | สรุป |
-| 14 | `parts.xlsx` | รายการเบิก |
-| 15 | `revenue.xlsx` | รายวัน (the tabs name รายเดือน and รายคัน) |
-| 16 | `office.xlsx` | งานซ่อมที่ปิดแล้ว |
+| 14 | `parts.xlsx` | สรุป |
+| 15 | `parts.xlsx` | รายการเบิก |
+| 16 | `revenue.xlsx` | รายวัน (the tabs name รายเดือน and รายคัน) |
+| 17 | `office.xlsx` | งานซ่อมที่ปิดแล้ว |
 
-The three files were downloaded from the app on the made-up demo data on 2026-12-10, for 1 to 10 December 2569, every Branch. They can be opened in the meeting. `sheets.py` (needs `openpyxl`) turns a sheet into the table's HTML: run it when a sample file changes and paste the output over the matching `<div class="xl">` in `deck.html`. The revenue and office layouts are still provisional in the code (`lib/reports-file.ts`, `lib/office-file.ts`), and the speaker notes ask the owners which columns they want.
+The three files were downloaded from the app on the made-up demo data on 2026-12-10, for 1 to 10 December 2569, every Branch. They can be opened in the meeting. `sheets.py` (needs `openpyxl`) turns a sheet into the table's HTML: run it when a sample file changes and paste the output over the matching `<div class="xl">` in `deck.html`. The revenue and office layouts are still provisional in the code. The revenue screen on slide 12 was captured before the demo closed Visit V-1023, so it shows 12 closed Visits and ฿24,765 where the Excel on slide 16 shows 13 and 26,065.00; retake the screen or the file to make them agree. They are (`lib/reports-file.ts`, `lib/office-file.ts`), and the speaker notes ask the owners which columns they want.
 
 Slides 6, 9 and 11 are detail slides: each follows a product slide and shows parts of the same screens, cut out with a `.crop` box whose position and scale are set in the slide's `style`.
 
@@ -51,5 +52,5 @@ A close-up is the same file shown again, larger, in a `.zoom` box; its position 
 
 - **Slide 2, the daily Excel typed by hand:** the workshop's feedback of 2026-11-18 ([notes](../../interviews/2026-11-18-demo-feedback.md)), which are second-hand. No time or error figure is claimed.
 - **Slide 6, how a status moves:** `carStatus()` in `lib/car-status.ts`. A car reads รออะไหล่ only while the parts room holds a requisition, and ซ่อมเสร็จ only once the Clerk closes the Visit.
-- **Slide 19, Fleetio:** fleetio.com/pricing, read on 2026-12-10: Essential $4 per vehicle per month billed annually ($5 monthly), Professional $7, Premium $10. Fleetio's footnote says these assume a fleet of 5 vehicles and that price depends on fleet size, so the slide gives no baht figure and no total for a fleet. Check the page again before a later meeting.
-- **Slides 18 to 21, the pilot:** the founder's decisions of 2026-12-10 recorded in [docs/sales/README.md](../README.md). The cooperative's database is not connected yet, and slide 20 says so.
+- **Slide 20, Fleetio:** fleetio.com/pricing, read on 2026-12-10: Essential $4 per vehicle per month billed annually ($5 monthly), Professional $7, Premium $10. Fleetio's footnote says these assume a fleet of 5 vehicles and that price depends on fleet size, so the slide gives no baht figure and no total for a fleet. Check the page again before a later meeting.
+- **Slides 19 to 22, the pilot:** the founder's decisions of 2026-12-10 recorded in [docs/sales/README.md](../README.md). The cooperative's database is not connected yet, and slide 21 says so.
