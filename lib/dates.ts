@@ -17,6 +17,35 @@ const INTL_LOCALE: Record<DateLocale, string> = {
 
 type DateStyle = "long" | "short";
 
+/**
+ * Short weekday and month names are fixed here, not asked of `Intl`: a
+ * runtime's ICU data changes how it abbreviates them (Thai "จ." became
+ * "จันทร์", English "Sep" became "Sept"), and a label must not depend on the
+ * server's Node version. Weekdays start on Sunday, as `getUTCDay()` counts.
+ */
+const WEEKDAYS_SHORT: Record<DateLocale, readonly string[]> = {
+  th: ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+const MONTHS_SHORT: Record<DateLocale, readonly string[]> = {
+  th: ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
+
+/** Bangkok's calendar day for an instant, as midnight UTC of that day. */
+function bangkokDay(date: Date): Date {
+  return new Date(`${todayInput(date)}T00:00:00.000Z`);
+}
+
+function weekdayShort(date: Date, locale: DateLocale): string {
+  return WEEKDAYS_SHORT[locale][bangkokDay(date).getUTCDay()];
+}
+
+function monthShort(date: Date, locale: DateLocale): string {
+  return MONTHS_SHORT[locale][bangkokDay(date).getUTCMonth()];
+}
+
 function parts(date: Date, locale: DateLocale, options: Intl.DateTimeFormatOptions) {
   const formatted = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     timeZone: WORKSHOP_TIME_ZONE,
@@ -35,10 +64,11 @@ function parts(date: Date, locale: DateLocale, options: Intl.DateTimeFormatOptio
 export function formatDate(date: Date, locale: DateLocale, style: DateStyle = "long"): string {
   const { pick } = parts(date, locale, {
     day: "numeric",
-    month: style,
+    month: "long",
     year: "numeric",
   });
-  const text = `${pick("day")} ${pick("month")} ${pick("year")}`;
+  const month = style === "short" ? monthShort(date, locale) : pick("month");
+  const text = `${pick("day")} ${month} ${pick("year")}`;
   return locale === "en" ? `${text} BE` : text;
 }
 
@@ -91,14 +121,14 @@ export function formatDateDigits(date: Date): string {
 
 /** Day and month without the year, Bangkok time: "8 ธ.ค." / "8 Dec". */
 export function formatDayMonth(date: Date, locale: DateLocale): string {
-  const { pick } = parts(date, locale, { day: "numeric", month: "short" });
-  return `${pick("day")} ${pick("month")}`;
+  const { pick } = parts(date, locale, { day: "numeric" });
+  return `${pick("day")} ${monthShort(date, locale)}`;
 }
 
 /** Short weekday and day of month, Bangkok time: "จ. 8" / "Mon 8". */
 export function formatDayShort(date: Date, locale: DateLocale): string {
-  const { pick } = parts(date, locale, { weekday: "short", day: "numeric" });
-  return `${pick("weekday")} ${pick("day")}`;
+  const { pick } = parts(date, locale, { day: "numeric" });
+  return `${weekdayShort(date, locale)} ${pick("day")}`;
 }
 
 /** A date input value `days` calendar days later: "2026-12-07", 2 → "2026-12-09". */
@@ -110,7 +140,7 @@ export function addDaysInput(value: string, days: number): string {
 
 /** Short weekday alone, Bangkok time: "จ." / "Mon". For a calendar's column heads. */
 export function formatWeekdayShort(date: Date, locale: DateLocale): string {
-  return parts(date, locale, { weekday: "short" }).pick("weekday");
+  return weekdayShort(date, locale);
 }
 
 /** Month and Buddhist-era year: "ธันวาคม 2569" / "December 2569 BE". */

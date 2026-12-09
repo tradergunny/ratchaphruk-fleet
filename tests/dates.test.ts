@@ -97,6 +97,37 @@ describe("short day labels and day arithmetic (issue 29)", () => {
     expect(formatMonthYear(monday, "en")).toBe("December 2569 BE");
   });
 
+  it("short names do not depend on the runtime's ICU data", () => {
+    // The week of Monday 7 December 2026, each day at 07:00 in Bangkok.
+    const week = (locale: "th" | "en") =>
+      [0, 1, 2, 3, 4, 5, 6].map((i) =>
+        formatWeekdayShort(new Date(Date.UTC(2026, 11, 7 + i)), locale),
+      );
+    expect(week("th")).toEqual(["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]);
+    expect(week("en")).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+
+    const months = (locale: "th" | "en") =>
+      Array.from({ length: 12 }, (_, m) =>
+        formatDayMonth(new Date(Date.UTC(2026, m, 15)), locale).split(" ")[1],
+      );
+    expect(months("th")).toEqual([
+      "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+      "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+    ]);
+    expect(months("en")).toEqual([
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]);
+    expect(formatDate(new Date("2026-09-15T02:30:00Z"), "en", "short")).toBe("15 Sep 2569 BE");
+  });
+
+  it("the short weekday and month are Bangkok's, not the server's", () => {
+    // 18:30 UTC on Monday 30 November is 01:30 on Tuesday 1 December in Bangkok.
+    const lateMonday = new Date("2026-11-30T18:30:00Z");
+    expect(formatDayShort(lateMonday, "th")).toBe("อ. 1");
+    expect(formatDayMonth(lateMonday, "th")).toBe("1 ธ.ค.");
+    expect(formatDate(lateMonday, "en", "short")).toBe("1 Dec 2569 BE");
+  });
+
   it("adds calendar days across a month and a year", () => {
     expect(addDaysInput("2026-12-07", 2)).toBe("2026-12-09");
     expect(addDaysInput("2026-12-31", 1)).toBe("2027-01-01");

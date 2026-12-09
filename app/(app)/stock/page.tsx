@@ -1,26 +1,36 @@
-import { Boxes, History, PackagePlus, PenLine } from "lucide-react";
-import Form from "next/form";
+import { ArrowLeft, Boxes, CircleCheck, History, PackagePlus, PenLine } from "lucide-react";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { BottomTab, BottomTabs } from "@/components/blocks/bottom-tabs";
+import { EmptyState } from "@/components/blocks/empty-state";
 import { Fact } from "@/components/blocks/fact";
 import { SectionTitle } from "@/components/blocks/section-title";
-import { ActionForm, Field } from "@/components/blocks/action-form";
-import { EmptyState } from "@/components/blocks/empty-state";
 import { isLocale } from "@/i18n/config";
 import { formatDate, todayInput } from "@/lib/dates";
 import { can } from "@/lib/permissions";
 import { tenantContext } from "@/lib/session";
-import { countedParts, recentStockEntries, STOCK_KINDS, stockLeft } from "@/lib/stock";
-import { INPUT_CLASS } from "@/lib/ui";
-import { recordStockAction } from "./actions";
+import { countedParts, recentStockEntries, stockLeft } from "@/lib/stock";
+import { cn } from "@/lib/utils";
+import { RecordForm } from "./record-form";
+import { Shelf, type ShelfRow } from "./shelf";
+import { needsAttention, stockLevel } from "./stock-level";
+
+const VIEWS = ["shelf", "history", "record"] as const;
+type View = (typeof VIEWS)[number];
 
 // Parts stock (issue 61): what is left of each counted part at one Branch,
 // and recording stock coming in. The Storekeeper sees their own Branch; the
 // Manager picks one. What is left is worked out, never typed.
+//
+// The Storekeeper works it on the Branch's Tablet, so it follows One Job Per
+// Tablet Screen (DESIGN.md, the parts room): the shelf, the entries, and
+// recording are one screen each. No price is read on this page.
 export default async function StockPage({ searchParams }: PageProps<"/stock">) {
   const { session, db } = await tenantContext("stock.record");
   const params = await searchParams;
   const [t, rawLocale] = await Promise.all([getTranslations("stock"), getLocale()]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
+  const view: View = VIEWS.find((name) => name === params.view) ?? "shelf";
 
   // One after another: the local dev database mixes up simultaneous queries.
   const branches = await db.branch.findMany({
@@ -34,142 +44,154 @@ export default async function StockPage({ searchParams }: PageProps<"/stock">) {
     branches[0];
   const parts = await countedParts(db);
   const left = await stockLeft(db);
-  const entries = branch ? await recentStockEntries(db, { branchId: branch.id }) : [];
+  const entries = branch && view === "history" ? await recentStockEntries(db, { branchId: branch.id }) : [];
   const pickBranch = session.branchId == null && branches.length > 1;
-  const today = todayInput();
 
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
-      <div className="px-2">
-        <h1 className="text-[28px] font-medium tracking-[-0.02em]">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("hint")}</p>
-      </div>
-
-      {pickBranch && branch && (
-        <section className="rounded-card bg-card p-3 shadow-card">
-          <Form action="/stock" className="flex flex-wrap items-end gap-2">
-            <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-              {t("branch")}
-              <select name="branch" defaultValue={branch.id} className={`${INPUT_CLASS} h-12 text-base text-foreground`}>
-                {branches.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className="h-12 rounded-[12px] fill-primary px-5 font-medium hover:brightness-105">
-              {t("show")}
-            </button>
-          </Form>
-        </section>
-      )}
-
-      {parts.length === 0 || !branch ? (
+  if (parts.length === 0 || !branch) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-[18px]">
+        <h1 className="px-2 font-semibold">{t("title")}</h1>
         <EmptyState
           icon={Boxes}
           title={t("emptyTitle")}
           body={can(session.role, "parts.manage") ? t("emptyManager") : t("emptyStaff")}
         />
+      </div>
+    );
+  }
+
+  // The same page at another screen or Branch. A Storekeeper has one Branch, so theirs is never named.
+  const href = (to: View, query: Record<string, string> = {}, branchId = branch.id) => {
+    const search = new URLSearchParams({ ...(pickBranch ? { branch: branchId } : {}), ...(to === "shelf" ? {} : { view: to }), ...query });
+    return search.size ? `/stock?${search}` : "/stock";
+  };
+  const rows: ShelfRow[] = parts.map((part) => {
+    const here = left.get(part.id)?.find((s) => s.branchId === branch.id);
+    return { id: part.id, name: part.name, left: here?.left ?? 0, started: Boolean(here?.started) };
+  });
+
+  if (view === "record") {
+    const asked = typeof params.part === "string" ? params.part : "";
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
+        <div className="flex items-center gap-3">
+          <Link
+            href={href("shelf")}
+            aria-label={t("back")}
+            className="grid size-12 flex-none place-items-center rounded-full bg-card shadow-card outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <ArrowLeft className="size-6" aria-hidden />
+          </Link>
+          <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+            <span className="text-2xl font-semibold">{t("record")}</span>
+            <span className="text-sm text-muted-foreground">{branch.name}</span>
+          </h1>
+        </div>
+        <RecordForm
+          // A row tapped for another part starts the form again.
+          key={`${branch.id}-${asked}`}
+          branchId={branch.id}
+          parts={rows}
+          initialPartId={rows.find((row) => row.id === asked)?.id ?? (rows.length === 1 ? rows[0]!.id : "")}
+          today={todayInput()}
+          doneHref={href("history", { saved: "1" })}
+        />
+      </div>
+    );
+  }
+
+  const attention = rows.filter((row) => needsAttention(stockLevel(row))).length;
+  // What this person just recorded, said back to them.
+  const saved = params.saved === "1" && entries[0]?.recordedByName === session.name ? entries[0] : null;
+  const signed = (entry: { quantity: number; kind: string }) =>
+    entry.quantity > 0 && entry.kind !== "OPENING" ? `+${entry.quantity}` : String(entry.quantity);
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-[18px]">
+      {/* What and where, as one quiet line on the ground. */}
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-2">
+        <h1 className="font-semibold">{t("title")}</h1>
+        {pickBranch ? (
+          <nav aria-label={t("branch")} className="ml-auto flex flex-wrap gap-1.5">
+            {branches.map((option) => (
+              <Link
+                key={option.id}
+                href={href(view, {}, option.id)}
+                aria-current={option.id === branch.id ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center rounded-full px-4 text-[15px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  option.id === branch.id ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {option.name}
+              </Link>
+            ))}
+          </nav>
+        ) : (
+          <span className="text-sm text-muted-foreground">{branch.name}</span>
+        )}
+      </div>
+
+      {/* The screen's one filled action. */}
+      <Link
+        href={href("record")}
+        className="flex h-16 flex-none items-center justify-center gap-2.5 rounded-[18px] fill-primary text-[19px] font-medium outline-none hover:brightness-105 focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <PackagePlus className="size-6" strokeWidth={1.75} aria-hidden />
+        {t("record")}
+      </Link>
+
+      {view === "shelf" ? (
+        <section className="flex flex-col gap-1 rounded-card bg-card px-4 pt-4 pb-2 shadow-card sm:px-5 sm:pt-5" aria-label={t("left")}>
+          <SectionTitle icon={Boxes} title={t("left")} count={rows.length} hint={t("hint")} className="px-1" />
+          <Shelf rows={rows} recordHref={href("record")} />
+        </section>
       ) : (
         <>
-          <section className="rounded-card bg-card p-2 shadow-card" aria-label={t("left")}>
-            <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
-              {t("left")} · {branch.name}
+          {saved && (
+            <p role="status" className="flex items-center gap-2.5 rounded-[18px] bg-ok/10 px-5 py-3.5 font-medium text-ok">
+              <CircleCheck className="size-5 flex-none" aria-hidden />
+              <span className="tabular-nums">
+                {t("savedLine", { part: saved.partName, kind: t(`pick.${saved.kind}`), quantity: signed(saved) })}
+              </span>
             </p>
-            <ul className="divide-y">
-              {parts.map((part) => {
-                const here = left.get(part.id)?.find((s) => s.branchId === branch.id);
-                return (
-                  <li key={part.id} className="flex items-baseline gap-3 px-4 py-3">
-                    <span className="min-w-0 flex-1 font-medium">{part.name}</span>
-                    {here?.started ? (
-                      <span
-                        className={`text-xl font-semibold tabular-nums ${here.left < 0 ? "text-destructive" : ""}`}
-                        data-testid="stock-left"
-                      >
-                        {t("pieces", { count: here.left })}
+          )}
+          <section className="flex flex-col gap-1 rounded-card bg-card px-4 pt-4 pb-2 shadow-card sm:px-5 sm:pt-5">
+            <SectionTitle icon={History} title={t("recent")} hint={t("neverDeleted")} className="px-1" />
+            {entries.length === 0 ? (
+              <p className="px-2 py-6 text-center text-muted-foreground">{t("noEntries")}</p>
+            ) : (
+              <ul className="divide-y">
+                {entries.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3.5 px-2 py-3.5 sm:grid-cols-[92px_minmax(0,1fr)_auto]"
+                  >
+                    <span className="text-sm text-muted-foreground tabular-nums max-sm:col-span-2">
+                      {formatDate(entry.day, locale, "short")}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[17px] leading-snug font-medium">{entry.partName}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-3.5 gap-y-0.5 text-sm text-muted-foreground">
+                        <span>{[t(`pick.${entry.kind}`), entry.note].filter(Boolean).join(" · ")}</span>
+                        <Fact icon={PenLine} label={t("by", { name: entry.recordedByName })}>
+                          {entry.recordedByName}
+                        </Fact>
                       </span>
-                    ) : (
-                      <span className="text-muted-foreground">{t("notStarted")}</span>
-                    )}
+                    </span>
+                    <span className="text-right text-xl font-semibold tabular-nums">{signed(entry)}</span>
                   </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          <section className="rounded-card bg-card px-6 py-5 shadow-card">
-            <SectionTitle icon={PackagePlus} title={t("record")} className="mb-3" />
-            <ActionForm action={recordStockAction} submitLabel={t("save")}>
-              <input type="hidden" name="branchId" value={branch.id} />
-              <Field label={t("part")} className="min-w-56">
-                <select name="partId" required defaultValue={parts.length === 1 ? parts[0]!.id : ""} className={INPUT_CLASS}>
-                  {parts.length > 1 && <option value="" disabled />}
-                  {parts.map((part) => (
-                    <option key={part.id} value={part.id}>
-                      {part.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("kind")} className="min-w-44">
-                <select name="kind" required defaultValue="RECEIVED" className={INPUT_CLASS}>
-                  {STOCK_KINDS.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {t(`kinds.${kind}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("quantity")} hint={t("quantityHint")} className="max-w-44 min-w-32">
-                <input
-                  name="quantity"
-                  required
-                  inputMode="numeric"
-                  pattern="-?[0-9]+"
-                  className={`${INPUT_CLASS} tabular-nums`}
-                />
-              </Field>
-              <Field label={t("day")} className="max-w-44 min-w-36">
-                <input type="date" name="day" required defaultValue={today} max={today} className={INPUT_CLASS} />
-              </Field>
-              <Field label={t("note")} className="min-w-56 flex-1">
-                <input name="note" maxLength={200} placeholder={t("notePlaceholder")} className={INPUT_CLASS} />
-              </Field>
-            </ActionForm>
-            <p className="mt-3 text-sm text-muted-foreground">{t("neverDeleted")}</p>
+                ))}
+              </ul>
+            )}
           </section>
         </>
       )}
 
-      {branch && parts.length > 0 && (
-        <section className="rounded-card bg-card p-2 shadow-card">
-          <SectionTitle icon={History} title={t("recent")} className="px-4 pt-3 pb-1" />
-          {entries.length === 0 ? (
-            <p className="px-4 pb-3 text-muted-foreground">{t("noEntries")}</p>
-          ) : (
-            <ul className="divide-y">
-              {entries.map((entry) => (
-                <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3">
-                  <span className="w-28 text-sm text-muted-foreground">{formatDate(entry.day, locale, "short")}</span>
-                  <span className="min-w-0 flex-1 font-medium">{entry.partName}</span>
-                  <span className="text-sm">{t(`kinds.${entry.kind}`)}</span>
-                  <span className="w-16 text-right font-semibold tabular-nums">
-                    {entry.quantity > 0 && entry.kind !== "OPENING" ? `+${entry.quantity}` : entry.quantity}
-                  </span>
-                  <span className="flex basis-full flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                    {entry.note && <span>{entry.note}</span>}
-                    <Fact icon={PenLine} label={t("by", { name: entry.recordedByName })}>
-                      {entry.recordedByName}
-                    </Fact>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      <BottomTabs label={t("tabsLabel")} columns={2}>
+        <BottomTab href={href("shelf")} active={view === "shelf"} icon={Boxes} label={t("left")} count={attention} waiting />
+        <BottomTab href={href("history")} active={view === "history"} icon={History} label={t("tabHistory")} count={0} />
+      </BottomTabs>
     </div>
   );
 }

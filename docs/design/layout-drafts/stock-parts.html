@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout drafts: the parts room (stock and the Parts List)</title>
+<style>
+  @font-face { font-family: Geist; src: url("../../../app/fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-500-normal.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-600-normal.woff2") format("woff2"); font-weight: 600; }
+  :root {
+    --ground: #e9e9ea; --card: #fff; --soft: #f4f4f5; --pressed: #ececee;
+    --ink: #111113; --muted: #5c5d63; --faint: #77787e; --line: #e6e6e8;
+    --blue: #0a6fe6; --blue-hi: #1a86f4; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
+    --ok: #0b6b2e; --ok-soft: #e7f5ec; --warn: #ad4a08; --warn-soft: #fdf2e8;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+    --float: 0 18px 50px -14px rgba(17,17,19,.32), 0 0 0 1px var(--line);
+    --fill: linear-gradient(180deg, var(--blue-hi), var(--blue-lo));
+    --fill-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", Thonburi, system-ui, sans-serif;
+    font-size: 16px; line-height: 1.5; color: var(--ink); background: #fafafa;
+    font-variant-numeric: tabular-nums; padding: 40px 24px 96px;
+  }
+  .page { width: 1440px; margin: 0 auto; }
+  .page > h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 78ch; margin-top: 8px; }
+  .draft { margin-top: 56px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 18px; max-width: 84ch; }
+  .pair { display: flex; gap: 32px; align-items: flex-start; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* one screen at its real size */
+  .screen { position: relative; background: var(--ground); border-radius: 22px; border: 1px solid #d5d5d8; overflow: hidden; display: flex; flex-direction: column; gap: 18px; padding: 16px 24px 20px; }
+  .tablet { width: 704px; height: 1000px; }
+  .desk { width: 1440px; height: 960px; }
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 18px; }
+  .brand i { width: 44px; height: 44px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--blue); box-shadow: var(--shadow); }
+  .nav { display: flex; gap: 2px; background: var(--card); border-radius: 999px; padding: 6px; box-shadow: var(--shadow); }
+  .nav span { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-weight: 500; color: var(--muted); }
+  .nav .on { color: #fff; background: var(--fill); box-shadow: var(--fill-shadow); }
+  .me { justify-self: end; background: var(--card); border-radius: 999px; padding: 8px 18px; box-shadow: var(--shadow); font-weight: 600; font-size: 14px; }
+  .out { justify-self: end; height: 48px; border-radius: 999px; background: var(--ink); color: #fff; padding: 0 20px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .col { width: 100%; max-width: 768px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; }
+  .col.wide { max-width: 940px; }
+  .card { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
+
+  /* the quiet line on the ground */
+  .where { display: flex; align-items: baseline; gap: 12px; padding: 0 8px; color: var(--muted); font-size: 14px; }
+  .where h3 { font-size: 16px; font-weight: 600; color: var(--ink); }
+  .where .chips { margin-left: auto; display: flex; gap: 6px; align-self: center; }
+  .chip { height: 44px; padding: 0 16px; border-radius: 999px; background: var(--card); display: inline-flex; align-items: center; font-weight: 500; font-size: 15px; color: var(--muted); }
+  .chip.on { background: var(--ink); color: #fff; }
+
+  /* the one filled blue action */
+  .bar { height: 64px; border-radius: 18px; background: var(--fill); box-shadow: var(--fill-shadow); color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; font-weight: 500; flex: none; }
+  .bar svg { width: 24px; height: 24px; }
+
+  .st { display: flex; align-items: flex-start; gap: 12px; }
+  .st i { width: 36px; height: 36px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; flex: none; }
+  .st h4 { font-size: 18px; font-weight: 600; line-height: 36px; }
+  .st h4 span { font-size: 14px; font-weight: 400; color: var(--muted); }
+  .st p { font-size: 14px; color: var(--muted); margin-top: -4px; }
+
+  .find { height: 56px; border-radius: 16px; background: var(--soft); border: 2px solid transparent; display: flex; align-items: center; gap: 12px; padding: 0 16px; color: var(--faint); font-size: 17px; }
+  .find svg { width: 22px; height: 22px; }
+  .find.on { background: var(--card); border-color: var(--blue); color: var(--ink); font-weight: 500; }
+  .find.on svg:last-child { margin-left: auto; color: var(--muted); }
+
+  /* stock: the shelf */
+  .shelf { padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 12px; }
+  .filters { display: flex; gap: 6px; }
+  .f { height: 44px; padding: 0 16px; border-radius: 999px; background: var(--soft); display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .f.on { background: var(--ink); color: #fff; }
+  .f b { font-weight: 600; color: var(--warn); }
+  .srow { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 4px 10px 8px; border-top: 1px solid var(--line); }
+  .srow:first-child { border-top: 0; }
+  .srow .n { flex: 1; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.3; }
+  .srow .n small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .srow .n small.w { color: var(--warn); font-weight: 500; }
+  .srow .q { font-size: 24px; font-weight: 600; letter-spacing: -.01em; text-align: right; white-space: nowrap; }
+  .srow .q span { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+  .srow .q.w { color: var(--warn); }
+  .srow .q.none { font-size: 15px; font-weight: 400; color: var(--muted); }
+  .srow > svg { color: var(--faint); width: 20px; height: 20px; }
+
+  .tabs { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card); border-radius: 999px; padding: 6px; box-shadow: var(--float); }
+  .tabs span { height: 56px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; font-weight: 500; color: var(--muted); }
+  .tabs svg { width: 24px; height: 24px; }
+  .tabs .on { background: var(--blue-soft); color: var(--blue-lo); }
+  .tabs b { border-radius: 999px; padding: 0 10px; font-size: 14px; font-weight: 600; background: rgba(173,74,8,.1); color: var(--warn); }
+
+  /* stock: recording */
+  .back { display: flex; align-items: center; gap: 12px; }
+  .back i { width: 48px; height: 48px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; }
+  .back i svg { width: 24px; height: 24px; }
+  .back h3 { font-size: 24px; font-weight: 600; }
+  .back span { color: var(--muted); font-size: 14px; }
+  .form { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+  .lab { font-size: 14px; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; }
+  .lab em { font-style: normal; margin-left: auto; color: var(--ink); }
+  .lab em b { font-weight: 600; }
+  .in { height: 56px; border-radius: 14px; background: var(--soft); border: 2px solid transparent; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 18px; }
+  .in.ph { color: var(--faint); font-size: 17px; }
+  .in svg { margin-left: auto; color: var(--muted); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--soft); border-radius: 16px; padding: 4px; }
+  .seg span { height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 500; color: var(--muted); }
+  .seg .on { background: var(--ink); color: #fff; }
+  .seg .off { color: #b4b5ba; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .step { display: flex; align-items: center; gap: 8px; }
+  .step i { width: 56px; height: 56px; border-radius: 14px; background: var(--soft); display: grid; place-items: center; flex: none; }
+  .step i svg { width: 24px; height: 24px; }
+  .step b { flex: 1; height: 56px; border-radius: 14px; background: var(--card); border: 2px solid var(--blue); display: grid; place-items: center; font-size: 26px; font-weight: 600; }
+  .after { font-size: 15px; color: var(--muted); margin-top: 8px; }
+  .after b { color: var(--ink); font-weight: 600; }
+  .help { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .help svg { width: 16px; height: 16px; }
+
+  /* stock: the entries */
+  .saved { border-radius: 18px; background: var(--ok-soft); color: var(--ok); padding: 14px 18px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .saved svg { width: 20px; height: 20px; }
+  .erow { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; column-gap: 14px; align-items: baseline; padding: 14px 8px; border-top: 1px solid var(--line); }
+  .erow:first-child { border-top: 0; }
+  .erow time { font-size: 14px; color: var(--muted); }
+  .erow .n { font-size: 17px; font-weight: 500; line-height: 1.3; }
+  .erow .n small { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .erow .n small span { display: inline-flex; align-items: center; gap: 5px; }
+  .erow .n small svg { width: 15px; height: 15px; }
+  .erow .q { font-size: 20px; font-weight: 600; text-align: right; }
+
+  /* the Parts List */
+  .title { display: flex; align-items: center; gap: 16px; padding: 0 8px; }
+  .title h3 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+  .title p { font-size: 14px; color: var(--muted); }
+  .btn { height: 46px; border-radius: 14px; padding: 0 20px; display: inline-flex; align-items: center; gap: 8px; font-weight: 500; white-space: nowrap; }
+  .btn.blue { background: var(--fill); box-shadow: var(--fill-shadow); color: #fff; }
+  .btn.soft { background: var(--card); color: var(--ink); }
+  .btn.ghost { color: var(--muted); padding: 0 12px; }
+  .title .btn { margin-left: auto; }
+  .list { padding: 16px 16px 8px; display: flex; flex-direction: column; overflow: hidden; }
+  .list .find { height: 52px; margin-bottom: 14px; flex: none; }
+  .list > * { flex: none; }
+  .g { display: grid; grid-template-columns: minmax(0, 1fr) 132px 132px 124px 44px; column-gap: 16px; align-items: center; padding: 0 8px; }
+  .g.clerk { grid-template-columns: minmax(0, 1fr) 132px 124px; }
+  .g > .r { text-align: right; }
+  .head { font-size: 13px; color: var(--muted); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .prow { min-height: 54px; border-bottom: 1px solid var(--line); }
+  .prow:last-child { border-bottom: 0; }
+  .prow .n { font-weight: 500; }
+  .prow .n mark { background: none; color: inherit; font-weight: 600; box-shadow: inset 0 -2px 0 var(--blue); }
+  .lvl { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; }
+  .lvl small { font-size: 13px; font-weight: 500; color: var(--warn); }
+  .lvl.w b { color: var(--warn); }
+  .lvl b { font-weight: 500; }
+  .lvl.w b { font-weight: 600; }
+  .dash { text-align: right; color: #b4b5ba; }
+  .nyet { text-align: right; font-size: 13px; color: var(--muted); }
+  .pen { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+  .edit { margin: 8px 0; border-radius: 16px; background: var(--soft); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .edit .fields { display: flex; align-items: flex-end; gap: 10px; }
+  .edit label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+  .edit .box { height: 44px; border-radius: 12px; background: var(--card); border: 1px solid #d4d4d8; display: flex; align-items: center; padding: 0 12px; font-size: 16px; color: var(--ink); font-weight: 500; }
+  .edit .box.focus { border: 2px solid var(--blue); padding: 0 11px; }
+  .edit .more { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+  .edit .more .btn { height: 44px; font-size: 15px; border-radius: 12px; padding: 0 14px; }
+  .edit .more a { margin-left: auto; color: var(--blue-lo); font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+  .count { font-size: 14px; color: var(--muted); padding: 12px 8px 6px; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M16 16h6M19 13v6M21 10V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l2-1.1M3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+  <symbol id="i-boxes" viewBox="0 0 24 24"><path d="M3 9.5 7.5 7 12 9.5v5L7.5 17 3 14.5zM12 9.5 16.5 7 21 9.5v5L16.5 17 12 14.5M7.5 7V2.5M16.5 7V2.5M7.5 12v5M16.5 12v5"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 11 6.5 6.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4M3 17h18M6 17v2M18 17v2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></symbol>
+  <symbol id="i-pack" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7zM3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+</svg>
+
+<div class="page">
+  <h1>The parts room: stock, and the Parts List</h1>
+  <p class="lede">Two screens for two people. สต็อก is the Storekeeper's, on the Branch's Tablet, standing up with dirty hands: one job per screen, every target 44px or more, and never a price. รายการอะไหล่ is the counter's and the Manager's, at a desk: one dense table with the prices. On both, the search stays in reach, figures are tabular and right-aligned, and low or empty stock is said in rust, in words, without a banner. Sample data only.</p>
+
+  <section class="draft">
+    <h2>1. สต็อก on the Tablet: what is on the shelf, and the search narrowing it</h2>
+    <p>Who and where as one quiet line. The one filled blue action, บันทึกของเข้า, is a 64px bar at the top. Then one card: the search box (it stays at the top of the screen as the list scrolls), two filters, and plain rows. A row is the part and what is left; the state is written under the name only when there is something to say. Tapping a row records stock for that part. คงเหลือ and ประวัติ are the two tabs at the bottom edge; the rust number is how many parts are low or out.</p>
+    <div class="pair">
+      <div class="screen tablet">
+        <div class="top"><div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div><span></span><div class="out"><svg><use href="#i-out"/></svg>ออกจากระบบ</div></div>
+        <div class="col">
+          <div class="where"><h3>สต็อกอะไหล่</h3><span>สาขา 1 · วิไล ตัวอย่าง</span></div>
+          <div class="bar"><svg><use href="#i-in"/></svg>บันทึกของเข้า</div>
+          <div class="card shelf">
+            <div class="st"><i><svg><use href="#i-boxes"/></svg></i><div><h4>คงเหลือ <span>(8)</span></h4><p>ระบบนับให้จากของเข้าและที่เซ็นรับแล้ว ไม่ต้องพิมพ์เอง</p></div></div>
+            <div class="find"><svg><use href="#i-search"/></svg>ค้นหาอะไหล่ เช่น ยาง</div>
+            <div class="filters"><span class="f on">ทั้งหมด</span><span class="f">เหลือน้อยหรือหมด <b>3</b></span></div>
+            <div>
+              <div class="srow"><div class="n">น้ำมันเครื่อง 5W-30 (ลิตร)</div><div class="q">46<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">แบตเตอรี่ 12V 45Ah<small class="w">หมด</small></div><div class="q w">0<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">ผ้าเบรกหน้า (ชุด)</div><div class="q">12<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">ยาง 185/65 R15<small class="w">เหลือน้อย</small></div><div class="q w">2<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">ยาง 195/60 R15</div><div class="q">16<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">ไส้กรองน้ำมันเครื่อง<small class="w">ติดลบ นับของจริงแล้วปรับยอด</small></div><div class="q w">-1<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">ใบปัดน้ำฝน 20 นิ้ว</div><div class="q none">ยังไม่เริ่มนับ</div><svg><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+          <div class="tabs"><span class="on"><svg><use href="#i-boxes"/></svg>คงเหลือ <b>3</b></span><span><svg><use href="#i-hist"/></svg>ประวัติ</span></div>
+        </div>
+      </div>
+
+      <div class="screen tablet">
+        <div class="top"><div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div><span></span><div class="out"><svg><use href="#i-out"/></svg>ออกจากระบบ</div></div>
+        <div class="col">
+          <div class="where"><h3>สต็อกอะไหล่</h3><span>สาขา 1 · วิไล ตัวอย่าง</span></div>
+          <div class="bar"><svg><use href="#i-in"/></svg>บันทึกของเข้า</div>
+          <div class="card shelf">
+            <div class="st"><i><svg><use href="#i-boxes"/></svg></i><div><h4>คงเหลือ <span>(2 จาก 8)</span></h4><p>ระบบนับให้จากของเข้าและที่เซ็นรับแล้ว ไม่ต้องพิมพ์เอง</p></div></div>
+            <div class="find on"><svg><use href="#i-search"/></svg>ยาง<svg><use href="#i-x"/></svg></div>
+            <div class="filters"><span class="f on">ทั้งหมด</span><span class="f">เหลือน้อยหรือหมด <b>3</b></span></div>
+            <div>
+              <div class="srow"><div class="n">ยาง 185/65 R15<small class="w">เหลือน้อย</small></div><div class="q w">2<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+              <div class="srow"><div class="n">ยาง 195/60 R15</div><div class="q">16<span>ชิ้น</span></div><svg><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+          <div class="tabs"><span class="on"><svg><use href="#i-boxes"/></svg>คงเหลือ <b>3</b></span><span><svg><use href="#i-hist"/></svg>ประวัติ</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>2. สต็อก on the Tablet: recording stock, and the entries</h2>
+    <p>Left: recording is its own screen, as one requisition is. The part comes chosen from the row that was tapped. The kind is three large choices (the opening count is offered only before the first entry). The quantity has a minus and a plus, because a Tablet's number pad has no minus sign for a correction. One line says what will be left after saving. The filled blue bar finishes the job, after the card. Right: after saving, the entries open with what was just recorded at the top, so a slip is seen at once and fixed with a correction.</p>
+    <div class="pair">
+      <div class="screen tablet">
+        <div class="top"><div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div><span></span><div class="out"><svg><use href="#i-out"/></svg>ออกจากระบบ</div></div>
+        <div class="col">
+          <div class="back"><i><svg><use href="#i-left"/></svg></i><h3>บันทึกของเข้า</h3><span>สาขา 1</span></div>
+          <div class="card form">
+            <div><div class="lab">อะไหล่<em>คงเหลือตอนนี้ <b>2</b> ชิ้น</em></div><div class="in">ยาง 185/65 R15<svg><use href="#i-down"/></svg></div></div>
+            <div><div class="lab">ประเภท</div><div class="seg"><span class="on">รับเข้า</span><span class="off">ยอดยกมา</span><span>ปรับยอด</span></div></div>
+            <div class="two">
+              <div><div class="lab">จำนวน (ชิ้น)</div><div class="step"><i><svg><use href="#i-minus"/></svg></i><b>8</b><i><svg><use href="#i-plus"/></svg></i></div><p class="after">บันทึกแล้วจะคงเหลือ <b>10</b> ชิ้น</p></div>
+              <div><div class="lab">วันที่</div><div class="in">9 ธ.ค. 2569<svg><use href="#i-cal"/></svg></div></div>
+            </div>
+            <div><div class="lab">หมายเหตุ</div><div class="in ph">เช่น เลขใบส่งของ</div></div>
+            <p class="help"><svg><use href="#i-lock"/></svg>แก้หรือลบไม่ได้ ถ้าผิดให้บันทึกปรับยอด</p>
+          </div>
+          <div class="bar">บันทึก</div>
+        </div>
+      </div>
+
+      <div class="screen tablet">
+        <div class="top"><div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div><span></span><div class="out"><svg><use href="#i-out"/></svg>ออกจากระบบ</div></div>
+        <div class="col">
+          <div class="where"><h3>สต็อกอะไหล่</h3><span>สาขา 1 · วิไล ตัวอย่าง</span></div>
+          <div class="bar"><svg><use href="#i-in"/></svg>บันทึกของเข้า</div>
+          <div class="saved"><svg><use href="#i-ok"/></svg>บันทึกแล้ว · ยาง 185/65 R15 รับเข้า +8</div>
+          <div class="card shelf">
+            <div class="st"><i><svg><use href="#i-hist"/></svg></i><div><h4>รายการล่าสุด <span>(5)</span></h4><p>แก้หรือลบไม่ได้ ถ้าผิดให้บันทึกปรับยอด</p></div></div>
+            <div>
+              <div class="erow"><time>9 ธ.ค. 69</time><div class="n">ยาง 185/65 R15<small><span>รับเข้า</span><span><svg><use href="#i-pen"/></svg>วิไล ตัวอย่าง</span></small></div><div class="q">+8</div></div>
+              <div class="erow"><time>8 ธ.ค. 69</time><div class="n">ไส้กรองน้ำมันเครื่อง<small><span>ปรับยอด · นับใหม่ กล่องแตก 2 ชิ้น</span><span><svg><use href="#i-pen"/></svg>วิไล ตัวอย่าง</span></small></div><div class="q">-2</div></div>
+              <div class="erow"><time>7 ธ.ค. 69</time><div class="n">น้ำมันเครื่อง 5W-30 (ลิตร)<small><span>รับเข้า · ใบส่งของ 1042</span><span><svg><use href="#i-pen"/></svg>วิไล ตัวอย่าง</span></small></div><div class="q">+24</div></div>
+              <div class="erow"><time>1 ธ.ค. 69</time><div class="n">ยาง 195/60 R15<small><span>ยอดยกมา</span><span><svg><use href="#i-pen"/></svg>สมศรี ตัวอย่าง</span></small></div><div class="q">16</div></div>
+              <div class="erow"><time>1 ธ.ค. 69</time><div class="n">ยาง 185/65 R15<small><span>ยอดยกมา</span><span><svg><use href="#i-pen"/></svg>สมศรี ตัวอย่าง</span></small></div><div class="q">12</div></div>
+            </div>
+          </div>
+          <div class="tabs"><span><svg><use href="#i-boxes"/></svg>คงเหลือ <b>3</b></span><span class="on"><svg><use href="#i-hist"/></svg>ประวัติ</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>3. รายการอะไหล่ at the counter: the Manager</h2>
+    <p>The title is one line on the ground, with the Manager's one filled blue button, เพิ่มอะไหล่. The card is a table: the search box and the column heads stay at the top while the rows scroll. Name at the left; what is left at each Branch and the price at the right, in tabular figures. A part that is not counted shows a dash; a low or empty shelf is the figure in rust with the word beside it. The pencil opens the row in place on Soft Grey: name, price, and whether its stock is counted. While a row is open its บันทึก is the filled blue and เพิ่มอะไหล่ steps back to white, so the view still has one.</p>
+    <div class="screen desk">
+      <div class="top">
+        <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+        <div class="nav"><span><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-car"/></svg>สถานะรถ</span><span><svg><use href="#i-cal"/></svg>นัดซ่อม</span><span><svg><use href="#i-clip"/></svg>ใบเบิก</span><span class="on"><svg><use href="#i-pack"/></svg>อะไหล่</span></div>
+        <div class="me">สมหมาย ตัวอย่าง</div>
+      </div>
+      <div class="col wide">
+        <div class="title"><div><h3>รายการอะไหล่</h3><p>รายการเดียวใช้ทุกสาขา ช่างและห้องอะไหล่ไม่เห็นราคา</p></div><span class="btn soft"><svg><use href="#i-plus"/></svg>เพิ่มอะไหล่</span></div>
+        <div class="card list">
+          <div class="find"><svg><use href="#i-search"/></svg>ค้นหาอะไหล่ เช่น ผ้าเบรก</div>
+          <div class="g head"><span>อะไหล่</span><span class="r">คงเหลือ สาขา 1</span><span class="r">คงเหลือ สาขา 2</span><span class="r">ราคา</span><span></span></div>
+          <div class="g prow"><span class="n">กรองอากาศ</span><span class="dash">–</span><span class="dash">–</span><span class="r">฿320</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">น้ำมันเครื่อง 5W-30 (ลิตร)</span><span class="lvl"><b>46</b></span><span class="lvl"><b>30</b></span><span class="r">฿185</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">แบตเตอรี่ 12V 45Ah</span><span class="lvl w"><small>หมด</small><b>0</b></span><span class="lvl"><b>5</b></span><span class="r">฿2,450</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">ผ้าเบรกหน้า (ชุด)</span><span class="lvl"><b>12</b></span><span class="lvl"><b>9</b></span><span class="r">฿750</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="edit">
+            <div class="fields">
+              <label style="flex:1">ชื่ออะไหล่<span class="box">ยาง 185/65 R15</span></label>
+              <label style="width:150px">ราคา (บาท)<span class="box focus" style="justify-content:flex-end">1,850</span></label>
+              <span class="btn blue" style="height:44px;border-radius:12px">บันทึก</span><span class="btn ghost" style="height:44px">ยกเลิก</span>
+            </div>
+            <div class="more"><span class="btn soft">เลิกนับสต็อก</span>อะไหล่ที่นับสต็อก บันทึกของเข้าได้ที่หน้าสต็อก และแสดงจำนวนคงเหลือ<a>บันทึกของเข้า<svg><use href="#i-right"/></svg></a></div>
+          </div>
+          <div class="g prow" style="border-top:1px solid var(--line)"><span class="n">ยาง 195/60 R15</span><span class="lvl"><b>16</b></span><span class="nyet">ยังไม่เริ่มนับ</span><span class="r">฿2,100</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">ลูกปืนล้อหน้า</span><span class="dash">–</span><span class="dash">–</span><span class="r">฿680</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">หลอดไฟหน้า H4</span><span class="dash">–</span><span class="dash">–</span><span class="r">฿120</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">ไส้กรองน้ำมันเครื่อง</span><span class="lvl w"><small>ติดลบ</small><b>-1</b></span><span class="lvl w"><small>เหลือน้อย</small><b>3</b></span><span class="r">฿140</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+          <div class="g prow"><span class="n">ใบปัดน้ำฝน 20 นิ้ว</span><span class="nyet">ยังไม่เริ่มนับ</span><span class="nyet">ยังไม่เริ่มนับ</span><span class="r">฿260</span><span class="pen"><svg><use href="#i-pen"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>4. รายการอะไหล่ at the counter: the Clerk, searching</h2>
+    <p>The same table for the Clerk, who reads and does not change it: no pencil, no blue button, and only their own Branch's shelf. Results follow the typing; the count under the table says how many matched.</p>
+    <div class="screen desk" style="height:560px">
+      <div class="top">
+        <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+        <div class="nav"><span><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-cal"/></svg>นัดซ่อม</span><span><svg><use href="#i-clip"/></svg>ใบเบิก</span><span class="on"><svg><use href="#i-pack"/></svg>อะไหล่</span></div>
+        <div class="me">สมศรี ตัวอย่าง</div>
+      </div>
+      <div class="col wide">
+        <div class="title"><div><h3>รายการอะไหล่</h3><p>รายการเดียวใช้ทุกสาขา ช่างและห้องอะไหล่ไม่เห็นราคา</p></div></div>
+        <div class="card list">
+          <div class="find on"><svg><use href="#i-search"/></svg>ยาง<svg><use href="#i-x"/></svg></div>
+          <div class="g clerk head"><span>อะไหล่</span><span class="r">คงเหลือ</span><span class="r">ราคา</span></div>
+          <div class="g clerk prow"><span class="n"><mark>ยาง</mark> 185/65 R15</span><span class="lvl w"><small>เหลือน้อย</small><b>2</b></span><span class="r">฿1,850</span></div>
+          <div class="g clerk prow"><span class="n"><mark>ยาง</mark> 195/60 R15</span><span class="lvl"><b>16</b></span><span class="r">฿2,100</span></div>
+          <div class="g clerk prow"><span class="n"><mark>ยาง</mark>ปัดน้ำฝน (คู่)</span><span class="dash">–</span><span class="r">฿90</span></div>
+          <p class="count">3 รายการ</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
