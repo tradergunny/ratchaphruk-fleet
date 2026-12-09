@@ -245,7 +245,8 @@
       "below": "Below zero"
     },
     "editOf": "Edit {name}",
-    "added": "Added “{name}”"
+    "added": "Added “{name}”",
+    "stockHistory": "Stock history"
   },
   "req": {
     "new": "Request parts",

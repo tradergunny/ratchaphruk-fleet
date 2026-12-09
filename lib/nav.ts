@@ -17,7 +17,8 @@ export const NAV_ITEMS = [
   { href: "/overview", key: "overview", any: ["overview.view"] },
   { href: "/reports", key: "reports", any: ["reports.view"] },
   { href: "/parts", key: "parts", any: ["parts.view"] },
-  { href: "/stock", key: "stock", any: ["stock.record"] },
+  // Reached from อะไหล่ by whoever has it (founder's choice, 2026-12-09).
+  { href: "/stock", key: "stock", any: ["stock.record"], unless: "parts.view" },
   // Reached from ตั้งค่า by whoever has it (founder's choice, 2026-12-09).
   { href: "/tablet-setup", key: "tablet", any: ["tablet.manage"], unless: "branch.manage" },
   { href: "/settings", key: "settings", any: ["branch.manage"] },
@@ -70,8 +71,9 @@ export function carHref(carId: string, from: CarFrom, back?: { plate?: string; v
 // and neither does one opened from the office lists, out of the menu.
 const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null };
 
-// A page reached from another one keeps that one lit too: Tablets from Settings.
-const ALSO_UNDER: Record<string, string> = { "/tablet-setup": "/settings" };
+// A page reached from another one keeps that one lit too: Tablets from
+// Settings, and Stock from Parts.
+const ALSO_UNDER: Record<string, string> = { "/tablet-setup": "/settings", "/stock": "/parts" };
 
 /**
  * Whether the page at `pathname` belongs to this menu item. `from` is the
