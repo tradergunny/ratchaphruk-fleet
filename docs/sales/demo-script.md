@@ -9,10 +9,10 @@ Site: https://ratchaphruk-fleet.vercel.app · Car: **ทก 1201** (บุญม
 1. Reseed, so "today" is today and ทก 1201 is not yet in the workshop. It wipes the demo Workshop and takes about a minute:
 
    ```bash
-   (set -a; . ./.env.demo.local; set +a; DEMO_DATA=1 SEED_RESET=1 npm run db:seed)
+   (set -a; . ./.env.demo.local; set +a; unset SEED_PASSWORD SEED_PIN; DEMO_DATA=1 SEED_RESET=1 npm run db:seed)
    ```
 
-2. Open three Chrome windows and sign in. The password and PIN are `SEED_PASSWORD` and `SEED_PIN` in `.env.demo.local`. Switch windows with **Cmd+`**.
+2. Open three Chrome windows and sign in. The password is `demo1234` and the PIN is `1234`, the same as on a laptop (the `unset` above keeps it so). Switch windows with **Cmd+`**.
 
    | Window | Chrome profile | Sign in | Leave open on |
    | --- | --- | --- | --- |
