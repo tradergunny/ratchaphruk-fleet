@@ -97,7 +97,7 @@ export async function addCooperative(_prev: FormState, formData: FormData): Prom
   const { session, db } = await tenantContext("cooperative.manage");
   const result = await createCooperative(db, session.workshopId, text(formData, "name"));
   if (!result.ok) return { error: result.error };
-  revalidatePath("/settings");
+  revalidatePath("/settings", "layout");
   return { ok: true };
 }
 
@@ -105,7 +105,7 @@ export async function setOilChangeIntervalAction(_prev: FormState, formData: For
   const { session } = await tenantContext("workshop.settings");
   const result = await setOilChangeInterval(actorOf(session), text(formData, "intervalKm"));
   if (!result.ok) return { error: result.error };
-  revalidatePath("/settings");
+  revalidatePath("/settings", "layout");
   revalidatePath("/appointments/oil-changes");
   return { ok: true };
 }
@@ -116,7 +116,7 @@ export async function setOilChangeTypesAction(_prev: FormState, formData: FormDa
     db,
     formData.getAll("repairTypeId").map(String),
   );
-  revalidatePath("/settings");
+  revalidatePath("/settings", "layout");
   revalidatePath("/appointments/oil-changes");
   return { ok: true };
 }
