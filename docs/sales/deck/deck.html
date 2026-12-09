@@ -72,7 +72,16 @@ h1 { font-size: 60px; line-height: 1.22; letter-spacing: -0.012em; margin: 0; te
   background: var(--warn-soft); color: var(--warn); text-align: center; }
 .shot.waiting b { font-size: 30px; } .shot.waiting span { font-size: 20px; }
 
-/* Slide 6: how a car's status moves. */
+.pills { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 30px; }
+.pill { display: inline-flex; align-items: center; gap: 14px; border-radius: 999px; padding: 10px 26px 10px 20px; font-size: 32px; font-weight: 600; background: var(--card); box-shadow: var(--shadow); }
+.pill::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: currentColor; }
+.pill.ok { color: #11692f; background: #e8f6ed; }
+.sheet { position: absolute; left: 476px; top: 96px; width: 780px; height: 536px; margin: 0; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--float); }
+.sheet img { display: block; width: 100%; }
+.tagline { align-self: flex-start; margin-top: 26px; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 24px; font-size: 26px; font-weight: 500; }
+.fine { margin-top: 22px; font-size: 17px; color: var(--muted); }
+
+/* How a car's status moves. */
 .tally { position: relative; height: 118px; margin-top: 22px; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); background: var(--card); }
 .tally img { display: block; max-width: none; width: 1175px; margin: -126px 0 0 -20px; }
 .flow { flex: 1; margin-top: 16px; position: relative; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
@@ -199,8 +208,19 @@ body.notes-print .help { display: none; }
 
 <!-- 6 -->
 <section class="slide">
-  <h1>รถแต่ละคันอยู่ขั้นไหน ดูได้ทันที</h1>
-  <div class="tally"><img src="../screenshots/14-status-board-waiting-parts-3.png" alt="ตัวเลขสถานะรถสี่กล่อง"></div>
+  <div class="words">
+    <h1>รถคันไหน<br>ซ่อมอยู่ หรือ<br>ซ่อมเสร็จแล้ว<br>ดูได้ทันที</h1>
+    <div class="pills"><span class="pill">ซ่อมอยู่</span><span class="pill ok">ซ่อมเสร็จ</span></div>
+  </div>
+  <figure class="shot" data-label="หน้าสถานะรถ"><img src="../screenshots/19c-status-board-end.png" alt="หน้าสถานะรถ"></figure>
+  <div class="zoom" style="left:716px; top:520px; width:501px; height:103px;"><img src="../screenshots/19c-status-board-end.png" alt="" style="width:1037px; margin:-112px 0 0 -518px;"></div>
+  <aside class="notes">เรื่องที่ท่านถามไว้: รถคันนี้ซ่อมอยู่ หรือซ่อมเสร็จแล้ว หน้าสถานะรถตอบได้ทันที ทุกคัน ทุกสาขา ข้างบนเป็นตัวเลขสี่กล่อง รออะไหล่ รอซ่อม ซ่อมอยู่ และซ่อมเสร็จวันนี้ ข้างล่างเป็นรายชื่อรถ พร้อมจำนวนวันที่อยู่ในอู่ รถที่รออะไหล่ขึ้นก่อน เพราะเป็นคันที่ติดอยู่ ชี้ที่สองกล่องขวา: ซ่อมอยู่ 3 คัน ซ่อมเสร็จวันนี้ 3 คัน (ข้อมูลสมมติ)</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h1>สถานะขยับเอง ไม่มีใครต้องกด</h1>
+  <div class="tally"><img src="../screenshots/19c-status-board-end.png" alt="ตัวเลขสถานะรถสี่กล่อง"></div>
     <div class="flow">
       <svg viewBox="0 0 1152 400" preserveAspectRatio="xMidYMid meet" aria-label="สถานะรถ: รอซ่อม ไป ซ่อมอยู่ ไป ซ่อมเสร็จ และ รออะไหล่ ระหว่างซ่อม">
         <defs>
@@ -231,22 +251,33 @@ body.notes-print .help { display: none; }
         </g>
       </svg>
     </div>
-  <div class="line" style="margin:14px 0 8px; font-size:28px;">ไม่มีใครต้องกดเปลี่ยนสถานะ ตัวเลขขยับเอง</div>
+  <div style="height:8px"></div>
   <aside class="notes">หน้าสถานะรถมีตัวเลข 4 กล่อง ตัวเลขขยับแบบนี้ เคาน์เตอร์เปิดงานซ่อม รถอยู่ที่ รอซ่อม พอช่างบันทึกงานแรก ย้ายไป ซ่อมอยู่ ถ้าช่างแจ้งเบิกอะไหล่และห้องอะไหล่ยังไม่จ่าย รถไปอยู่ รออะไหล่ จ่ายของแล้วกลับมา ซ่อมอยู่ และเมื่อเคาน์เตอร์ปิดงาน จึงเป็น ซ่อมเสร็จ ไม่มีใครต้องมากดเปลี่ยนสถานะเอง ข้อควรรู้: ถ้าซ่อมเสร็จแล้วแต่เคาน์เตอร์ยังไม่ปิดงาน ระบบยังแสดงว่า ซ่อมอยู่</aside>
 </section>
 
-<!-- 7 -->
+<!-- 8 -->
 <section class="slide">
   <div class="words">
-    <h1>เจ้าของดู<br>ภาพรวมได้ทุกวัน<br>Excel ออกให้เอง</h1>
-    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ที่ใช้วันนี้</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รถคันไหน ใครเบิก</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>กดโหลด Excel ได้เลย</li></ul>
+    <h1>เจ้าของดู<br>ภาพรวม<br>ได้ทุกวัน</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รถเข้า รถเสร็จ ทุกสาขา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ที่ใช้วันนี้</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รถคันไหน ใครเบิก</li></ul>
   </div>
   <figure class="shot" data-label="หน้าภาพรวมประจำวัน"><img src="../screenshots/29-daily-overview-top.png" alt="หน้าภาพรวมประจำวัน"></figure>
-  <div class="zoom" style="left:940px; top:420px; width:290px; height:238px;"><img src="../screenshots/29-daily-overview-top.png" alt="" style="width:1325px; margin:-510px 0 0 -990px;"></div>
-  <aside class="notes">นี่คือคำตอบของสไลด์ที่ 2 ภาพรวมประจำวันมาจากใบเบิกที่ช่างเซ็นรับระหว่างวัน ไม่มีใครพิมพ์ซ้ำ ท่านเห็นรถเข้า รถเสร็จ อะไหล่ที่ใช้ รถคันไหน ใครเบิก แยกตามสาขา แล้วกดโหลดเป็น Excel ได้ เดี๋ยวตอนเปิดระบบจะกดให้ดูจริง</aside>
+  <aside class="notes">ทุกเช้าท่านเปิดหน้าภาพรวมประจำวันได้เอง จากมือถือก็ได้ เห็นรถเข้า รถเสร็จ ใบเบิกที่ยังค้าง และค่าอะไหล่ของแต่ละสาขา ด้านขวาเป็นอะไหล่ที่ใช้ แยกตามรถและตามช่าง ทั้งหมดมาจากใบเบิกที่ช่างเซ็นรับระหว่างวัน ไม่มีใครพิมพ์ซ้ำ</aside>
 </section>
 
-<!-- 8 -->
+<!-- 9 -->
+<section class="slide">
+  <div class="words">
+    <h1 style="font-size:64px;">Excel อะไหล่<br>ออกให้เอง</h1>
+    <div class="tagline">ไม่ต้องพิมพ์เองอีกต่อไป</div>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>กดโหลดครั้งเดียว</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ จำนวน ราคา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รวมยอดให้เสร็จ</li></ul>
+    <div class="fine">ไฟล์ตัวอย่างจากระบบ · ข้อมูลสมมติ</div>
+  </div>
+  <figure class="sheet"><img src="../screenshots/32-parts-excel.png" alt="ไฟล์ Excel รายงานการเบิกอะไหล่ ตัวอย่าง"></figure>
+  <aside class="notes">นี่คือคำตอบของสไลด์ที่ 2 และเป็นเรื่องสำคัญที่สุดของวันนี้ ไฟล์ Excel รายงานการเบิกอะไหล่ ที่ทุกวันนี้พนักงานต้องพิมพ์เอง ระบบทำให้เอง กดดาวน์โหลดครั้งเดียว เลือกสาขาและช่วงวันได้ มีรายการอะไหล่ จำนวนที่เบิก ราคา และยอดรวม อีกแผ่นหนึ่งเป็นรายการเบิกทุกใบ บอกทะเบียนรถและช่างที่เซ็นรับ นี่เป็นไฟล์ตัวอย่างจากข้อมูลสมมติ ถามท่านว่า หน้าตาแบบนี้ใกล้กับไฟล์ที่ใช้อยู่ไหม อยากเพิ่มหรือตัดคอลัมน์ไหน เดี๋ยวตอนเปิดระบบจะกดโหลดให้ดูจริง</aside>
+</section>
+
+<!-- 10 -->
 <section class="slide">
   <h1>แต่ละคนเห็นเฉพาะงานของตัวเอง</h1>
   <div class="center" style="gap:16px;">
@@ -259,7 +290,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">สิทธิ์แบ่งตามที่ท่านกำหนดไว้ ช่าง ห้องอะไหล่ และฝ่ายขาย ไม่เห็นราคา เห็นราคาเฉพาะเคาน์เตอร์และผู้บริหาร พนักงานแต่ละคนเห็นเฉพาะสาขาของตัวเอง ส่วนท่านเห็นทุกสาขา ถามท่านว่าแบ่งแบบนี้ตรงกับที่ต้องการไหม</aside>
 </section>
 
-<!-- 9 -->
+<!-- 11 -->
 <section class="slide">
   <h1>ข้อมูลเป็นของสหกรณ์<br>เราอ่านอย่างเดียว</h1>
   <div class="center">
@@ -270,7 +301,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">เรื่องข้อมูล สามข้อ หนึ่ง เราอ่านจากโปรแกรมเดิมอย่างเดียว ไม่เขียนกลับ โปรแกรมเดิมยังเป็นหลักฐานหลัก สอง จะไม่มีข้อมูลจริงเข้าระบบจนกว่าผู้มีอำนาจจะลงนามหนังสืออนุญาต วันนี้ขอฝากฉบับร่างให้อ่านก่อน และร่างนี้ยังต้องให้ผู้รู้กฎหมายตรวจอีกครั้ง สาม ถ้าหยุดใช้ เราส่งข้อมูลคืนเป็นไฟล์ แล้วลบภายใน 30 วัน พร้อมยืนยันเป็นหนังสือ</aside>
 </section>
 
-<!-- 10 -->
+<!-- 12 -->
 <section class="slide">
   <h1>ทดลองฟรี 14 วัน แล้วค่อยตกลงราคากัน</h1>
   <div style="flex:1; display:flex; gap:28px;">
@@ -281,7 +312,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">โปรแกรมบริหารรถจากต่างประเทศคิดเงินเป็นรายคันต่อเดือน ตัวอย่างคือ Fleetio ราคาบนเว็บเริ่มที่ 4 ดอลลาร์ต่อคันต่อเดือน เราคิดแบบเดียวกันคือต่อคันต่อเดือน แต่วันนี้ยังไม่เสนอตัวเลข ขอให้ท่านลองใช้ฟรี 14 วันก่อน แล้วค่อยตกลงราคากัน ครบ 14 วันแล้วระบบยังใช้ได้ฟรีจนกว่าจะตกลงราคาเป็นลายลักษณ์อักษร หรือท่านบอกให้หยุด อย่าแปลงเป็นเงินบาทหรือคูณจำนวนรถบนเวที เพราะราคาของ Fleetio สำหรับรถจำนวนมากไม่ได้เปิดเผย</aside>
 </section>
 
-<!-- 11 -->
+<!-- 13 -->
 <section class="slide">
   <h1>เริ่มได้ใน 4 ขั้น</h1>
   <div class="center" style="gap:14px;">
@@ -294,7 +325,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">พูดตรง ๆ ว่าวันนี้ระบบยังไม่ได้เชื่อมกับฐานข้อมูลของท่าน สิ่งที่เห็นเป็นข้อมูลสมมติ การเชื่อมคือขั้นที่ 1 เริ่มวันที่ท่านลงนามหนังสืออนุญาต โดยขอความช่วยเหลือจากผู้ดูแลโปรแกรมเดิม ช่วงนี้ยังไม่นับ 14 วัน เชื่อมเสร็จเราไปสอนพนักงานที่สาขา วันแรกที่ใช้จริงนับเป็นวันที่ 1 วันที่ 14 นัดคุยกันสั้น ๆ ส่วนการนัดซ่อมผ่าน LINE จะเชื่อมกับบัญชี LINE ของสหกรณ์เองหลังช่วงทดลอง ช่วงทดลองยังไม่ส่งข้อความถึงคนขับ</aside>
 </section>
 
-<!-- 12 -->
+<!-- 14 -->
 <section class="slide">
   <h1>วันนี้ขอ 3 อย่าง</h1>
   <div class="asks">
