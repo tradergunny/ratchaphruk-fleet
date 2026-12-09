@@ -42,7 +42,9 @@ Slides 13 to 17 show every file the app produces. Slide 13 lists them: three Exc
 | 16 | `revenue.xlsx` | รายวัน (the tabs name รายเดือน and รายคัน) |
 | 17 | `office.xlsx` | งานซ่อมที่ปิดแล้ว |
 
-The three files were downloaded from the app on the made-up demo data on 2026-12-10, for 1 to 10 December 2569, every Branch. They can be opened in the meeting. `sheets.py` (needs `openpyxl`) turns a sheet into the table's HTML: run it when a sample file changes and paste the output over the matching `<div class="xl">` in `deck.html`. The revenue and office layouts are still provisional in the code. The revenue screen on slide 12 was captured before the demo closed Visit V-1023, so it shows 12 closed Visits and ฿24,765 where the Excel on slide 16 shows 13 and 26,065.00; retake the screen or the file to make them agree. They are (`lib/reports-file.ts`, `lib/office-file.ts`), and the speaker notes ask the owners which columns they want.
+The three files were downloaded from the app on the made-up demo data on 2026-12-10, for 1 to 10 December 2569, every Branch. They can be opened in the meeting. `sheets.py` (needs `openpyxl`) turns a sheet into the table's HTML: run it when a sample file changes and paste the output over the matching `<div class="xl">` in `deck.html`. The revenue and office layouts are still provisional in the code (`lib/reports-file.ts`, `lib/office-file.ts`), and the speaker notes ask the owners which columns they want.
+
+The revenue screen on slide 12 was captured before the demo closed Visit V-1023, so it shows 12 closed Visits and ฿24,765 where the Excel on slide 16 shows 13 and 26,065.00. Retake the screen or the file to make them agree.
 
 Slides 6, 9 and 11 are detail slides: each follows a product slide and shows parts of the same screens, cut out with a `.crop` box whose position and scale are set in the slide's `style`.
 
