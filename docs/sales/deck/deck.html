@@ -78,6 +78,13 @@ h1 { font-size: 60px; line-height: 1.22; letter-spacing: -0.012em; margin: 0; te
 .pill.ok { color: #11692f; background: #e8f6ed; }
 .sheet { position: absolute; left: 476px; top: 96px; width: 780px; height: 536px; margin: 0; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--float); }
 .sheet img { display: block; width: 100%; }
+.crop { position: absolute; overflow: hidden; border-radius: 18px; background: #e4e4e6; box-shadow: var(--float); }
+.crop img { display: block; max-width: none; }
+.cap { position: absolute; display: flex; align-items: center; gap: 14px; font-size: 27px; font-weight: 600; }
+.cap .n { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 22px; }
+.foot { position: absolute; left: 72px; right: 72px; text-align: center; font-size: 28px; font-weight: 500; }
+.pill.wait { color: #ad4a08; background: #fdf2e8; }
+.say { position: absolute; display: flex; align-items: center; gap: 20px; font-size: 30px; font-weight: 500; }
 .tagline { align-self: flex-start; margin-top: 26px; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 24px; font-size: 26px; font-weight: 500; }
 .fine { margin-top: 22px; font-size: 17px; color: var(--muted); }
 
@@ -208,6 +215,17 @@ body.notes-print .help { display: none; }
 
 <!-- 6 -->
 <section class="slide">
+  <h1>เบิกอะไหล่ 3 ขั้น จบบนแท็บเล็ต</h1>
+  <div class="crop" style="left:72px; top:176px; width:362px; height:290px;"><img src="../screenshots/12-mechanic-parts-request.png" alt="ช่างเลือกอะไหล่แล้วส่งใบเบิก" style="width:556px; margin:-36px 0 0 -97px;"></div>
+  <div class="crop" style="left:459px; top:176px; width:362px; height:279px;"><img src="../screenshots/15-storekeeper-queue.png" alt="ห้องอะไหล่เห็นใบเบิกที่ค้างอยู่" style="width:417px; margin:-36px 0 0 -27px;"></div>
+  <div class="crop" style="left:846px; top:176px; width:362px; height:290px;"><img src="../screenshots/16-mechanic-signs.png" alt="ช่างเซ็นรับของบนแท็บเล็ต" style="width:556px; margin:-104px 0 0 -97px;"></div>
+  <div class="cap" style="left:72px; top:492px; width:362px;"><span class="n">1</span>ช่างแจ้งเบิก</div><div class="cap" style="left:459px; top:492px; width:362px;"><span class="n">2</span>ห้องอะไหล่จ่ายของ</div><div class="cap" style="left:846px; top:492px; width:362px;"><span class="n">3</span>ช่างเซ็นรับ</div>
+  <div class="foot" style="top:590px;">ทุกขั้นมีชื่อและเวลา ไม่มีกระดาษ ไม่มีใครพิมพ์ซ้ำ</div>
+  <aside class="notes">ขยายสไลด์ก่อนหน้าให้เห็นทีละขั้น หนึ่ง ช่างเลือกอะไหล่บนแท็บเล็ต กดส่งใบเบิก สอง ห้องอะไหล่เห็นใบเบิกขึ้นเองทันที ไม่ต้องเดินมาบอก แล้วจ่ายของ สาม ช่างเซ็นรับบนจอ ระบบเก็บชื่อคนเบิก คนจ่าย คนรับ พร้อมเวลา และเก็บเป็น PDF จุดสำคัญ: ข้อมูลชุดนี้เองที่กลายเป็นไฟล์ Excel ตอนท้าย จึงไม่ต้องมีใครพิมพ์ซ้ำ</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
   <div class="words">
     <h1>รถคันไหน<br>ซ่อมอยู่ หรือ<br>ซ่อมเสร็จแล้ว<br>ดูได้ทันที</h1>
     <div class="pills"><span class="pill">ซ่อมอยู่</span><span class="pill ok">ซ่อมเสร็จ</span></div>
@@ -217,7 +235,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">เรื่องที่ท่านถามไว้: รถคันนี้ซ่อมอยู่ หรือซ่อมเสร็จแล้ว หน้าสถานะรถตอบได้ทันที ทุกคัน ทุกสาขา ข้างบนเป็นตัวเลขสี่กล่อง รออะไหล่ รอซ่อม ซ่อมอยู่ และซ่อมเสร็จวันนี้ ข้างล่างเป็นรายชื่อรถ พร้อมจำนวนวันที่อยู่ในอู่ รถที่รออะไหล่ขึ้นก่อน เพราะเป็นคันที่ติดอยู่ ชี้ที่สองกล่องขวา: ซ่อมอยู่ 3 คัน ซ่อมเสร็จวันนี้ 3 คัน (ข้อมูลสมมติ)</aside>
 </section>
 
-<!-- 7 -->
+<!-- 8 -->
 <section class="slide">
   <h1>สถานะขยับเอง ไม่มีใครต้องกด</h1>
   <div class="tally"><img src="../screenshots/19c-status-board-end.png" alt="ตัวเลขสถานะรถสี่กล่อง"></div>
@@ -255,7 +273,17 @@ body.notes-print .help { display: none; }
   <aside class="notes">หน้าสถานะรถมีตัวเลข 4 กล่อง ตัวเลขขยับแบบนี้ เคาน์เตอร์เปิดงานซ่อม รถอยู่ที่ รอซ่อม พอช่างบันทึกงานแรก ย้ายไป ซ่อมอยู่ ถ้าช่างแจ้งเบิกอะไหล่และห้องอะไหล่ยังไม่จ่าย รถไปอยู่ รออะไหล่ จ่ายของแล้วกลับมา ซ่อมอยู่ และเมื่อเคาน์เตอร์ปิดงาน จึงเป็น ซ่อมเสร็จ ไม่มีใครต้องมากดเปลี่ยนสถานะเอง ข้อควรรู้: ถ้าซ่อมเสร็จแล้วแต่เคาน์เตอร์ยังไม่ปิดงาน ระบบยังแสดงว่า ซ่อมอยู่</aside>
 </section>
 
-<!-- 8 -->
+<!-- 9 -->
+<section class="slide">
+  <h1>คันไหนติดอยู่ เพราะอะไร ก็เห็น</h1>
+  <div class="crop" style="left:72px; top:176px; width:1136px; height:203px;"><img src="../screenshots/19c-status-board-end.png" alt="รถที่รออะไหล่ พร้อมจำนวนวัน" style="width:1581px; margin:-444px 0 0 -26px;"></div>
+  <div class="crop" style="left:836px; top:404px; width:372px; height:261px;"><img src="../screenshots/19c-status-board-end.png" alt="รถที่ซ่อมเสร็จและออกจากอู่วันนี้" style="width:1580px; margin:-346px 0 0 -1181px;"></div>
+  <div class="say" style="left:72px; top:440px;"><span class="pill wait">รออะไหล่</span>รอมากี่วัน ค้างที่ใคร</div>
+  <div class="say" style="left:72px; top:540px;"><span class="pill ok">ซ่อมเสร็จ</span>เสร็จกี่โมง สาขาไหน</div>
+  <aside class="notes">ขยายหน้าสถานะรถ แถวบนคือรถที่ติดอยู่ ทข 3410 อยู่ในอู่มา 2 วัน ตัวหนังสือสีส้มบอกเหตุผล: ห้องอะไหล่ยังไม่จ่าย 1 ใบ ท่านจึงรู้ว่าต้องตามที่ใคร ไม่ต้องโทรถามอู่ กล่องขวาคือรถที่ซ่อมเสร็จและออกจากอู่วันนี้ มีเวลาและสาขา คนขับโทรมาถาม เคาน์เตอร์ตอบได้ทันที (ข้อมูลสมมติ)</aside>
+</section>
+
+<!-- 10 -->
 <section class="slide">
   <div class="words">
     <h1>เจ้าของดู<br>ภาพรวม<br>ได้ทุกวัน</h1>
@@ -265,7 +293,18 @@ body.notes-print .help { display: none; }
   <aside class="notes">ทุกเช้าท่านเปิดหน้าภาพรวมประจำวันได้เอง จากมือถือก็ได้ เห็นรถเข้า รถเสร็จ ใบเบิกที่ยังค้าง และค่าอะไหล่ของแต่ละสาขา ด้านขวาเป็นอะไหล่ที่ใช้ แยกตามรถและตามช่าง ทั้งหมดมาจากใบเบิกที่ช่างเซ็นรับระหว่างวัน ไม่มีใครพิมพ์ซ้ำ</aside>
 </section>
 
-<!-- 9 -->
+<!-- 11 -->
+<section class="slide">
+  <h1>ทุกสาขา ทุกคัน ทุกช่าง ในหน้าเดียว</h1>
+  <div class="crop" style="left:72px; top:176px; width:1136px; height:281px;"><img src="../screenshots/29-daily-overview-top.png" alt="ตารางแต่ละสาขา" style="width:1581px; margin:-451px 0 0 -26px;"></div>
+  <div class="crop" style="left:72px; top:470px; width:280px; height:190px;"><img src="../screenshots/29-daily-overview-top.png" alt="ค่าอะไหล่ตามรถ" style="width:1189px; margin:-130px 0 0 -889px;"></div>
+  <div class="crop" style="left:640px; top:470px; width:280px; height:112px;"><img src="../screenshots/29-daily-overview-top.png" alt="ค่าอะไหล่ตามช่าง" style="width:1189px; margin:-330px 0 0 -889px;"></div>
+  <div class="say" style="left:376px; top:540px; font-weight:600;">แยกตามรถ</div>
+  <div class="say" style="left:944px; top:502px; font-weight:600;">แยกตามช่าง</div>
+  <aside class="notes">ขยายหน้าภาพรวมประจำวัน ตารางบน: แต่ละสาขา วันนี้รถเข้ากี่คัน เสร็จกี่คัน ใบเบิกค้างกี่ใบ ค่าอะไหล่เท่าไร และยอดรวมทุกสาขา ข้างล่างแยกให้ดูว่าค่าอะไหล่ไปที่รถคันไหน และช่างคนไหนเบิก ถ้าตัวเลขของคันไหนหรือช่างคนไหนสูงผิดปกติ ท่านเห็นได้ในวันนั้นเลย ไม่ต้องรอสิ้นเดือน (ข้อมูลสมมติ)</aside>
+</section>
+
+<!-- 12 -->
 <section class="slide">
   <div class="words">
     <h1 style="font-size:64px;">Excel อะไหล่<br>ออกให้เอง</h1>
@@ -277,7 +316,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">นี่คือคำตอบของสไลด์ที่ 2 และเป็นเรื่องสำคัญที่สุดของวันนี้ ไฟล์ Excel รายงานการเบิกอะไหล่ ที่ทุกวันนี้พนักงานต้องพิมพ์เอง ระบบทำให้เอง กดดาวน์โหลดครั้งเดียว เลือกสาขาและช่วงวันได้ มีรายการอะไหล่ จำนวนที่เบิก ราคา และยอดรวม อีกแผ่นหนึ่งเป็นรายการเบิกทุกใบ บอกทะเบียนรถและช่างที่เซ็นรับ นี่เป็นไฟล์ตัวอย่างจากข้อมูลสมมติ ถามท่านว่า หน้าตาแบบนี้ใกล้กับไฟล์ที่ใช้อยู่ไหม อยากเพิ่มหรือตัดคอลัมน์ไหน เดี๋ยวตอนเปิดระบบจะกดโหลดให้ดูจริง</aside>
 </section>
 
-<!-- 10 -->
+<!-- 13 -->
 <section class="slide">
   <h1>แต่ละคนเห็นเฉพาะงานของตัวเอง</h1>
   <div class="center" style="gap:16px;">
@@ -290,7 +329,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">สิทธิ์แบ่งตามที่ท่านกำหนดไว้ ช่าง ห้องอะไหล่ และฝ่ายขาย ไม่เห็นราคา เห็นราคาเฉพาะเคาน์เตอร์และผู้บริหาร พนักงานแต่ละคนเห็นเฉพาะสาขาของตัวเอง ส่วนท่านเห็นทุกสาขา ถามท่านว่าแบ่งแบบนี้ตรงกับที่ต้องการไหม</aside>
 </section>
 
-<!-- 11 -->
+<!-- 14 -->
 <section class="slide">
   <h1>ข้อมูลเป็นของสหกรณ์<br>เราอ่านอย่างเดียว</h1>
   <div class="center">
@@ -301,7 +340,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">เรื่องข้อมูล สามข้อ หนึ่ง เราอ่านจากโปรแกรมเดิมอย่างเดียว ไม่เขียนกลับ โปรแกรมเดิมยังเป็นหลักฐานหลัก สอง จะไม่มีข้อมูลจริงเข้าระบบจนกว่าผู้มีอำนาจจะลงนามหนังสืออนุญาต วันนี้ขอฝากฉบับร่างให้อ่านก่อน และร่างนี้ยังต้องให้ผู้รู้กฎหมายตรวจอีกครั้ง สาม ถ้าหยุดใช้ เราส่งข้อมูลคืนเป็นไฟล์ แล้วลบภายใน 30 วัน พร้อมยืนยันเป็นหนังสือ</aside>
 </section>
 
-<!-- 12 -->
+<!-- 15 -->
 <section class="slide">
   <h1>ทดลองฟรี 14 วัน แล้วค่อยตกลงราคากัน</h1>
   <div style="flex:1; display:flex; gap:28px;">
@@ -312,7 +351,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">โปรแกรมบริหารรถจากต่างประเทศคิดเงินเป็นรายคันต่อเดือน ตัวอย่างคือ Fleetio ราคาบนเว็บเริ่มที่ 4 ดอลลาร์ต่อคันต่อเดือน เราคิดแบบเดียวกันคือต่อคันต่อเดือน แต่วันนี้ยังไม่เสนอตัวเลข ขอให้ท่านลองใช้ฟรี 14 วันก่อน แล้วค่อยตกลงราคากัน ครบ 14 วันแล้วระบบยังใช้ได้ฟรีจนกว่าจะตกลงราคาเป็นลายลักษณ์อักษร หรือท่านบอกให้หยุด อย่าแปลงเป็นเงินบาทหรือคูณจำนวนรถบนเวที เพราะราคาของ Fleetio สำหรับรถจำนวนมากไม่ได้เปิดเผย</aside>
 </section>
 
-<!-- 13 -->
+<!-- 16 -->
 <section class="slide">
   <h1>เริ่มได้ใน 4 ขั้น</h1>
   <div class="center" style="gap:14px;">
@@ -325,7 +364,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">พูดตรง ๆ ว่าวันนี้ระบบยังไม่ได้เชื่อมกับฐานข้อมูลของท่าน สิ่งที่เห็นเป็นข้อมูลสมมติ การเชื่อมคือขั้นที่ 1 เริ่มวันที่ท่านลงนามหนังสืออนุญาต โดยขอความช่วยเหลือจากผู้ดูแลโปรแกรมเดิม ช่วงนี้ยังไม่นับ 14 วัน เชื่อมเสร็จเราไปสอนพนักงานที่สาขา วันแรกที่ใช้จริงนับเป็นวันที่ 1 วันที่ 14 นัดคุยกันสั้น ๆ ส่วนการนัดซ่อมผ่าน LINE จะเชื่อมกับบัญชี LINE ของสหกรณ์เองหลังช่วงทดลอง ช่วงทดลองยังไม่ส่งข้อความถึงคนขับ</aside>
 </section>
 
-<!-- 14 -->
+<!-- 17 -->
 <section class="slide">
   <h1>วันนี้ขอ 3 อย่าง</h1>
   <div class="asks">
