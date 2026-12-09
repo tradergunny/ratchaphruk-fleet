@@ -20,7 +20,7 @@ import { PlateChip } from "@/components/blocks/plate-chip";
 import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale } from "@/i18n/config";
-import { abandonedCars, FLAG_LIST_LIMIT } from "@/lib/abandoned-cars";
+import { ABANDONED_FLAGS_PAUSED, abandonedCars, FLAG_LIST_LIMIT } from "@/lib/abandoned-cars";
 import { daysIn } from "@/lib/car-status";
 import { formatDate, formatTime, parseDateInput, todayInput, type DateLocale } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
@@ -53,7 +53,8 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
 
   const mismatches = await openMismatches(actor);
   const prices = await changedPrices(actor);
-  const abandoned = await abandonedCars(actor);
+  // Paused (lib/abandoned-cars.ts): no list of flagged cars.
+  const abandoned = ABANDONED_FLAGS_PAUSED ? [] : await abandonedCars(actor);
 
   const today = todayInput();
   const monthStart = `${today.slice(0, 8)}01`;
@@ -118,37 +119,39 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
             ))}
           </Group>
 
-          <Group
-            icon={CarFront}
-            title={t("abandonedTitle")}
-            hint={t("abandonedHint")}
-            count={abandoned.length}
-            empty={t("noAbandoned")}
-            limit={FLAG_LIST_LIMIT}
-          >
-            {abandoned.map((row) => (
-              <Item
-                key={row.id}
-                carId={row.carId}
-                plate={row.plate}
-                since={row.flaggedAt}
-                locale={locale}
-                action={clearFlagAction.bind(null, row.id)}
-                actionLabel={t("dealtWith")}
-                facts={
-                  <>
-                    <Fact icon={Building2} label={row.cooperativeName} />
-                    <Fact icon={PenLine} label={t("flaggedBy", { name: row.flaggedByName })} />
-                  </>
-                }
-              >
-                <Pair label={t("holder")} lead={row.contractHolderName != null} missing={row.contractHolderName == null}>
-                  {row.contractHolderName ?? t("notInRecords")}
-                </Pair>
-                {row.note && <Pair label={t("note")}>{row.note}</Pair>}
-              </Item>
-            ))}
-          </Group>
+          {!ABANDONED_FLAGS_PAUSED && (
+            <Group
+              icon={CarFront}
+              title={t("abandonedTitle")}
+              hint={t("abandonedHint")}
+              count={abandoned.length}
+              empty={t("noAbandoned")}
+              limit={FLAG_LIST_LIMIT}
+            >
+              {abandoned.map((row) => (
+                <Item
+                  key={row.id}
+                  carId={row.carId}
+                  plate={row.plate}
+                  since={row.flaggedAt}
+                  locale={locale}
+                  action={clearFlagAction.bind(null, row.id)}
+                  actionLabel={t("dealtWith")}
+                  facts={
+                    <>
+                      <Fact icon={Building2} label={row.cooperativeName} />
+                      <Fact icon={PenLine} label={t("flaggedBy", { name: row.flaggedByName })} />
+                    </>
+                  }
+                >
+                  <Pair label={t("holder")} lead={row.contractHolderName != null} missing={row.contractHolderName == null}>
+                    {row.contractHolderName ?? t("notInRecords")}
+                  </Pair>
+                  {row.note && <Pair label={t("note")}>{row.note}</Pair>}
+                </Item>
+              ))}
+            </Group>
+          )}
         </div>
 
         {/* To read and to take away: flat on a darker grey, no lift. */}
