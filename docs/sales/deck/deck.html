@@ -85,6 +85,26 @@ h1 { font-size: 60px; line-height: 1.22; letter-spacing: -0.012em; margin: 0; te
 .foot { position: absolute; left: 72px; right: 72px; text-align: center; font-size: 28px; font-weight: 500; }
 .pill.wait { color: #ad4a08; background: #fdf2e8; }
 .say { position: absolute; display: flex; align-items: center; gap: 20px; font-size: 30px; font-weight: 500; }
+.xl { position: absolute; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: var(--float); font-size: 13.5px; line-height: 1.35; }
+.xl-bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; background: #f4f4f5; border-bottom: 1px solid #d9d9dc; font-size: 15px; font-weight: 500; }
+.xl-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: #1d6f42; color: #fff; font-family: var(--font-latin, inherit); font-size: 13px; font-weight: 600; }
+.xl-auto { margin-left: auto; font-size: 13px; color: #1d6f42; background: #e8f6ed; border-radius: 999px; padding: 2px 12px; }
+.xl table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.xl td { border: 1px solid #d9d9dc; padding: 3px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xl tr > td:first-child { border-left: 0; } .xl tr > td:last-child { border-right: 0; }
+.xl td.h { background: #f2f2f2; font-weight: 600; text-align: center; white-space: normal; vertical-align: middle; padding: 3px 1px; text-overflow: clip; }
+.xl td.amt { text-align: right; font-variant-numeric: tabular-nums; }
+.xl td.y { background: #ffff00; } .xl td.b { font-weight: 600; }
+.xl tr.more td { text-align: center; color: var(--muted); background: #fafafa; padding: 2px; }
+.xl-tabs { display: flex; gap: 2px; height: 34px; padding-left: 12px; background: #f4f4f5; align-items: flex-start; }
+.xl-tabs .tab { padding: 5px 18px 6px; font-size: 13.5px; color: var(--muted); }
+.xl-tabs .tab.on { background: #fff; color: #1d6f42; font-weight: 600; border-bottom: 3px solid #1d6f42; }
+.files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 44px; }
+.file { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 26px 24px 24px; }
+.file .kind { display: inline-grid; place-items: center; height: 34px; padding: 0 12px; border-radius: 8px; background: #1d6f42; color: #fff; font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+.file .kind.pdf { background: var(--ink); }
+.file b { display: block; margin-top: 18px; font-size: 27px; font-weight: 600; line-height: 1.3; }
+.file small { display: block; margin-top: 8px; font-size: 19px; color: var(--muted); line-height: 1.45; }
 .tagline { align-self: flex-start; margin-top: 26px; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 24px; font-size: 26px; font-weight: 500; }
 .fine { margin-top: 22px; font-size: 17px; color: var(--muted); }
 
@@ -306,17 +326,135 @@ body.notes-print .help { display: none; }
 
 <!-- 12 -->
 <section class="slide">
-  <div class="words">
-    <h1 style="font-size:64px;">Excel อะไหล่<br>ออกให้เอง</h1>
-    <div class="tagline">ไม่ต้องพิมพ์เองอีกต่อไป</div>
-    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>กดโหลดครั้งเดียว</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ จำนวน ราคา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รวมยอดให้เสร็จ</li></ul>
-    <div class="fine">ไฟล์ตัวอย่างจากระบบ · ข้อมูลสมมติ</div>
+  <h1>งานเอกสาร ระบบทำให้เอง</h1>
+  <div class="files">
+    <div class="file"><span class="kind">XLSX</span><b>รายงาน<br>การเบิกอะไหล่</b><small>สรุปต่ออะไหล่<br>และรายการเบิกทุกใบ</small></div>
+    <div class="file"><span class="kind">XLSX</span><b>รายงาน<br>รายได้</b><small>รายวัน รายเดือน<br>รายคัน</small></div>
+    <div class="file"><span class="kind">XLSX</span><b>งานซ่อม<br>ที่ปิดแล้ว</b><small>ยอดที่ผู้ถือสัญญา<br>ต้องจ่าย</small></div>
+    <div class="file"><span class="kind pdf">PDF</span><b>ใบเบิก<br>ที่เซ็นรับแล้ว</b><small>เก็บทุกใบ<br>เปิดดูย้อนหลังได้</small></div>
   </div>
-  <figure class="sheet"><img src="../screenshots/32-parts-excel.png" alt="ไฟล์ Excel รายงานการเบิกอะไหล่ ตัวอย่าง"></figure>
-  <aside class="notes">นี่คือคำตอบของสไลด์ที่ 2 และเป็นเรื่องสำคัญที่สุดของวันนี้ ไฟล์ Excel รายงานการเบิกอะไหล่ ที่ทุกวันนี้พนักงานต้องพิมพ์เอง ระบบทำให้เอง กดดาวน์โหลดครั้งเดียว เลือกสาขาและช่วงวันได้ มีรายการอะไหล่ จำนวนที่เบิก ราคา และยอดรวม อีกแผ่นหนึ่งเป็นรายการเบิกทุกใบ บอกทะเบียนรถและช่างที่เซ็นรับ นี่เป็นไฟล์ตัวอย่างจากข้อมูลสมมติ ถามท่านว่า หน้าตาแบบนี้ใกล้กับไฟล์ที่ใช้อยู่ไหม อยากเพิ่มหรือตัดคอลัมน์ไหน เดี๋ยวตอนเปิดระบบจะกดโหลดให้ดูจริง</aside>
+  <div class="foot" style="top:590px;">เลือกสาขา เลือกช่วงวัน กดครั้งเดียว <span style="color:#ad4a08;">ไม่มีใครต้องพิมพ์</span></div>
+  <aside class="notes">นี่คือคำตอบของสไลด์ที่ 2 และเป็นเรื่องสำคัญที่สุดของวันนี้ งานเอกสารที่ทุกวันนี้ต้องมีคนนั่งทำ ระบบทำให้เองทั้งหมด มี Excel สามไฟล์ และ PDF ของใบเบิกทุกใบ ทุกไฟล์มาจากข้อมูลชุดเดียวกับที่พนักงานบันทึกระหว่างวัน เลือกสาขาและช่วงวันแล้วกดดาวน์โหลด สี่สไลด์ถัดไปเป็นหน้าตาจริงของแต่ละไฟล์ จากข้อมูลสมมติ</aside>
 </section>
 
 <!-- 13 -->
+<section class="slide">
+  <div class="words" style="width:330px;">
+    <h1 style="font-size:46px;">Excel อะไหล่<br>ออกให้เอง</h1>
+    <div class="tagline" style="font-size:22px;">ไม่ต้องพิมพ์เองอีกต่อไป</div>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ จำนวน ราคา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ของคงเหลือ</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รวมยอดให้เสร็จ</li></ul>
+    <div class="fine">ไฟล์จริงจากระบบ · ข้อมูลสมมติ</div>
+  </div>
+  <div class="xl" style="left:432px; top:66px; width:800px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>parts-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:5.30%"><col style="width:28.79%"><col style="width:9.09%"><col style="width:9.09%"><col style="width:11.36%"><col style="width:12.12%"><col style="width:24.24%"></colgroup>
+<tr><td class="y b" colspan="7">รายงานการเบิกอะไหล่ · สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด (ตัวอย่าง)</td></tr>
+<tr><td class="y" colspan="7">สาขา: ทุกสาขา  ·  1 ธันวาคม 2569 ถึง 10 ธันวาคม 2569</td></tr>
+<tr><td class="h">ลำดับ</td><td class="h">อะไหล่</td><td class="h">จำนวนที่เบิก (ชิ้น)</td><td class="h">คงเหลือ (ชิ้น)</td><td class="h">ราคาต่อหน่วย (บาท)</td><td class="h">รวม (บาท)</td><td class="h">หมายเหตุ</td></tr>
+<tr><td class="amt">1</td><td>น็อตล้อ</td><td class="amt">10</td><td></td><td class="amt">25.00</td><td class="amt">250.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">2</td><td>ผ้าเช็ดมือ</td><td class="amt">5</td><td></td><td></td><td></td><td>เบิก 1 ครั้ง · ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr><td class="amt">3</td><td>น้ำมันเกียร์ 1 ลิตร</td><td class="amt">3</td><td></td><td class="amt">260.00</td><td class="amt">780.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">4</td><td>ยางรถสันดาป (ตัวอย่าง)</td><td class="amt">2</td><td class="amt">38</td><td class="amt">1,650.00</td><td class="amt">3,300.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">5</td><td>โช้คอัพหน้า</td><td class="amt">2</td><td></td><td class="amt">1,450.00</td><td class="amt">2,900.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">6</td><td>โช้คอัพหลัง</td><td class="amt">2</td><td></td><td class="amt">1,200.00</td><td class="amt">2,400.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">7</td><td>น้ำมันเครื่อง 4 ลิตร (ตัวอย่าง)</td><td class="amt">2</td><td></td><td class="amt">650.00</td><td class="amt">1,300.00</td><td>เบิก 2 ครั้ง</td></tr>
+<tr><td class="amt">8</td><td>ลูกหมากปีกนกล่าง</td><td class="amt">2</td><td></td><td class="amt">520.00</td><td class="amt">1,040.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">9</td><td>น้ำยาแอร์ R134a</td><td class="amt">2</td><td></td><td class="amt">450.00</td><td class="amt">900.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">10</td><td>บูชปีกนก</td><td class="amt">2</td><td></td><td class="amt">180.00</td><td class="amt">360.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">11</td><td>กรองน้ำมันเครื่อง</td><td class="amt">2</td><td></td><td class="amt">120.00</td><td class="amt">240.00</td><td>เบิก 2 ครั้ง</td></tr>
+<tr><td class="amt">12</td><td>สเปรย์หล่อลื่น</td><td class="amt">2</td><td></td><td></td><td></td><td>เบิก 1 ครั้ง · ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr><td class="amt">13</td><td>หม้อน้ำ</td><td class="amt">1</td><td></td><td class="amt">2,600.00</td><td class="amt">2,600.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">14</td><td>แบตเตอรี่ 12V</td><td class="amt">1</td><td></td><td class="amt">2,100.00</td><td class="amt">2,100.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">15</td><td>วาล์วแก๊ส LPG</td><td class="amt">1</td><td></td><td class="amt">1,350.00</td><td class="amt">1,350.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr class="more"><td colspan="7">⋮ &nbsp; อีก 7 แถว</td></tr>
+<tr><td class="y b amt" colspan="2">รวมทั้งหมด</td><td class="amt y b">45</td><td class="y b amt"></td><td class="y b amt"></td><td class="amt y b">22,655.00</td><td class="y b amt">ไม่รวม 2 รายการที่ไม่มีราคา</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab on">สรุป</span><span class="tab">รายการเบิก</span></div>
+  </div>
+  <aside class="notes">ไฟล์แรก รายงานการเบิกอะไหล่ ไฟล์ที่ทุกวันนี้พนักงานต้องพิมพ์เอง แผ่นแรกชื่อ สรุป หนึ่งแถวต่อหนึ่งอะไหล่ จำนวนที่เบิก ของคงเหลือ ราคา และยอดรวม หัวตารางสีเหลืองแบบเดียวกับไฟล์ที่ท่านใช้อยู่ ถามท่านว่า หน้าตาแบบนี้ใกล้กับไฟล์ที่ใช้อยู่ไหม อยากเพิ่มหรือตัดคอลัมน์ไหน</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <h1 style="font-size:46px;">ทุกใบเบิก: รถคันไหน ช่างคนไหน ใครจ่ายของ</h1>
+  <div class="xl" style="left:40px; top:150px; width:1200px; font-size:11.6px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>parts-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:3.74%"><col style="width:6.42%"><col style="width:6.95%"><col style="width:6.95%"><col style="width:13.90%"><col style="width:13.90%"><col style="width:4.81%"><col style="width:6.42%"><col style="width:6.95%"><col style="width:8.56%"><col style="width:8.56%"><col style="width:12.83%"></colgroup>
+<tr><td class="y b" colspan="12">รายงานการเบิกอะไหล่ · สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด (ตัวอย่าง)</td></tr>
+<tr><td class="y" colspan="12">สาขา: ทุกสาขา  ·  1 ธันวาคม 2569 ถึง 10 ธันวาคม 2569</td></tr>
+<tr><td class="h">ลำดับ</td><td class="h">วัน/เดือน/ปี</td><td class="h">สาขา</td><td class="h">ทะเบียนรถ</td><td class="h">งานซ่อม</td><td class="h">อะไหล่</td><td class="h">จำนวน</td><td class="h">ราคาต่อหน่วย (บาท)</td><td class="h">จำนวนเงิน (บาท)</td><td class="h">ช่างผู้เซ็นรับ</td><td class="h">ผู้จ่ายของ</td><td class="h">หมายเหตุ</td></tr>
+<tr><td class="amt">1</td><td>04/12/2569</td><td>สาขา 1</td><td>ทง7008</td><td>V-1005 · เปลี่ยนโช้คอัพหลัง</td><td>โช้คอัพหลัง</td><td class="amt">2</td><td class="amt">1,200.00</td><td class="amt">2,400.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">2</td><td>05/12/2569</td><td>สาขา 1</td><td>ทค5521</td><td>V-1006 · เปลี่ยนแบตเตอรี่ 12V</td><td>แบตเตอรี่ 12V</td><td class="amt">1</td><td class="amt">2,100.00</td><td class="amt">2,100.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">3</td><td>05/12/2569</td><td>สาขา 1</td><td>ของใช้ในอู่</td><td></td><td>สเปรย์หล่อลื่น</td><td class="amt">2</td><td></td><td></td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td>ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr><td class="amt">4</td><td>06/12/2569</td><td>สาขา 1</td><td>ทจ2215</td><td>V-1007 · ถ่ายน้ำมันเครื่องพร้อมกรอง</td><td>น้ำมันเครื่อง 4 ลิตร (ตัวอย่าง)</td><td class="amt">1</td><td class="amt">650.00</td><td class="amt">650.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">5</td><td>06/12/2569</td><td>สาขา 1</td><td>ทจ2215</td><td>V-1007 · ถ่ายน้ำมันเครื่องพร้อมกรอง</td><td>กรองน้ำมันเครื่อง</td><td class="amt">1</td><td class="amt">120.00</td><td class="amt">120.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">6</td><td>06/12/2569</td><td>สาขา 1</td><td>ทจ2215</td><td>V-1007 · เปลี่ยนสายพานหน้าเครื่อง</td><td>สายพานหน้าเครื่อง</td><td class="amt">1</td><td class="amt">480.00</td><td class="amt">480.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">7</td><td>06/12/2569</td><td>สาขา 2</td><td>ทฉ4103</td><td>V-1008 · เปลี่ยนน้ำมันเกียร์</td><td>น้ำมันเกียร์ 1 ลิตร</td><td class="amt">3</td><td class="amt">260.00</td><td class="amt">780.00</td><td>ประเสริฐ ตัวอย่าง</td><td>มาลี ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">8</td><td>07/12/2569</td><td>สาขา 1</td><td>1ทค5520</td><td>V-1009 · เปลี่ยนยางหน้า 2 เส้น</td><td>ยางรถสันดาป (ตัวอย่าง)</td><td class="amt">2</td><td class="amt">1,650.00</td><td class="amt">3,300.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">9</td><td>07/12/2569</td><td>สาขา 1</td><td>ทข3412</td><td>V-1010 · เติมน้ำยาแอร์</td><td>น้ำยาแอร์ R134a</td><td class="amt">2</td><td class="amt">450.00</td><td class="amt">900.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">10</td><td>08/12/2569</td><td>สาขา 1</td><td>ทฉ4102</td><td>V-1012 · เปลี่ยนผ้าเบรกหลัง</td><td>ผ้าเบรกหลัง (ชุด)</td><td class="amt">1</td><td class="amt">750.00</td><td class="amt">750.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">11</td><td>08/12/2569</td><td>สาขา 1</td><td>ทฉ4102</td><td>V-1012 · ซ่อมระบบแก๊ส</td><td>วาล์วแก๊ส LPG</td><td class="amt">1</td><td class="amt">1,350.00</td><td class="amt">1,350.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">12</td><td>08/12/2569</td><td>สาขา 1</td><td>ของใช้ในอู่</td><td></td><td>ผ้าเช็ดมือ</td><td class="amt">5</td><td></td><td></td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td>ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr class="more"><td colspan="12">⋮ &nbsp; อีก 11 แถว</td></tr>
+<tr><td class="y b amt" colspan="6">รวมทั้งหมด</td><td class="amt y b">45</td><td class="y b amt"></td><td class="amt y b">22,655.00</td><td class="y b amt"></td><td class="y b amt"></td><td class="y b amt">ไม่รวม 2 รายการที่ไม่มีราคา</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab">สรุป</span><span class="tab on">รายการเบิก</span></div>
+  </div>
+  <aside class="notes">แผ่นที่สองของไฟล์เดียวกัน ชื่อ รายการเบิก หนึ่งแถวต่ออะไหล่หนึ่งรายการในใบเบิก มีวันที่ สาขา ทะเบียนรถ งานซ่อม ราคา ช่างผู้เซ็นรับ และผู้จ่ายของ ของใช้ในอู่ที่ไม่ได้เบิกให้รถคันไหนก็อยู่ในนี้ ถ้าสงสัยว่าอะไหล่ชิ้นไหนไปอยู่ที่รถคันไหน เปิดแผ่นนี้แล้วกรองได้ทันที ทุกคอลัมน์มีตัวกรอง</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h1 style="font-size:46px;">รายได้ รายวัน รายเดือน รายคัน</h1>
+  <div class="xl" style="left:40px; top:150px; width:1200px; font-size:12.5px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>revenue-report-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:7.78%"><col style="width:5.56%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:6.67%"></colgroup>
+<tr><td class="h">วันที่</td><td class="h">งานที่ปิด</td><td class="h">ผู้ถือสัญญา: ค่างาน</td><td class="h">ผู้ถือสัญญา: ค่าอะไหล่</td><td class="h">ผู้ถือสัญญา: รวม</td><td class="h">สหกรณ์: ค่างาน</td><td class="h">สหกรณ์: ค่าอะไหล่</td><td class="h">สหกรณ์: รวม</td><td class="h">รวมทั้งสองฝ่าย</td><td class="h">ค่าอะไหล่ (ต้นทุน)</td><td class="h">เหลือหลังหักอะไหล่</td><td class="h">อะไหล่ไม่มีราคา</td></tr>
+<tr><td>04/12/2569</td><td class="amt">1</td><td class="amt">800.00</td><td class="amt">2,400.00</td><td class="amt">3,200.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">3,200.00</td><td class="amt">2,400.00</td><td class="amt">800.00</td><td class="amt">0</td></tr>
+<tr><td>05/12/2569</td><td class="amt">1</td><td class="amt">100.00</td><td class="amt">2,100.00</td><td class="amt">2,200.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">2,200.00</td><td class="amt">2,100.00</td><td class="amt">100.00</td><td class="amt">0</td></tr>
+<tr><td>06/12/2569</td><td class="amt">2</td><td class="amt">650.00</td><td class="amt">1,260.00</td><td class="amt">1,910.00</td><td class="amt">300.00</td><td class="amt">770.00</td><td class="amt">1,070.00</td><td class="amt">2,980.00</td><td class="amt">2,030.00</td><td class="amt">950.00</td><td class="amt">0</td></tr>
+<tr><td>07/12/2569</td><td class="amt">2</td><td class="amt">1,400.00</td><td class="amt">4,200.00</td><td class="amt">5,600.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">5,600.00</td><td class="amt">4,200.00</td><td class="amt">1,400.00</td><td class="amt">0</td></tr>
+<tr><td>08/12/2569</td><td class="amt">2</td><td class="amt">1,050.00</td><td class="amt">2,100.00</td><td class="amt">3,150.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">3,150.00</td><td class="amt">2,100.00</td><td class="amt">1,050.00</td><td class="amt">0</td></tr>
+<tr><td>09/12/2569</td><td class="amt">2</td><td class="amt">1,150.00</td><td class="amt">1,715.00</td><td class="amt">2,865.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">2,865.00</td><td class="amt">1,715.00</td><td class="amt">1,150.00</td><td class="amt">0</td></tr>
+<tr><td>10/12/2569</td><td class="amt">3</td><td class="amt">1,200.00</td><td class="amt">3,800.00</td><td class="amt">5,000.00</td><td class="amt">300.00</td><td class="amt">770.00</td><td class="amt">1,070.00</td><td class="amt">6,070.00</td><td class="amt">4,570.00</td><td class="amt">1,500.00</td><td class="amt">0</td></tr>
+<tr><td class="y b amt">รวม</td><td class="amt y b">13</td><td class="amt y b">6,350.00</td><td class="amt y b">17,575.00</td><td class="amt y b">23,925.00</td><td class="amt y b">600.00</td><td class="amt y b">1,540.00</td><td class="amt y b">2,140.00</td><td class="amt y b">26,065.00</td><td class="amt y b">19,115.00</td><td class="amt y b">6,950.00</td><td class="amt y b">0</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab on">รายวัน</span><span class="tab">รายเดือน</span><span class="tab">รายคัน</span></div>
+  </div>
+  <div class="foot" style="top:520px; font-size:25px;">แยกส่วนของผู้ถือสัญญา กับส่วนที่สหกรณ์รับผิดชอบ · เห็นยอดที่เหลือหลังหักค่าอะไหล่</div>
+  <aside class="notes">ไฟล์ที่สอง รายงานรายได้ สามแผ่น รายวัน รายเดือน และรายคัน แต่ละแถวแยกค่างานกับค่าอะไหล่ แยกส่วนที่ผู้ถือสัญญาจ่ายกับส่วนที่สหกรณ์รับผิดชอบ และบอกยอดที่เหลือหลังหักต้นทุนอะไหล่ คอลัมน์ชุดนี้เป็นข้อเสนอของเรา ถามท่านว่า อยากเห็นตัวเลขไหนเพิ่ม หรือไม่ใช้ตัวไหน ปรับได้ก่อนเริ่มทดลอง</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="words" style="width:400px;">
+    <h1 style="font-size:46px;">ยอดเรียกเก็บ<br>ของแต่ละคัน<br>ไม่ต้องรวมเอง</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>หนึ่งแถว ต่อหนึ่งงานซ่อม</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เรียกเก็บจากใคร เท่าไร</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เลือกช่วงวันได้</li></ul>
+    <div class="fine">ไฟล์จริงจากระบบ · ข้อมูลสมมติ</div>
+  </div>
+  <div class="xl" style="left:520px; top:100px; width:700px; font-size:15px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>office-file-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:12.50%"><col style="width:15.00%"><col style="width:17.50%"><col style="width:37.50%"><col style="width:17.50%"></colgroup>
+<tr><td class="h">เลขที่งานซ่อม</td><td class="h">วันที่ปิด</td><td class="h">ทะเบียน</td><td class="h">เรียกเก็บจาก</td><td class="h">ผู้ถือสัญญาต้องจ่าย (บาท)</td></tr>
+<tr><td>V-1005</td><td>04/12/2569</td><td>ทง7008</td><td>เสาวนีย์ ตัวอย่าง</td><td class="amt">3,200.00</td></tr>
+<tr><td>V-1006</td><td>05/12/2569</td><td>ทค5521</td><td>สมพงษ์ ตัวอย่าง</td><td class="amt">2,200.00</td></tr>
+<tr><td>V-1007</td><td>06/12/2569</td><td>ทจ2215</td><td>อำนาจ ตัวอย่าง</td><td class="amt">830.00</td></tr>
+<tr><td>V-1008</td><td>06/12/2569</td><td>ทฉ4103</td><td>รัตนา ตัวอย่าง</td><td class="amt">1,080.00</td></tr>
+<tr><td>V-1009</td><td>07/12/2569</td><td>1ทค5520</td><td>มานพ ตัวอย่าง</td><td class="amt">4,100.00</td></tr>
+<tr><td>V-1010</td><td>07/12/2569</td><td>ทข3412</td><td>สุรชัย ตัวอย่าง</td><td class="amt">1,500.00</td></tr>
+<tr><td>V-1011</td><td>08/12/2569</td><td>ทง7009</td><td>วันเพ็ญ ตัวอย่าง</td><td class="amt">150.00</td></tr>
+<tr><td>V-1012</td><td>08/12/2569</td><td>ทฉ4102</td><td>ณรงค์ ตัวอย่าง</td><td class="amt">3,000.00</td></tr>
+<tr><td>V-1014</td><td>09/12/2569</td><td>ทจ2216</td><td>พิศมัย ตัวอย่าง</td><td class="amt">2,450.00</td></tr>
+<tr><td>V-1017</td><td>09/12/2569</td><td>ทก1202</td><td>สายใจ ตัวอย่าง</td><td class="amt">415.00</td></tr>
+<tr><td>V-1018</td><td>10/12/2569</td><td>ทฌ8120</td><td>อุไร ตัวอย่าง</td><td class="amt">3,700.00</td></tr>
+<tr><td>V-1023</td><td>10/12/2569</td><td>ทก1201</td><td>บุญมี ตัวอย่าง</td><td class="amt">1,300.00</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab on">งานซ่อมที่ปิดแล้ว</span></div>
+  </div>
+  <aside class="notes">ไฟล์ที่สาม งานซ่อมที่ปิดแล้ว สำหรับสำนักงาน หนึ่งแถวต่อหนึ่งงานซ่อม บอกทะเบียน ชื่อผู้ที่ต้องเรียกเก็บ และยอดที่ผู้ถือสัญญาต้องจ่าย งานที่สหกรณ์รับผิดชอบเองไม่อยู่ในไฟล์นี้ ถามท่านว่า ทุกวันนี้ค่าซ่อมไปถึงโปรแกรมผ่อนรถอย่างไร ใครเป็นคนพิมพ์ เราจะจัดคอลัมน์ให้ตรงกับที่สำนักงานใช้ เดี๋ยวตอนเปิดระบบจะกดโหลดให้ดูจริง</aside>
+</section>
+
+<!-- 17 -->
 <section class="slide">
   <h1>แต่ละคนเห็นเฉพาะงานของตัวเอง</h1>
   <div class="center" style="gap:16px;">
@@ -329,7 +467,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">สิทธิ์แบ่งตามที่ท่านกำหนดไว้ ช่าง ห้องอะไหล่ และฝ่ายขาย ไม่เห็นราคา เห็นราคาเฉพาะเคาน์เตอร์และผู้บริหาร พนักงานแต่ละคนเห็นเฉพาะสาขาของตัวเอง ส่วนท่านเห็นทุกสาขา ถามท่านว่าแบ่งแบบนี้ตรงกับที่ต้องการไหม</aside>
 </section>
 
-<!-- 14 -->
+<!-- 18 -->
 <section class="slide">
   <h1>ข้อมูลเป็นของสหกรณ์<br>เราอ่านอย่างเดียว</h1>
   <div class="center">
@@ -340,7 +478,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">เรื่องข้อมูล สามข้อ หนึ่ง เราอ่านจากโปรแกรมเดิมอย่างเดียว ไม่เขียนกลับ โปรแกรมเดิมยังเป็นหลักฐานหลัก สอง จะไม่มีข้อมูลจริงเข้าระบบจนกว่าผู้มีอำนาจจะลงนามหนังสืออนุญาต วันนี้ขอฝากฉบับร่างให้อ่านก่อน และร่างนี้ยังต้องให้ผู้รู้กฎหมายตรวจอีกครั้ง สาม ถ้าหยุดใช้ เราส่งข้อมูลคืนเป็นไฟล์ แล้วลบภายใน 30 วัน พร้อมยืนยันเป็นหนังสือ</aside>
 </section>
 
-<!-- 15 -->
+<!-- 19 -->
 <section class="slide">
   <h1>ทดลองฟรี 14 วัน แล้วค่อยตกลงราคากัน</h1>
   <div style="flex:1; display:flex; gap:28px;">
@@ -351,7 +489,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">โปรแกรมบริหารรถจากต่างประเทศคิดเงินเป็นรายคันต่อเดือน ตัวอย่างคือ Fleetio ราคาบนเว็บเริ่มที่ 4 ดอลลาร์ต่อคันต่อเดือน เราคิดแบบเดียวกันคือต่อคันต่อเดือน แต่วันนี้ยังไม่เสนอตัวเลข ขอให้ท่านลองใช้ฟรี 14 วันก่อน แล้วค่อยตกลงราคากัน ครบ 14 วันแล้วระบบยังใช้ได้ฟรีจนกว่าจะตกลงราคาเป็นลายลักษณ์อักษร หรือท่านบอกให้หยุด อย่าแปลงเป็นเงินบาทหรือคูณจำนวนรถบนเวที เพราะราคาของ Fleetio สำหรับรถจำนวนมากไม่ได้เปิดเผย</aside>
 </section>
 
-<!-- 16 -->
+<!-- 20 -->
 <section class="slide">
   <h1>เริ่มได้ใน 4 ขั้น</h1>
   <div class="center" style="gap:14px;">
@@ -364,7 +502,7 @@ body.notes-print .help { display: none; }
   <aside class="notes">พูดตรง ๆ ว่าวันนี้ระบบยังไม่ได้เชื่อมกับฐานข้อมูลของท่าน สิ่งที่เห็นเป็นข้อมูลสมมติ การเชื่อมคือขั้นที่ 1 เริ่มวันที่ท่านลงนามหนังสืออนุญาต โดยขอความช่วยเหลือจากผู้ดูแลโปรแกรมเดิม ช่วงนี้ยังไม่นับ 14 วัน เชื่อมเสร็จเราไปสอนพนักงานที่สาขา วันแรกที่ใช้จริงนับเป็นวันที่ 1 วันที่ 14 นัดคุยกันสั้น ๆ ส่วนการนัดซ่อมผ่าน LINE จะเชื่อมกับบัญชี LINE ของสหกรณ์เองหลังช่วงทดลอง ช่วงทดลองยังไม่ส่งข้อความถึงคนขับ</aside>
 </section>
 
-<!-- 17 -->
+<!-- 21 -->
 <section class="slide">
   <h1>วันนี้ขอ 3 อย่าง</h1>
   <div class="asks">
