@@ -18,7 +18,8 @@
     "SALES": "Sales"
   },
   "auth": {
-    "welcome": "Welcome",
+    "title": "Sign in",
+    "forWhom": "For Managers, Clerks and Sales",
     "email": "Email",
     "password": "Password",
     "showPassword": "Show password",
@@ -27,7 +28,9 @@
     "submitting": "Signing in…",
     "invalidCredentials": "Incorrect email or password",
     "signOut": "Sign out",
-    "useTablet": "Mechanics and Storekeepers: sign in with name and PIN"
+    "forgot": "Forgot your password? A Manager can set a new one under Settings.",
+    "tabletTitle": "Mechanics and Storekeepers",
+    "tabletHint": "Tap your name and type your PIN on the Branch's Tablet"
   },
   "shell": {
     "language": "Language",
@@ -431,6 +434,8 @@
     "pinDigits": "{count} of {total} digits entered",
     "delete": "Delete",
     "notMe": "Not me",
+    "backToNames": "Back to the names",
+    "thenPin": "Then type your four-digit PIN",
     "checking": "Checking…",
     "wrongPin": "Wrong PIN. Try again.",
     "lockedPin": "Too many wrong PINs. Wait 5 minutes, or ask a Manager for a new PIN."
@@ -951,9 +956,15 @@
     "findTitle": "Link a driver's LINE to a car",
     "findHint": "Type a plate to find the car, then make a link for its Contract Holder or a regular driver.",
     "page": {
-      "title": "Link LINE to the workshop",
-      "ready": "This link connects your LINE to the car with plate {plate}.",
-      "readyStep": "Tap the button below, then send the message already typed in the workshop's LINE chat. It works once.",
+      "title": "Link your LINE to this car",
+      "plate": "The car with plate {plate}",
+      "after": "Once linked",
+      "getInvites": "The workshop sends this car's repair appointments to you on LINE. Accept one or ask for another day in the chat.",
+      "getAsk": "You can ask for a repair day yourself by typing “ขอนัดซ่อม” in the workshop's chat.",
+      "how": "How to link",
+      "step1": "Tap Open in LINE below.",
+      "step2": "Send the message already typed in the workshop's chat, without changing it.",
+      "once": "This link works once.",
       "open": "Open in LINE",
       "notConfigured": "The workshop's LINE Official Account is not connected yet, so linking is not possible. Please contact the workshop counter.",
       "refused": "This link cannot be used",
