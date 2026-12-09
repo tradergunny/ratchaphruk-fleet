@@ -21,8 +21,8 @@
   --ink: #111113; --muted: #5c5d63; --faint: #77787e; --line: #e6e6e8;
   --blue: #0a6fe6; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
   --ok: #16a34a; --warn: #ad4a08; --warn-soft: #fdf2e8;
-  --plate: #fcd535; --plate-ink: #1b1700;
   --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+  --float: 0 30px 70px -24px rgba(17,17,19,.38), 0 0 0 1px rgba(17,17,19,.06);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -31,82 +31,76 @@ body {
   color: var(--ink); background: #1b1b1d; overflow: hidden;
   font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-b, strong, h1, h2 { font-weight: 600; }
+b, strong, h1 { font-weight: 600; }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
-/* One slide is a fixed 1280 × 720 stage, scaled to the window by the script below. */
+/* One slide is a fixed 1280 x 720 stage, scaled to the window by the script below. */
 .slide {
   position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
   margin: -360px 0 0 -640px; transform: scale(var(--fit, 1));
   background: linear-gradient(var(--ground) 62%, var(--ground-deep));
-  padding: 52px 64px 44px; display: none; flex-direction: column; overflow: hidden;
+  padding: 60px 72px 56px; display: none; flex-direction: column; overflow: hidden;
 }
 .slide.on { display: flex; }
-.num { position: absolute; right: 64px; bottom: 22px; font-size: 16px; color: #3a3b40; }
-.brand { position: absolute; left: 64px; bottom: 22px; font-size: 16px; color: #3a3b40; }
-h1 { font-size: 54px; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 8px; }
-.sub { font-size: 28px; line-height: 1.45; color: var(--muted); margin: 0; }
-.body { flex: 1; display: flex; gap: 28px; margin-top: 28px; min-height: 0; }
-.card { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 26px 30px; }
-.big { font-size: 32px; line-height: 1.45; }
-.small { font-size: 17px; line-height: 1.5; color: var(--muted); }
-.plate { display: inline-block; background: var(--plate); color: var(--plate-ink); font-weight: 600; border-radius: 6px;
-  padding: 0 10px; box-shadow: inset 0 0 0 1.5px var(--plate-ink); letter-spacing: .02em; }
+.num { position: absolute; left: 72px; bottom: 24px; font-size: 15px; font-weight: 500; color: #3a3b40; letter-spacing: .02em; }
+h1 { font-size: 60px; line-height: 1.22; letter-spacing: -0.012em; margin: 0; text-wrap: balance; }
+.center { flex: 1; display: flex; align-items: center; gap: 22px; }
+.line { margin-top: 26px; font-size: 32px; font-weight: 600; text-align: center; }
+.line.rust { color: var(--warn); }
+.tile { flex: 1; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 34px 20px 30px;
+  display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; font-size: 30px; line-height: 1.3; font-weight: 600; }
+.tile small { font-size: 21px; font-weight: 400; color: var(--muted); margin-top: -8px; }
+.tile .i { width: 60px; height: 60px; padding: 14px; border-radius: 50%; background: var(--soft); color: var(--ink); }
+.tile.rust { background: var(--warn-soft); color: var(--warn); }
+.tile.rust .i { background: #fff; color: var(--warn); }
+.go { flex: 0 0 36px; width: 36px; height: 36px; color: var(--faint); }
 
-/* A product screenshot, or a marked gap until the demo session delivers it. */
-.shot { flex: 1.9; margin: 0; background: var(--card); border-radius: 22px; box-shadow: var(--shadow);
-  overflow: hidden; display: flex; align-items: center; justify-content: center; min-width: 0; }
-.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
-.shot.waiting { background: var(--warn-soft); color: var(--warn); flex-direction: column; gap: 10px; text-align: center; padding: 30px; }
-.shot.waiting b { font-size: 30px; }
-.shot.waiting span { font-size: 20px; }
-.side { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; min-width: 0; }
-.point { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 18px 22px; font-size: 26px; line-height: 1.4; font-weight: 500; }
-.point small { display: block; font-size: 19px; font-weight: 400; color: var(--muted); margin-top: 2px; }
-
-/* Steps joined by arrows: the problem slide, the parts slide, the timeline. */
-.steps { flex: 1; display: flex; align-items: center; gap: 0; }
-.nw { white-space: nowrap; }
-.step { flex: 1; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 26px 24px;
-  display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 30px; line-height: 1.35; font-weight: 600; min-height: 330px; }
-.step small { text-wrap: balance; font-size: 20px; font-weight: 400; color: var(--muted); margin-top: 8px; line-height: 1.45; }
-.step .n { align-self: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: #fff;
-  font-size: 26px; line-height: 52px; margin-bottom: 14px; }
-.arrow { flex: 0 0 56px; display: flex; align-items: center; justify-content: center; color: var(--faint); }
-.arrow svg { width: 40px; height: 40px; }
-.foot { margin-top: 22px; font-size: 30px; font-weight: 600; text-align: center; }
-.foot.rust { color: var(--warn); }
-.note { margin-top: 18px; background: var(--warn-soft); color: var(--warn); border-radius: 14px; padding: 12px 20px; font-size: 21px; text-align: center; }
+/* A product slide: words at the left, the screen at the right, running off the slide's edge. */
+.words { width: 380px; flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 20px; }
+.words h1 { font-size: 50px; }
+.ticks { list-style: none; padding: 0; margin: 30px 0 0; display: flex; flex-direction: column; gap: 14px; font-size: 25px; font-weight: 500; }
+.ticks li { display: flex; align-items: center; gap: 14px; }
+.ticks .i { flex: 0 0 34px; width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--ink); color: #fff; stroke-width: 2.6; }
+.shot { position: absolute; left: 480px; top: 118px; width: 752px; margin: 0; border-radius: 18px; overflow: hidden;
+  background: var(--ground); box-shadow: var(--float); }
+.shot img { display: block; width: 100%; }
+.shot.tablet { border: 12px solid #1d1d20; border-radius: 30px; left: 520px; top: 104px; width: 712px; }
+/* A magnified piece of the same screen, laid over it. */
+.zoom { position: absolute; border-radius: 18px; overflow: hidden; background: var(--ground); box-shadow: var(--float), 0 0 0 4px #fff; }
+.zoom img { display: block; max-width: none; }
+.shot.waiting { height: 470px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px;
+  background: var(--warn-soft); color: var(--warn); text-align: center; }
+.shot.waiting b { font-size: 30px; } .shot.waiting span { font-size: 20px; }
 
 /* Slide 6: how a car's status moves. */
-.flow { flex: 1; position: relative; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
+.tally { position: relative; height: 118px; margin-top: 22px; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); background: var(--card); }
+.tally img { display: block; max-width: none; width: 1175px; margin: -126px 0 0 -20px; }
+.flow { flex: 1; margin-top: 16px; position: relative; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
 .flow svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .flow text { font-family: inherit; }
 
-/* Slide 8: who sees what. */
-.roles { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; align-content: center; }
-.role { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 24px 18px; text-align: center; display: flex; flex-direction: column; }
-.role b { font-size: 27px; line-height: 1.3; min-height: 72px; display: flex; align-items: center; justify-content: center; }
-.role p { font-size: 20px; line-height: 1.45; color: var(--muted); margin: 10px 0 22px; flex: 1; min-height: 90px; text-wrap: balance; }
-.tag { align-self: center; border-radius: 999px; padding: 6px 16px; font-size: 19px; font-weight: 500; background: var(--soft); color: var(--muted); }
+.tag { border-radius: 999px; padding: 6px 18px; font-size: 20px; font-weight: 500; background: var(--soft); color: var(--muted); }
 .tag.yes { background: var(--ink); color: #fff; }
 
 /* Slide 10: the two prices. */
-.price { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.price { flex: 1; align-self: stretch; margin: 30px 0 0; background: var(--card); border-radius: 22px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 20px; }
 .price .who { font-size: 24px; color: var(--muted); font-weight: 500; }
-.price .fig { font-size: 76px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; margin: 8px 0 4px; }
-.price .unit { font-size: 28px; font-weight: 500; }
-.price .more { font-size: 21px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+.price .fig { font-size: 92px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; margin: 6px 0 2px; }
+.price .unit { font-size: 30px; font-weight: 500; }
 .price.ours { box-shadow: var(--shadow), inset 0 0 0 3px var(--blue); }
 .price.ours .fig { color: var(--blue-lo); }
-.source { font-size: 15px; line-height: 1.5; color: #3a3b40; margin-top: 12px; text-align: left; max-width: 1000px; }
+.source { font-size: 14px; line-height: 1.5; color: #3a3b40; margin: 12px 0 0 150px; text-align: right; }
 
-/* Slide 12: the three asks. */
+/* Slides 11 and 12: numbered steps and asks. */
+.n { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 27px; font-weight: 600; line-height: 56px; text-align: center; }
 .asks { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
-.ask { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 20px 28px; display: flex; align-items: center; gap: 24px; font-size: 34px; font-weight: 600; }
-.ask .n { flex: 0 0 60px; height: 60px; border-radius: 50%; background: var(--blue); color: #fff; text-align: center; line-height: 60px; font-size: 30px; }
-.ask small { font-size: 22px; font-weight: 400; color: var(--muted); margin-left: 10px; }
-.blank { font-size: 24px; color: #3a3b40; margin-top: 6px; }
+.ask { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 28px; display: flex; align-items: center; gap: 24px; font-size: 36px; font-weight: 600; }
+.ask .n { background: var(--blue); }
+.ask small { font-size: 22px; font-weight: 400; color: var(--muted); margin-left: 12px; }
+.blank { font-size: 24px; color: #3a3b40; margin: 8px 0 0 4px; }
 .blank i { display: inline-block; width: 420px; border-bottom: 2px solid var(--faint); margin-left: 12px; }
+.strip { margin-top: 22px; background: var(--warn-soft); color: var(--warn); border-radius: 14px; padding: 12px 20px; font-size: 22px; text-align: center; }
 
 /* Speaker notes: hidden while presenting, N shows them; the notes PDF prints them under each slide. */
 .notes { display: none; }
@@ -132,84 +126,83 @@ body.notes-print .help { display: none; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+<symbol id="keyboard" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+<symbol id="package" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+</defs></svg>
 
 <!-- 1 -->
 <section class="slide">
-  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
-    <p class="sub" style="font-size:24px;">เสนอต่อ สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด</p>
-    <h1 style="font-size:84px; margin-top:10px;">สมุดซ่อม<br>สหกรณ์ราชพฤกษ์</h1>
-    <p class="sub" style="font-size:38px; color:var(--ink); margin-top:18px;">ไม่ต้องนั่งพิมพ์ Excel อะไหล่ทุกวันอีกต่อไป</p>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; width:760px;">
+    <p style="font-size:24px; color:var(--muted); margin:0 0 14px;">เสนอต่อ สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด</p>
+    <h1 style="font-size:84px; line-height:1.18; white-space:nowrap;">สมุดซ่อม<br>สหกรณ์ราชพฤกษ์</h1>
+    <p style="font-size:36px; font-weight:500; margin:26px 0 0;">ไม่ต้องนั่งพิมพ์ Excel อะไหล่<br>ทุกวันอีกต่อไป</p>
   </div>
-  <img src="../../../app/(app)/taxi.svg" alt="" style="position:absolute; right:-110px; bottom:70px; width:640px;">
-  <div class="brand">ภาพหน้าจอทุกภาพในสไลด์นี้เป็นข้อมูลสมมติ</div>
+  <div style="position:absolute; right:-40px; top:150px; width:440px; height:420px; background:var(--card); border-radius:36px 0 0 36px; box-shadow:var(--shadow);"></div>
+  <img src="../../../app/(app)/taxi.svg" alt="" style="position:absolute; right:-150px; top:262px; width:660px;">
   <aside class="notes">สวัสดีครับ/ค่ะ ขอบคุณที่ให้เวลา วันนี้ขอเวลาประมาณ 20 นาที สไลด์สั้น ๆ แล้วเปิดระบบให้ดูจริง ถ้าจำได้เรื่องเดียว ขอให้เป็นประโยคนี้: ไม่ต้องนั่งพิมพ์ Excel อะไหล่ทุกวันอีกต่อไป</aside>
 </section>
 
 <!-- 2 -->
 <section class="slide">
-  <h1>ทุกวันนี้ ต้องมีคนนั่งพิมพ์ Excel อะไหล่ทุกวัน</h1>
-  <div class="body" style="flex-direction:column; gap:0;">
-    <div class="steps">
-      <div class="step">ใบเบิกกระดาษ<small>ช่างเบิกอะไหล่<br>เขียนและเซ็นบนกระดาษ</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="step">พนักงานพิมพ์ลง Excel<br>ด้วยมือ<small>รวบรวมว่าวันนี้ใช้อะไหล่อะไรไปบ้าง</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="step">ส่งให้เจ้าของ<small>รายงานอะไหล่ที่ใช้ประจำวัน</small></div>
-    </div>
-    <div class="foot rust">งานเดียวกัน ทำสองรอบ ทุกวัน</div>
+  <h1>ทุกวันนี้ ต้องมีคนนั่งพิมพ์<br>Excel อะไหล่ทุกวัน</h1>
+  <div class="center">
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#file"/></svg>ใบเบิกกระดาษ</div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile rust"><svg class="i" viewBox="0 0 24 24"><use href="#keyboard"/></svg>พิมพ์ลง Excel ด้วยมือ</div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#user"/></svg>ส่งให้เจ้าของ</div>
   </div>
+  <div class="line rust" style="margin:0 0 14px;">งานเดียวกัน ทำสองรอบ ทุกวัน</div>
   <aside class="notes">จากที่คุยกันวันที่ 18 พฤศจิกายน เรื่องที่ท่านพูดชัดที่สุดคือรายงาน Excel อะไหล่ประจำวัน ที่พนักงานต้องรวบรวมและพิมพ์เองทุกวัน ถามท่านตรงนี้ว่าเข้าใจถูกไหม และใครเป็นคนทำ ไม่ต้องอ้างตัวเลขเวลา เพราะเรายังไม่ได้จับเวลา</aside>
 </section>
 
 <!-- 3 -->
 <section class="slide">
-  <h1>รถหนึ่งคัน ประวัติซ่อมอยู่ที่เดียว</h1>
-  <div class="body">
-    <figure class="shot" data-label="หน้าประวัติรถ"><img src="../screenshots/car-history.png" alt="หน้าประวัติรถ"></figure>
-    <div class="side">
-      <div class="point">พิมพ์ทะเบียน เจอรถทันที</div>
-      <div class="point">เห็นทุกครั้งที่รถเข้าซ่อม<small>ทุกสาขา อยู่ในหน้าเดียว</small></div>
-      <div class="point">เปลี่ยนคนขับ<br>ประวัติยังอยู่กับรถ</div>
-    </div>
+  <div class="words">
+    <h1>รถหนึ่งคัน<br>ประวัติซ่อม<br>อยู่ที่เดียว</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>พิมพ์ทะเบียน เจอทันที</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ทุกครั้ง ทุกสาขา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เปลี่ยนคนขับ ประวัติยังอยู่</li></ul>
   </div>
+  <figure class="shot" data-label="หน้าประวัติรถ"><img src="../screenshots/28-car-history.png" alt="หน้าประวัติรถ"></figure>
   <aside class="notes">ทุกอย่างเริ่มจากทะเบียนรถ พิมพ์ทะเบียนแล้วเห็นประวัติซ่อมของคันนั้นทั้งหมด ไม่ว่าเข้าสาขาไหน และไม่ว่าตอนนั้นใครเป็นคนขับ ประวัติอยู่กับรถ ไม่ได้อยู่กับคน</aside>
 </section>
 
 <!-- 4 -->
 <section class="slide">
-  <h1>ช่างบันทึกงานเอง บนแท็บเล็ต</h1>
-  <div class="body">
-    <figure class="shot" data-label="หน้างานซ่อมของช่างบนแท็บเล็ต"><img src="../screenshots/mechanic-tablet.png" alt="หน้างานซ่อมของช่างบนแท็บเล็ต"></figure>
-    <div class="side">
-      <div class="point">แตะชื่อตัวเอง ใส่รหัส 4 หลัก</div>
-      <div class="point">เลือกงานที่ทำจากรายการ<small>ไม่ต้องพิมพ์ยาว แนบรูปได้</small></div>
-      <div class="point">ช่างไม่เห็นราคา</div>
-    </div>
+  <div class="words">
+    <h1>ช่างบันทึก<br>งานเอง<br>บนแท็บเล็ต</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>แตะชื่อ ใส่รหัส 4 หลัก</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เลือกงานจากรายการ</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ช่างไม่เห็นราคา</li></ul>
   </div>
+  <figure class="shot tablet" data-label="หน้างานซ่อมของช่างบนแท็บเล็ต"><img src="../screenshots/10-mechanic-work-recorded.png" alt="หน้างานซ่อมของช่างบนแท็บเล็ต"></figure>
   <aside class="notes">ช่างใช้แท็บเล็ตของอู่ร่วมกัน ชั้นละเครื่อง แตะชื่อตัวเอง ใส่รหัส 4 หลัก แล้วเลือกงานที่ทำ ไม่ต้องมีใครมาพิมพ์ซ้ำให้ และช่างจะไม่เห็นราคาเลย ตามที่ท่านบอกไว้</aside>
 </section>
 
 <!-- 5 -->
 <section class="slide">
-  <h1>เบิกอะไหล่ เซ็นรับบนแท็บเล็ต ไม่ต้องพิมพ์</h1>
-  <div class="body">
-    <figure class="shot" data-label="ใบเบิกอะไหล่ที่เซ็นรับแล้ว"><img src="../screenshots/requisition-signed.png" alt="ใบเบิกอะไหล่ที่เซ็นรับแล้ว"></figure>
-    <div class="side">
-      <div class="point">1 · ช่างแจ้งเบิกตามทะเบียนรถ</div>
-      <div class="point">2 · ห้องอะไหล่จ่ายของ</div>
-      <div class="point">3 · ช่างเซ็นรับด้วยนิ้ว</div>
-      <div class="point">4 · เก็บใบเบิกเป็น PDF ให้เอง</div>
-    </div>
+  <div class="words">
+    <h1>เบิกอะไหล่<br>เซ็นรับบนแท็บเล็ต<br>ไม่ต้องพิมพ์</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ช่างแจ้งเบิก</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ห้องอะไหล่จ่ายของ</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ช่างเซ็นรับ เก็บเป็น PDF</li></ul>
   </div>
+  <figure class="shot tablet" data-label="ใบเบิกอะไหล่ที่เซ็นรับแล้ว"><img src="../screenshots/17-requisition-signed.png" alt="ใบเบิกอะไหล่ที่เซ็นรับแล้ว"></figure>
+  <div class="zoom" style="left:900px; top:400px; width:315px; height:160px;"><img src="../screenshots/17-requisition-signed.png" alt="" style="width:1180px; margin:-368px 0 0 -778px;"></div>
   <aside class="notes">นี่คือขั้นตอนที่ท่านเล่าให้ฟังเอง ช่างแจ้งเบิกตามทะเบียนรถ ห้องอะไหล่เห็นคำขอแล้วจ่ายของ ช่างเซ็นรับด้วยนิ้วบนแท็บเล็ต แล้วระบบเก็บใบเบิกที่เซ็นแล้วเป็น PDF ไม่ต้องพิมพ์กระดาษ สิ่งที่เซ็นรับคือสิ่งที่นับว่าใช้จริง</aside>
 </section>
 
 <!-- 6 -->
 <section class="slide">
   <h1>รถแต่ละคันอยู่ขั้นไหน ดูได้ทันที</h1>
-  <div class="body" style="flex-direction:column; gap:0;">
+  <div class="tally"><img src="../screenshots/14-status-board-waiting-parts-3.png" alt="ตัวเลขสถานะรถสี่กล่อง"></div>
     <div class="flow">
-      <svg viewBox="0 0 1152 400" aria-label="สถานะรถ: รอซ่อม ไป ซ่อมอยู่ ไป ซ่อมเสร็จ และ รออะไหล่ ระหว่างซ่อม">
+      <svg viewBox="0 0 1152 400" preserveAspectRatio="xMidYMid meet" aria-label="สถานะรถ: รอซ่อม ไป ซ่อมอยู่ ไป ซ่อมเสร็จ และ รออะไหล่ ระหว่างซ่อม">
         <defs>
           <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5c5d63"/></marker>
         </defs>
@@ -238,50 +231,41 @@ body.notes-print .help { display: none; }
         </g>
       </svg>
     </div>
-    <div class="foot">ไม่มีใครต้องกดเปลี่ยนสถานะ ตัวเลขขยับเองจากงานที่ทำ</div>
-  </div>
+  <div class="line" style="margin:14px 0 8px; font-size:28px;">ไม่มีใครต้องกดเปลี่ยนสถานะ ตัวเลขขยับเอง</div>
   <aside class="notes">หน้าสถานะรถมีตัวเลข 4 กล่อง ตัวเลขขยับแบบนี้ เคาน์เตอร์เปิดงานซ่อม รถอยู่ที่ รอซ่อม พอช่างบันทึกงานแรก ย้ายไป ซ่อมอยู่ ถ้าช่างแจ้งเบิกอะไหล่และห้องอะไหล่ยังไม่จ่าย รถไปอยู่ รออะไหล่ จ่ายของแล้วกลับมา ซ่อมอยู่ และเมื่อเคาน์เตอร์ปิดงาน จึงเป็น ซ่อมเสร็จ ไม่มีใครต้องมากดเปลี่ยนสถานะเอง ข้อควรรู้: ถ้าซ่อมเสร็จแล้วแต่เคาน์เตอร์ยังไม่ปิดงาน ระบบยังแสดงว่า ซ่อมอยู่</aside>
 </section>
 
 <!-- 7 -->
 <section class="slide">
-  <h1>เจ้าของเปิดดูภาพรวมได้ทุกวัน Excel ออกให้เอง</h1>
-  <div class="body">
-    <figure class="shot" data-label="หน้าภาพรวมประจำวัน"><img src="../screenshots/daily-overview.png" alt="หน้าภาพรวมประจำวัน"></figure>
-    <div class="side">
-      <div class="point">วันนี้ใช้อะไหล่อะไรไปบ้าง</div>
-      <div class="point">ใช้กับรถทะเบียนไหน ใครเบิก</div>
-      <div class="point">กดโหลดไฟล์ Excel ได้เลย<small>แทนไฟล์ที่พนักงานพิมพ์เอง</small></div>
-    </div>
+  <div class="words">
+    <h1>เจ้าของดู<br>ภาพรวมได้ทุกวัน<br>Excel ออกให้เอง</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ที่ใช้วันนี้</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รถคันไหน ใครเบิก</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>กดโหลด Excel ได้เลย</li></ul>
   </div>
+  <figure class="shot" data-label="หน้าภาพรวมประจำวัน"><img src="../screenshots/29-daily-overview-top.png" alt="หน้าภาพรวมประจำวัน"></figure>
+  <div class="zoom" style="left:940px; top:420px; width:290px; height:238px;"><img src="../screenshots/29-daily-overview-top.png" alt="" style="width:1325px; margin:-510px 0 0 -990px;"></div>
   <aside class="notes">นี่คือคำตอบของสไลด์ที่ 2 ภาพรวมประจำวันมาจากใบเบิกที่ช่างเซ็นรับระหว่างวัน ไม่มีใครพิมพ์ซ้ำ ท่านเห็นรถเข้า รถเสร็จ อะไหล่ที่ใช้ รถคันไหน ใครเบิก แยกตามสาขา แล้วกดโหลดเป็น Excel ได้ เดี๋ยวตอนเปิดระบบจะกดให้ดูจริง</aside>
 </section>
 
 <!-- 8 -->
 <section class="slide">
   <h1>แต่ละคนเห็นเฉพาะงานของตัวเอง</h1>
-  <div class="body">
-    <div class="roles">
-      <div class="role"><b>ช่าง</b><p>บันทึกงาน แจ้งเบิก<br>เซ็นรับอะไหล่</p><span class="tag">ไม่เห็นราคา</span></div>
-      <div class="role"><b>ห้องอะไหล่</b><p>รับคำขอเบิก จ่ายของ</p><span class="tag">ไม่เห็นราคา</span></div>
-      <div class="role"><b>ฝ่ายขาย</b><p>นัดซ่อม<br>จดอาการที่คนขับแจ้ง</p><span class="tag">ไม่เห็นราคา</span></div>
-      <div class="role"><b>เคาน์เตอร์</b><p>เปิดงาน ปิดงาน<br>เห็นข้อมูลของสาขา</p><span class="tag yes">เห็นราคา</span></div>
-      <div class="role"><b>เจ้าของ<br>และผู้บริหาร</b><p>เห็นทุกสาขา<br>ภาพรวมทุกวัน</p><span class="tag yes">เห็นราคา</span></div>
-    </div>
+  <div class="center" style="gap:16px;">
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#wrench"/></svg>ช่าง<span class="tag">ไม่เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#package"/></svg>ห้องอะไหล่<span class="tag">ไม่เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#calendar"/></svg>ฝ่ายขาย<span class="tag">ไม่เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#monitor"/></svg>เคาน์เตอร์<span class="tag yes">เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#chart"/></svg>ผู้บริหาร<span class="tag yes">เห็นราคา</span></div>
   </div>
-  <div class="foot" style="margin:0 0 26px;">ราคา เห็นเฉพาะเคาน์เตอร์และผู้บริหาร</div>
   <aside class="notes">สิทธิ์แบ่งตามที่ท่านกำหนดไว้ ช่าง ห้องอะไหล่ และฝ่ายขาย ไม่เห็นราคา เห็นราคาเฉพาะเคาน์เตอร์และผู้บริหาร พนักงานแต่ละคนเห็นเฉพาะสาขาของตัวเอง ส่วนท่านเห็นทุกสาขา ถามท่านว่าแบ่งแบบนี้ตรงกับที่ต้องการไหม</aside>
 </section>
 
 <!-- 9 -->
 <section class="slide">
-  <h1>ข้อมูลเป็นของสหกรณ์ เราอ่านอย่างเดียว</h1>
-  <div class="body">
-    <div class="steps" style="gap:20px;">
-      <div class="step">อ่านอย่างเดียว<small>ไม่แก้ไขอะไรในโปรแกรมเดิม<br>โปรแกรมเดิมยังใช้ตามปกติ</small></div>
-      <div class="step">เริ่มเมื่อท่านลงนาม<small>ไม่มีข้อมูลจริงเข้าระบบ<br>ก่อนมีหนังสืออนุญาตใช้ข้อมูล</small></div>
-      <div class="step">หยุดเมื่อไร ได้ข้อมูลคืน<small>ส่งคืนเป็นไฟล์ Excel และ PDF<br>แล้วลบออกจากระบบภายใน 30 วัน</small></div>
-    </div>
+  <h1>ข้อมูลเป็นของสหกรณ์<br>เราอ่านอย่างเดียว</h1>
+  <div class="center">
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#eye"/></svg>อ่านอย่างเดียว<small>ไม่แก้โปรแกรมเดิม</small></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#pen"/></svg>เริ่มเมื่อท่านลงนาม<small>หนังสืออนุญาตใช้ข้อมูล</small></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#back"/></svg>หยุดได้ ได้ข้อมูลคืน<small>แล้วลบภายใน 30 วัน</small></div>
   </div>
   <aside class="notes">เรื่องข้อมูล สามข้อ หนึ่ง เราอ่านจากโปรแกรมเดิมอย่างเดียว ไม่เขียนกลับ โปรแกรมเดิมยังเป็นหลักฐานหลัก สอง จะไม่มีข้อมูลจริงเข้าระบบจนกว่าผู้มีอำนาจจะลงนามหนังสืออนุญาต วันนี้ขอฝากฉบับร่างให้อ่านก่อน และร่างนี้ยังต้องให้ผู้รู้กฎหมายตรวจอีกครั้ง สาม ถ้าหยุดใช้ เราส่งข้อมูลคืนเป็นไฟล์ แล้วลบภายใน 30 วัน พร้อมยืนยันเป็นหนังสือ</aside>
 </section>
@@ -289,55 +273,35 @@ body.notes-print .help { display: none; }
 <!-- 10 -->
 <section class="slide">
   <h1>ทดลองฟรี 14 วัน แล้วค่อยตกลงราคากัน</h1>
-  <div class="body" style="flex-direction:column; gap:0;">
-    <div style="flex:1; display:flex; gap:28px;">
-      <div class="card price">
-        <div class="who">Fleetio · โปรแกรมจากสหรัฐอเมริกา</div>
-        <div class="fig">เริ่มต้น $4</div>
-        <div class="unit">ต่อคัน ต่อเดือน</div>
-        <div class="more">มี 3 แพ็กเกจ: $4 / $7 / $10 ต่อคัน ต่อเดือน</div>
-      </div>
-      <div class="card price ours">
-        <div class="who">สมุดซ่อม สหกรณ์ราชพฤกษ์</div>
-        <div class="fig">ฟรี 14 วัน</div>
-        <div class="unit">จากนั้นคิดต่อคัน ต่อเดือน</div>
-        <div class="more">ตกลงราคาร่วมกันหลังทดลองใช้<br>ยังไม่คิดเงินจนกว่าจะตกลงกันเป็นลายลักษณ์อักษร</div>
-      </div>
-    </div>
-    <div class="source">ที่มา: fleetio.com/pricing ตรวจสอบเมื่อ 10 ธ.ค. 2569 · ราคาที่ Fleetio แสดงเป็นราคาสำหรับกลุ่มรถ 5 คัน แบบจ่ายรายปี ($4 เป็น $5 ถ้าจ่ายรายเดือน) ราคาจริงขึ้นกับจำนวนรถและสัญญา</div>
+  <div style="flex:1; display:flex; gap:28px;">
+    <div class="price"><div class="who">Fleetio · โปรแกรมจากสหรัฐอเมริกา</div><div class="fig">เริ่มต้น $4</div><div class="unit">ต่อคัน ต่อเดือน</div></div>
+    <div class="price ours"><div class="who">สมุดซ่อม</div><div class="fig">ฟรี 14 วัน</div><div class="unit">จากนั้น ต่อคัน ต่อเดือน<br>ตกลงราคาร่วมกัน</div></div>
   </div>
+  <div class="source">ที่มา: fleetio.com/pricing ตรวจสอบเมื่อ 10 ธ.ค. 2569 · มี 3 แพ็กเกจ $4 / $7 / $10 · ราคาที่แสดงสำหรับกลุ่มรถ 5 คัน จ่ายรายปี ราคาจริงขึ้นกับจำนวนรถ</div>
   <aside class="notes">โปรแกรมบริหารรถจากต่างประเทศคิดเงินเป็นรายคันต่อเดือน ตัวอย่างคือ Fleetio ราคาบนเว็บเริ่มที่ 4 ดอลลาร์ต่อคันต่อเดือน เราคิดแบบเดียวกันคือต่อคันต่อเดือน แต่วันนี้ยังไม่เสนอตัวเลข ขอให้ท่านลองใช้ฟรี 14 วันก่อน แล้วค่อยตกลงราคากัน ครบ 14 วันแล้วระบบยังใช้ได้ฟรีจนกว่าจะตกลงราคาเป็นลายลักษณ์อักษร หรือท่านบอกให้หยุด อย่าแปลงเป็นเงินบาทหรือคูณจำนวนรถบนเวที เพราะราคาของ Fleetio สำหรับรถจำนวนมากไม่ได้เปิดเผย</aside>
 </section>
 
 <!-- 11 -->
 <section class="slide">
   <h1>เริ่มได้ใน 4 ขั้น</h1>
-  <div class="body" style="flex-direction:column; gap:0;">
-    <div class="steps">
-      <div class="step"><span class="n">1</span>เชื่อมข้อมูลรถ<br>และอะไหล่<small>เริ่มวันที่ลงนามหนังสืออนุญาต<br>ยังไม่นับ 14 วัน</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="step"><span class="n">2</span>สอนพนักงาน<br>ที่สาขา<small>เราไปสอนถึงที่<br>ในวันแรก</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="step"><span class="n">3</span>ใช้งานจริง<br>14 วัน<small>สาขาเดียว<br>เคาน์เตอร์และแท็บเล็ต</small></div>
-      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="step"><span class="n">4</span>วันที่ 14<br>นัดคุยกัน<small>ท่านเป็นผู้เลือก<br>ใช้ต่อ หรือหยุด</small></div>
-    </div>
-    <div class="note">วันนี้ระบบยังไม่ได้เชื่อมกับโปรแกรมของสหกรณ์ · หลังทดลอง: เชื่อม LINE ของสหกรณ์เอง ให้คนขับนัดซ่อม</div>
+  <div class="center" style="gap:14px;">
+    <div class="tile"><span class="n">1</span>เชื่อมข้อมูล<small>เริ่มวันที่ลงนาม</small></div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><span class="n">2</span>สอนพนักงาน<small>ที่สาขา</small></div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><span class="n">3</span>ใช้จริง 14 วัน<small>สาขาเดียว</small></div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><span class="n">4</span>นัดคุยกัน<small>ใช้ต่อ หรือหยุด</small></div>
   </div>
+  <div class="strip" style="margin:0 0 14px;">วันนี้ยังไม่ได้เชื่อมกับโปรแกรมของสหกรณ์ · หลังทดลอง: เชื่อม LINE ของสหกรณ์ ให้คนขับนัดซ่อม</div>
   <aside class="notes">พูดตรง ๆ ว่าวันนี้ระบบยังไม่ได้เชื่อมกับฐานข้อมูลของท่าน สิ่งที่เห็นเป็นข้อมูลสมมติ การเชื่อมคือขั้นที่ 1 เริ่มวันที่ท่านลงนามหนังสืออนุญาต โดยขอความช่วยเหลือจากผู้ดูแลโปรแกรมเดิม ช่วงนี้ยังไม่นับ 14 วัน เชื่อมเสร็จเราไปสอนพนักงานที่สาขา วันแรกที่ใช้จริงนับเป็นวันที่ 1 วันที่ 14 นัดคุยกันสั้น ๆ ส่วนการนัดซ่อมผ่าน LINE จะเชื่อมกับบัญชี LINE ของสหกรณ์เองหลังช่วงทดลอง ช่วงทดลองยังไม่ส่งข้อความถึงคนขับ</aside>
 </section>
 
 <!-- 12 -->
 <section class="slide">
   <h1>วันนี้ขอ 3 อย่าง</h1>
-  <div class="body" style="flex-direction:column; gap:0;">
-    <div class="asks">
-      <div class="ask"><span class="n">1</span>ชื่อผู้มีอำนาจลงนามของสหกรณ์</div>
-      <div class="ask"><span class="n">2</span>สาขาที่จะทดลองใช้</div>
-      <div class="ask"><span class="n">3</span><span>รับร่างหนังสืออนุญาตใช้ข้อมูลกลับไปอ่าน<small>ยังไม่ต้องเซ็นวันนี้</small></span></div>
-      <div class="blank">นัดคุยครั้งต่อไป<i>&nbsp;</i></div>
-    </div>
-    <div class="foot">ไม่ต้องนั่งพิมพ์ Excel อะไหล่ทุกวันอีกต่อไป</div>
+  <div class="asks">
+    <div class="ask"><span class="n">1</span>ชื่อผู้มีอำนาจลงนาม</div>
+    <div class="ask"><span class="n">2</span>สาขาที่จะทดลองใช้</div>
+    <div class="ask"><span class="n">3</span><span>รับร่างหนังสืออนุญาตกลับไปอ่าน<small>ยังไม่ต้องเซ็นวันนี้</small></span></div>
+    <div class="blank">นัดคุยครั้งต่อไป<i>&nbsp;</i></div>
   </div>
   <aside class="notes">สรุป วันนี้ขอสามอย่าง ชื่อผู้มีอำนาจลงนาม สาขาที่จะทดลอง และขอฝากร่างหนังสืออนุญาตให้ท่านนำกลับไปอ่าน ยังไม่ต้องเซ็นวันนี้ แล้วขอนัดวันคุยครั้งต่อไป เขียนวันลงในช่องว่างนี้ จากนั้นเปิดระบบให้ดูจริง: ช่างแจ้งเบิก ห้องอะไหล่จ่าย เซ็นรับ แล้วขึ้นในภาพรวมและ Excel</aside>
 </section>
@@ -348,7 +312,7 @@ body.notes-print .help { display: none; }
 (function () {
   var slides = [].slice.call(document.querySelectorAll(".slide"));
   slides.forEach(function (s, i) {
-    var n = document.createElement("div"); n.className = "num"; n.textContent = (i + 1) + " / " + slides.length; s.appendChild(n);
+    var n = document.createElement("div"); n.className = "num"; n.textContent = ("0" + (i + 1)).slice(-2) + " / " + slides.length; s.appendChild(n);
   });
   // A screenshot that is not delivered yet becomes a marked gap, never a broken image.
   [].forEach.call(document.querySelectorAll(".shot img"), function (img) {

@@ -16,14 +16,17 @@ Open `present.html`. `→` or Space goes on, `←` goes back, `F` is full screen
 
 ## Screenshots
 
-Four slides show the product. Each looks for a file in `docs/sales/screenshots/` and shows a rust "รอภาพหน้าจอ" box until it is there. Use made-up data only, 16:9 or wider, cropped to the part that matters.
+The product pictures are real screens of the app running on the made-up demo data, taken by the demo session on 2026-12-10 and copied into `docs/sales/screenshots/` under the same names. A missing file shows as a rust "รอภาพหน้าจอ" box, and `node build.mjs` lists it.
 
 | Slide | File | Shows |
 |---|---|---|
-| 3 | `car-history.png` | A car's history page with several Visits |
-| 4 | `mechanic-tablet.png` | The Mechanic's Visit page on a tablet |
-| 5 | `requisition-signed.png` | A signed Parts Requisition with its signature |
-| 7 | `daily-overview.png` | The Manager's Daily Overview with the Excel button |
+| 3 | `28-car-history.png` | A car's history: three Visits at two Branches |
+| 4 | `10-mechanic-work-recorded.png` | The Mechanic's Visit page on a tablet |
+| 5 | `17-requisition-signed.png` | A signed Parts Requisition, with a close-up of the signature and the PDF button |
+| 6 | `14-status-board-waiting-parts-3.png` | The four figures of the status board, above the drawing |
+| 7 | `29-daily-overview-top.png` | The Daily Overview, with a close-up of the Excel download |
+
+A close-up is the same file shown again, larger, in a `.zoom` box; its position is set in the slide's `style`.
 
 ## Where each claim comes from
 
