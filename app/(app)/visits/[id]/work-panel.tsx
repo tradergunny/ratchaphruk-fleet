@@ -201,7 +201,7 @@ function WorkLine({
  * Pick a Repair Type by typing a few letters, or keep what was typed when
  * nothing fits; then an optional note.
  */
-function WorkEditor({
+export function WorkEditor({
   action,
   options,
   initial,

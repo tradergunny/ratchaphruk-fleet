@@ -16,7 +16,7 @@ import {
   TabletSmartphone,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenu,
@@ -52,12 +52,14 @@ const QUIET = "text-muted-foreground hover:bg-muted hover:text-foreground";
 export function MainNav({ role }: { role: StaffRole }) {
   const t = useTranslations();
   const pathname = usePathname();
+  // A car's page says where it was opened from (lib/nav.ts).
+  const from = useSearchParams().get("from");
   const { front, more } = navFor(role);
   // One destination is not a menu.
   if (front.length + more.length < 2) return null;
 
   // When the page on screen is one of the hidden ones, "More" carries its name.
-  const hidden = more.find((item) => isNavActive(item, pathname));
+  const hidden = more.find((item) => isNavActive(item, pathname, from));
   const HiddenIcon = hidden ? ICONS[hidden.key] : null;
 
   return (
@@ -66,7 +68,7 @@ export function MainNav({ role }: { role: StaffRole }) {
       className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-card p-1.5 shadow-card"
     >
       {front.map((item) => {
-        const active = isNavActive(item, pathname);
+        const active = isNavActive(item, pathname, from);
         const Icon = ICONS[item.key];
         return (
           <Link

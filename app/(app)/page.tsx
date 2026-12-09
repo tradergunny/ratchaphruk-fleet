@@ -5,6 +5,7 @@ import {
   CircleCheck,
   ClipboardList,
   ListTodo,
+  Plus,
   MessageCircle,
   ReceiptText,
   Wrench,
@@ -158,9 +159,9 @@ async function Counter({
     cars.map((car) => car.id),
   );
   // Each with its status (lib/car-status.ts): the fleet's owner asked to see it.
-  const openVisits = await openVisitsWithStatus(db);
+  const openVisits = plate ? [] : await openVisitsWithStatus(db);
   // Today's Appointments at this Branch (a Manager: every Branch), issue 29.
-  const appointments = await todaysAppointments(db);
+  const appointments = plate ? [] : await todaysAppointments(db);
   const summary = await counterSummary(actorOf(session));
   const now = new Date();
   // The table's columns: the Branch only for someone who sees every Branch.
@@ -213,13 +214,14 @@ async function Counter({
                   openVisit={inWorkshop.get(car.id) ?? null}
                   // Its page is in reach only at the Visit's own Branch (lib/access.ts).
                   visitInReach={!session.branchId || inWorkshop.get(car.id)?.branchId === session.branchId}
+                  searched={typed.trim()}
                 />
               ))}
-              {!exact && (
+              {cars.length === 0 ? (
                 <section className="flex flex-col gap-4 rounded-card bg-card px-5 py-5 shadow-card sm:px-6">
                   <div>
                     <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-                      {cars.length === 0 ? t("notFoundTitle") : t("noExactMatch")}
+                      {t("notFoundTitle")}
                       <PlateChip plate={plate} />
                     </h2>
                     {canManage && <p className="mt-1 text-muted-foreground">{t("notFoundBody")}</p>}
@@ -229,114 +231,138 @@ async function Counter({
                     <AddCarForm key={plate} plate={plate} cooperatives={cooperatives} />
                   )}
                 </section>
+              ) : (
+                // A car was found, so adding another is one quiet line: the
+                // form is rarely the next step, and opens when asked for.
+                !exact &&
+                canManage && (
+                  <details className="group/add px-2 open:rounded-card open:bg-card open:px-5 open:py-5 open:shadow-card sm:open:px-6">
+                    <summary className="flex min-h-11 w-fit cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground marker:hidden [&::-webkit-details-marker]:hidden">
+                      {t("notThisCar")}
+                      <span className="flex items-center gap-2 font-medium text-primary group-hover/add:underline">
+                        <Plus className="size-4" aria-hidden />
+                        {t.rich("addAsNew", { plate: () => <PlateChip plate={plate} /> })}
+                      </span>
+                    </summary>
+                    <div className="mt-3 flex flex-col gap-3">
+                      <p className="text-muted-foreground">{t("notFoundBody")}</p>
+                      <AddCarForm key={plate} plate={plate} cooperatives={cooperatives} />
+                    </div>
+                  </details>
+                )
               )}
             </>
           )}
 
-          <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
-            <SectionTitle
-              icon={CarFront}
-              title={tVisits("openList")}
-              count={openVisits.length}
-              className="px-3 sm:px-4"
-            />
-            {openVisits.length === 0 ? (
-              <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tVisits("openEmptyBody")}</p>
-            ) : (
-              <>
-                <div
-                  aria-hidden
-                  className={`mt-3 hidden gap-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid ${columns}`}
-                >
-                  <span>{t("plate")}</span>
-                  <span>{tVisits("symptom")}</span>
-                  <span>{tVisits("colNumber")}</span>
-                  {allBranches && <span>{tVisits("branch")}</span>}
-                  <span>{tVisits("colStatus")}</span>
-                  <span>{tVisits("colOpened")}</span>
-                </div>
-                <ul className="divide-y max-sm:mt-2">
-                  {openVisits.map((visit) => {
-                    const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
-                    const since = today
-                      ? formatTime(visit.openedAt)
-                      : `${formatDate(visit.openedAt, locale, "short")} ${formatTime(visit.openedAt)}`;
-                    return (
-                      <li key={visit.id}>
-                        <Link
-                          href={`/visits/${visit.id}`}
-                          className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4 ${columns}`}
-                        >
-                          <span>
-                            <PlateChip plate={visit.car.plate} />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block truncate">{visit.symptom}</span>
-                            <span className="block text-[13px] text-muted-foreground tabular-nums sm:hidden">
-                              {[formatVisitNumber(visit.number), allBranches ? visit.branchName : null, since]
-                                .filter(Boolean)
-                                .join(" · ")}
+          {/* While a plate is typed the lists step aside: the cars found are the page. */}
+          {!plate && (
+            <>
+            <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
+              <SectionTitle
+                icon={CarFront}
+                title={tVisits("openList")}
+                count={openVisits.length}
+                className="px-3 sm:px-4"
+              />
+              {openVisits.length === 0 ? (
+                <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tVisits("openEmptyBody")}</p>
+              ) : (
+                <>
+                  <div
+                    aria-hidden
+                    className={`mt-3 hidden gap-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid ${columns}`}
+                  >
+                    <span>{t("plate")}</span>
+                    <span>{tVisits("symptom")}</span>
+                    <span>{tVisits("colNumber")}</span>
+                    {allBranches && <span>{tVisits("branch")}</span>}
+                    <span>{tVisits("colStatus")}</span>
+                    <span>{tVisits("colOpened")}</span>
+                  </div>
+                  <ul className="divide-y max-sm:mt-2">
+                    {openVisits.map((visit) => {
+                      const today = formatDate(visit.openedAt, locale) === formatDate(now, locale);
+                      const since = today
+                        ? formatTime(visit.openedAt)
+                        : `${formatDate(visit.openedAt, locale, "short")} ${formatTime(visit.openedAt)}`;
+                      return (
+                        <li key={visit.id}>
+                          <Link
+                            href={`/visits/${visit.id}`}
+                            className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4 ${columns}`}
+                          >
+                            <span>
+                              <PlateChip plate={visit.car.plate} />
                             </span>
-                          </span>
-                          <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">
-                            {formatVisitNumber(visit.number)}
-                          </span>
-                          {allBranches && (
-                            <span className="truncate text-sm text-muted-foreground max-sm:hidden">{visit.branchName}</span>
-                          )}
-                          <span className="max-sm:col-start-2">
-                            <CarStatusPill status={visit.status} days={visit.days} />
-                          </span>
-                          <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">{since}</span>
-                          <ChevronRight className="size-4 text-faint max-sm:hidden" aria-hidden />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </section>
+                            <span className="min-w-0">
+                              <span className="block truncate">{visit.symptom}</span>
+                              <span className="block text-[13px] text-muted-foreground tabular-nums sm:hidden">
+                                {[formatVisitNumber(visit.number), allBranches ? visit.branchName : null, since]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">
+                              {formatVisitNumber(visit.number)}
+                            </span>
+                            {allBranches && (
+                              <span className="truncate text-sm text-muted-foreground max-sm:hidden">{visit.branchName}</span>
+                            )}
+                            <span className="max-sm:col-start-2">
+                              <CarStatusPill status={visit.status} days={visit.days} />
+                            </span>
+                            <span className="text-sm text-muted-foreground tabular-nums max-sm:hidden">{since}</span>
+                            <ChevronRight className="size-4 text-faint max-sm:hidden" aria-hidden />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </section>
 
-          <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
-            <SectionTitle icon={CalendarDays} title={tAppointments("today")} count={appointments.length} className="px-3 sm:px-4">
-              <Link
-                href="/appointments"
-                className="flex min-h-9 items-center text-[13.5px] font-medium text-primary-lo hover:underline"
-              >
-                {tAppointments("seeAll")}
-              </Link>
-            </SectionTitle>
-            {appointments.length === 0 ? (
-              <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tAppointments("todayEmpty")}</p>
-            ) : (
-              <ul className="mt-2 divide-y">
-                {appointments.map((a) => (
-                  <li key={a.id}>
-                    <Link
-                      href={`/?plate=${encodeURIComponent(a.car.plate)}`}
-                      className="flex items-center gap-x-4 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4"
-                    >
-                      <span className="sm:w-[112px] sm:flex-none">
-                        <PlateChip plate={a.car.plate} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{a.work}</span>
-                        <span className="block truncate text-[13px] text-muted-foreground sm:hidden">
+            <section className="rounded-card bg-card px-2 pt-5 pb-2 shadow-card">
+              <SectionTitle icon={CalendarDays} title={tAppointments("today")} count={appointments.length} className="px-3 sm:px-4">
+                <Link
+                  href="/appointments"
+                  className="flex min-h-9 items-center text-[13.5px] font-medium text-primary-lo hover:underline"
+                >
+                  {tAppointments("seeAll")}
+                </Link>
+              </SectionTitle>
+              {appointments.length === 0 ? (
+                <p className="px-3 pt-2 pb-3 text-sm text-muted-foreground sm:px-4">{tAppointments("todayEmpty")}</p>
+              ) : (
+                <ul className="mt-2 divide-y">
+                  {appointments.map((a) => (
+                    <li key={a.id}>
+                      <Link
+                        href={`/?plate=${encodeURIComponent(a.car.plate)}`}
+                        className="flex items-center gap-x-4 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4"
+                      >
+                        <span className="sm:w-[112px] sm:flex-none">
+                          <PlateChip plate={a.car.plate} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{a.work}</span>
+                          <span className="block truncate text-[13px] text-muted-foreground sm:hidden">
+                            {[tAppointments(`halves.${a.half}`), allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
+                          </span>
+                        </span>
+                        <span className="text-sm text-muted-foreground max-sm:hidden">
                           {[tAppointments(`halves.${a.half}`), allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
                         </span>
-                      </span>
-                      <span className="text-sm text-muted-foreground max-sm:hidden">
-                        {[tAppointments(`halves.${a.half}`), allBranches ? a.branchName : null].filter(Boolean).join(" · ")}
-                      </span>
-                      <StateBadge state={a.state} />
-                      <ChevronRight className="size-4 flex-none text-faint max-sm:hidden" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                        <StateBadge state={a.state} />
+                        <ChevronRight className="size-4 flex-none text-faint max-sm:hidden" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            </>
+          )}
         </div>
 
         {/* The day, to read (DESIGN.md, the Two Sides Rule): flat on a darker grey, no lift. */}

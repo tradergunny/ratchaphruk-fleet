@@ -8,6 +8,15 @@
         "value": "geist",
         "createdAt": "2026-12-08T18:43:34.536Z",
         "reason": "project decision: DESIGN.md names Geist as the app's font for Latin and digits"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/design/layout-drafts/visit-sheet.html"
+        ],
+        "createdAt": "2026-12-09T08:52:43.396Z",
+        "reason": "agent: the draft copies the app's documented primary fill (DESIGN.md, blue gradient with white text) so the founder judges the real button"
       }
     ]
   }

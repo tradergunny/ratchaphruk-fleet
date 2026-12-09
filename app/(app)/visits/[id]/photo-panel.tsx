@@ -20,8 +20,8 @@ export type PanelPhoto = {
   mine: boolean;
 };
 
-// In the counter's rail: quiet, since the photos there are mostly looked at.
-const RAIL_BUTTON = "h-11 rounded-[12px] bg-card px-3.5 text-[15px]";
+// In the counter's job sheet: quiet, since the photos there are mostly looked at.
+const SHEET_BUTTON = "h-11 rounded-[12px] border-0 bg-muted px-3.5 text-[15px] hover:bg-ground";
 
 /**
  * The photos on one Visit (issue 26): take one with the Tablet's camera or
@@ -37,8 +37,8 @@ export function PhotoPanel({
   visitId: string;
   photos: PanelPhoto[];
   canChange: boolean;
-  /** "touch": the Tablet's own screen, taking a photo first and large. "rail": the counter's narrow rail, quiet. */
-  layout: "touch" | "rail";
+  /** "touch": the Tablet's own screen, taking a photo first and large. "sheet": the counter's job sheet, small and quiet. */
+  layout: "touch" | "sheet";
 }) {
   const t = useTranslations();
   const camera = useRef<HTMLInputElement>(null);
@@ -86,11 +86,11 @@ export function PhotoPanel({
   return (
     <div className={cn("flex gap-4", touch ? "flex-col-reverse" : "flex-col")}>
       {photos.length === 0 ? (
-        <p className={cn("rounded-[16px] px-4 py-4 text-muted-foreground", touch ? "bg-muted" : "bg-card")}>
+        <p className={cn("rounded-[16px] px-4 py-4 text-muted-foreground", "bg-muted")}>
           {t("photos.none")}
         </p>
       ) : (
-        <ul className={cn("grid grid-cols-2 gap-3", touch && "sm:grid-cols-3")}>
+        <ul className={cn("grid gap-3", touch ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4")}>
           {photos.map((photo) => (
             <li key={photo.id} className="flex flex-col gap-1">
               <div className="relative">
@@ -157,7 +157,7 @@ export function PhotoPanel({
           <Button
             type="button"
             variant={touch ? "default" : "outline"}
-            className={touch ? "h-16 flex-1 rounded-[14px] fill-primary px-6 text-xl hover:brightness-105" : RAIL_BUTTON}
+            className={touch ? "h-16 flex-1 rounded-[14px] fill-primary px-6 text-xl hover:brightness-105" : SHEET_BUTTON}
             disabled={sending != null}
             onClick={() => camera.current?.click()}
           >
@@ -167,7 +167,7 @@ export function PhotoPanel({
           <Button
             type="button"
             variant="outline"
-            className={touch ? "h-16 rounded-[14px] px-6 text-lg" : RAIL_BUTTON}
+            className={touch ? "h-16 rounded-[14px] px-6 text-lg" : SHEET_BUTTON}
             disabled={sending != null}
             onClick={() => device.current?.click()}
           >

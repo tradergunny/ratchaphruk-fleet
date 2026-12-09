@@ -80,7 +80,9 @@
     "tooMany": "Showing the first {count}. Type more to narrow it down.",
     "notFoundTitle": "No car with the plate",
     "notFoundBody": "Add it now. The Contract Holder can be added later.",
-    "noExactMatch": "No car has exactly the plate",
+    "notThisCar": "Not this car?",
+    "addAsNew": "Add <plate></plate> as a new car",
+    "people": "Show the Contract Holder and drivers",
     "addCar": "Add car",
     "plate": "Plate",
     "province": "Province (optional)",
@@ -159,7 +161,10 @@
     "openedOn": "in {date} {time}",
     "opened": "Visit {number} opened",
     "closed": "Closed",
-    "colStatus": "Status"
+    "colStatus": "Status",
+    "sheetLabel": "Visit {plate}",
+    "openFull": "Open full page",
+    "closeSheet": "Close"
   },
   "work": {
     "title": "Work done",
@@ -196,7 +201,9 @@
     "tabWork": "Work",
     "tabParts": "Parts",
     "tabPhotos": "Photos",
-    "railLabel": "About this car"
+    "railLabel": "About this car",
+    "editOf": "Edit {title}",
+    "removeOf": "Remove {title}"
   },
   "parts": {
     "title": "Parts List",
@@ -740,10 +747,8 @@
     "partLine": "{name} × {quantity}",
     "unit": "{price} each",
     "notOnList": "Not on the Parts List: not charged",
-    "ownPayer": "Payer differs from its work",
     "owed": "Contract Holder pays",
     "cooperative": "Cooperative pays {amount} (not in the total)",
-    "chargedTo": "Charged to {name}",
     "unpricedParts": "{count} parts are not on the Parts List, so they are not charged",
     "pendingWarning": "{count} requisitions still wait for handover or a signature. Their parts will not be on the bill",
     "closeAnyway": "Close anyway",
@@ -758,11 +763,14 @@
     "closeNoRepair": "Close without a repair",
     "closedBy": "Closed by {name} {date} {time}",
     "closedNoRepair": "Left without a repair: {reason}",
-    "reopenTitle": "Reopen",
     "reopenHint": "The reason is kept",
     "reopen": "Reopen",
-    "reopenings": "Reopened",
-    "reopened": "{date} {time} {name}: {reason}"
+    "reopened": "{date} {time} {name}: {reason}",
+    "sheetWork": "Work and parts",
+    "priceCol": "Price",
+    "payerOf": "Payer for {title}",
+    "pendingParts": "{count, plural, one {# part is} other {# parts are}} still in the parts room and not on the bill",
+    "seeRequisitions": "See requisitions"
   },
   "reqList": {
     "pdf": "PDF",
@@ -804,12 +812,14 @@
   "carHistory": {
     "back": "Back",
     "title": "Car history",
+    "trailSearch": "Search “{plate}”",
+    "trailVisit": "Visit {number}",
+    "thisCar": "This car",
     "lastMileage": "Last mileage {km} km",
     "noMileage": "No mileage yet",
     "visitsTitle": "{count, plural, =0 {No visits yet} one {# visit} other {# visits}}",
     "visitsHint": "Every Branch, newest first",
     "noVisits": "This car has not been in for repair yet",
-    "openedOn": "In {date}",
     "closedOn": "Closed {date}",
     "stillOpen": "In the workshop now",
     "noRepair": "Not repaired: {reason}",
@@ -1051,6 +1061,7 @@
   },
   "abandoned": {
     "title": "Driver seems to have left this car",
+    "open": "Flag as left behind",
     "hint": "Tells the office only. It changes nothing in the contract records.",
     "note": "What you saw (optional)",
     "notePlaceholder": "e.g. parked here since Monday, phone switched off",

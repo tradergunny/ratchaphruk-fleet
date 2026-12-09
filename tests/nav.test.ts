@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/lib/nav";
+import { carFrom, carHref, isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/lib/nav";
 
 /** The main menu: which pages sit in the pill and which go under "More". */
 
@@ -41,5 +41,27 @@ describe("the main menu", () => {
     expect(isNavActive(parts, "/partsroom")).toBe(false);
     expect(isNavActive(home, "/")).toBe(true);
     expect(isNavActive(home, "/parts")).toBe(false);
+  });
+
+  it("keeps lit, on a car's page, the item of the place it was opened from", () => {
+    const home = NAV_ITEMS.find((item) => item.key === "home")!;
+    const office = NAV_ITEMS.find((item) => item.key === "office")!;
+    expect(isNavActive(home, "/cars/abc", "home")).toBe(true);
+    expect(isNavActive(office, "/cars/abc", "home")).toBe(false);
+    expect(isNavActive(office, "/cars/abc", "office")).toBe(true);
+    expect(isNavActive(home, "/cars/abc", "office")).toBe(false);
+    // A Visit's page has no item of its own, so neither has a car opened from one.
+    expect(isNavActive(home, "/cars/abc", "visit")).toBe(false);
+    // A link with no word on it, or a made-up one, came from the home page.
+    expect(isNavActive(home, "/cars/abc")).toBe(true);
+    expect(isNavActive(home, "/cars/abc", "elsewhere")).toBe(true);
+  });
+
+  it("writes a car's address with the way back in it", () => {
+    expect(carHref("abc", "office")).toBe("/cars/abc?from=office");
+    expect(carHref("abc", "visit", { visit: "v1" })).toBe("/cars/abc?from=visit&visit=v1");
+    expect(carHref("abc", "home", { plate: "ทข 3411" })).toBe(`/cars/abc?from=home&plate=${encodeURIComponent("ทข 3411").replace(/%20/g, "+")}`);
+    expect(carFrom("office")).toBe("office");
+    expect(carFrom(undefined)).toBe("home");
   });
 });

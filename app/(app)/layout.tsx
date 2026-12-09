@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { logout } from "@/app/login/actions";
 import { Brand } from "@/components/blocks/brand";
 import { LocaleToggle } from "@/components/blocks/locale-toggle";
@@ -10,7 +11,7 @@ import { requireSession } from "@/lib/session";
 
 // The signed-in shell, after the mockup: brand on the left, the pill nav in
 // the middle, who is signed in on the right, all on the grey ground.
-export default async function AppLayout({ children }: LayoutProps<"/">) {
+export default async function AppLayout({ children, sheet }: LayoutProps<"/">) {
   const session = await requireSession();
   const t = await getTranslations();
   const onTablet = session.via === "pin";
@@ -22,7 +23,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <Brand />
         </Link>
         <div className="col-span-full row-start-2 max-w-full justify-self-center lg:col-span-1 lg:row-start-auto">
-          <MainNav role={session.role} />
+          {/* The nav reads the address (where a car's page was opened from). */}
+          <Suspense>
+            <MainNav role={session.role} />
+          </Suspense>
         </div>
         <div className="flex items-center gap-2.5 justify-self-end">
           {onTablet ? (
@@ -54,6 +58,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
+      {/* A Visit opened from another page, as a side sheet over it (app/(app)/@sheet). */}
+      {sheet}
       {process.env.DEMO_DATA === "1" && (
         <p className="no-print self-center rounded-full bg-foreground/80 px-3.5 py-1 text-xs text-background">
           {t("common.demoData")}
