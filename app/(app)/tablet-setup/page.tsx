@@ -1,20 +1,19 @@
-import { CalendarDays, MapPin, MonitorSmartphone, TabletSmartphone } from "lucide-react";
 import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Fact } from "@/components/blocks/fact";
-import { SectionTitle } from "@/components/blocks/section-title";
-import { ActionForm, Field } from "@/components/blocks/action-form";
 import { INPUT_CLASS } from "@/lib/ui";
-import { Button } from "@/components/ui/button";
 import { isLocale } from "@/i18n/config";
 import { formatDate } from "@/lib/dates";
+import { can } from "@/lib/permissions";
 import { tenantContext } from "@/lib/session";
 import { resolveTablet, TABLET_COOKIE } from "@/lib/tablet";
 import { revokeTabletAction } from "../settings/actions";
+import { ActionRow, SaveForm, SettingsField } from "../settings/settings-forms";
+import { SettingsCard, SettingsFrame, SettingsGroup } from "../settings/settings-frame";
 import { openTablet, pairThisDevice, unpairThisDevice } from "./actions";
 
 // Tablets, for a Manager (any Branch) or a Clerk (their own): set THIS device
-// up as one, and see or revoke the ones in use.
+// up as one, and see or revoke the ones in use. It wears the settings frame
+// (DESIGN.md, Settings); only a Manager has a settings home to go back to.
 export default async function TabletSetupPage() {
   const { session, db } = await tenantContext("tablet.manage");
   const [t, rawLocale, store] = await Promise.all([getTranslations(), getLocale(), cookies()]);
@@ -45,99 +44,107 @@ export default async function TabletSetupPage() {
       : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
-      <div className="px-2">
-        <h1 className="text-[28px] font-medium tracking-[-0.02em]">{t("tabletSetup.title")}</h1>
-        <p className="mt-1 text-muted-foreground">{t("tabletSetup.intro")}</p>
-      </div>
-
-      <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <SectionTitle icon={TabletSmartphone} title={t("tabletSetup.thisDevice")} className="mb-3" />
+    <SettingsFrame
+      back={can(session.role, "branch.manage") ? { href: "/settings", label: t("settings.title") } : undefined}
+      title={t("tabletSetup.title")}
+      lede={t("tabletSetup.intro")}
+    >
+      <SettingsCard>
         {paired ? (
-          <div className="flex flex-col gap-4">
-            <p>{t("tabletSetup.pairedAs", { name: paired.name, branch: paired.branchName })}</p>
-            <div className="flex flex-wrap gap-2.5">
+          <SettingsGroup
+            title={t("tabletSetup.thisDevice")}
+            hint={t("tabletSetup.pairedAs", { name: paired.name, branch: paired.branchName })}
+            action={
               <form action={openTablet}>
-                <Button type="submit" className="fill-primary h-10 px-4 hover:brightness-105">
-                  {t("tabletSetup.openTablet")}
-                </Button>
-              </form>
-              <ActionForm
-                action={unpairThisDevice}
-                submitLabel={t("tabletSetup.unpair")}
-                variant="destructive"
-              />
-            </div>
-          </div>
-        ) : branches.length === 0 ? (
-          <p className="text-muted-foreground">{t("tabletSetup.noBranches")}</p>
-        ) : (
-          <>
-            <p className="mb-3 text-sm text-muted-foreground">{t("tabletSetup.pairHint")}</p>
-            <ActionForm action={pairThisDevice} submitLabel={t("tabletSetup.pair")}>
-              {session.branchId ? (
-                <input type="hidden" name="branchId" value={session.branchId} />
-              ) : (
-                <Field label={t("tabletSetup.branch")}>
-                  <select name="branchId" required className={INPUT_CLASS}>
-                    {branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )}
-              <Field label={t("tabletSetup.name")}>
-                <input
-                  name="name"
-                  required
-                  maxLength={80}
-                  placeholder={t("tabletSetup.namePlaceholder")}
-                  className={INPUT_CLASS}
-                />
-              </Field>
-            </ActionForm>
-          </>
-        )}
-      </section>
-
-      <section className="rounded-card bg-card px-6 py-5 shadow-card">
-        <SectionTitle icon={MonitorSmartphone} title={t("tabletSetup.listTitle")} />
-        {tablets.length === 0 ? (
-          <p className="mt-2 text-muted-foreground">{t("tabletSetup.listEmpty")}</p>
-        ) : (
-          <ul className="mt-2 divide-y">
-            {tablets.map((tablet) => (
-              <li key={tablet.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">
-                    {tablet.name}
-                    {paired?.id === tablet.id && (
-                      <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
-                        {t("tabletSetup.thisDevice")}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                    <Fact icon={MapPin} label={branchName.get(tablet.branchId) ?? ""} />
-                    <Fact icon={CalendarDays} label={t("tabletSetup.pairedOn", { date: formatDate(tablet.createdAt, locale, "short") })}>
-                      {formatDate(tablet.createdAt, locale, "short")}
-                    </Fact>
-                  </span>
-                </span>
-                <ActionForm
-                  action={revokeTabletAction}
-                  submitLabel={t("tabletSetup.revoke")}
-                  variant="destructive"
+                <button
+                  type="submit"
+                  className="fill-primary inline-flex h-10 items-center rounded-[12px] px-4 text-sm font-medium outline-none hover:brightness-105 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  <input type="hidden" name="tabletId" value={tablet.id} />
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
+                  {t("tabletSetup.openTablet")}
+                </button>
+              </form>
+            }
+          >
+            <ActionRow
+              className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5"
+              actions={[
+                {
+                  key: "unpair",
+                  kind: "confirm",
+                  label: t("tabletSetup.unpairShort"),
+                  action: unpairThisDevice,
+                  question: t("tabletSetup.unpair"),
+                  detail: t("tabletSetup.unpairDetail"),
+                },
+              ]}
+            >
+              <span className="min-w-0 flex-1 basis-60 text-muted-foreground">{t("tabletSetup.unpairHint")}</span>
+            </ActionRow>
+          </SettingsGroup>
+        ) : (
+          <SettingsGroup title={t("tabletSetup.pairTitle")} hint={branches.length === 0 ? undefined : t("tabletSetup.pairHint")}>
+            {branches.length === 0 ? (
+              <p className="py-2 text-muted-foreground">{t("tabletSetup.noBranches")}</p>
+            ) : (
+              <SaveForm action={pairThisDevice} submitLabel={t("tabletSetup.pair")} tone="primary" className="pt-1">
+                {session.branchId ? (
+                  <input type="hidden" name="branchId" value={session.branchId} />
+                ) : (
+                  <SettingsField label={t("tabletSetup.branch")} className="max-w-72">
+                    <select name="branchId" required className={INPUT_CLASS}>
+                      {branches.map((branch) => (
+                        <option key={branch.id} value={branch.id}>
+                          {branch.name}
+                        </option>
+                      ))}
+                    </select>
+                  </SettingsField>
+                )}
+                <SettingsField label={t("tabletSetup.name")} className="max-w-72">
+                  <input name="name" required maxLength={80} placeholder={t("tabletSetup.namePlaceholder")} className={INPUT_CLASS} />
+                </SettingsField>
+              </SaveForm>
+            )}
+          </SettingsGroup>
         )}
-      </section>
-    </div>
+
+        <SettingsGroup title={t("tabletSetup.listTitle")} count={tablets.length} hint={t("tabletSetup.listHint")}>
+          {tablets.length === 0 ? (
+            <p className="py-2 text-muted-foreground">{t("tabletSetup.listEmpty")}</p>
+          ) : (
+            tablets.map((tablet) => (
+              <ActionRow
+                key={tablet.id}
+                className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                actions={[
+                  {
+                    key: "revoke",
+                    kind: "confirm",
+                    label: t("tabletSetup.revokeThis"),
+                    action: revokeTabletAction,
+                    question: t("tabletSetup.revokeAsk", { name: tablet.name }),
+                    detail: t("tabletSetup.revokeDetail"),
+                    fields: <input type="hidden" name="tabletId" value={tablet.id} />,
+                  },
+                ]}
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 font-medium">
+                  {tablet.name}
+                  {paired?.id === tablet.id && (
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-[13px] font-normal text-muted-foreground">
+                      {t("tabletSetup.thisDevice")}
+                    </span>
+                  )}
+                </span>
+                <span className="max-sm:col-start-1 max-sm:text-sm max-sm:text-muted-foreground">{branchName.get(tablet.branchId) ?? ""}</span>
+                <span className="text-muted-foreground max-sm:col-start-1 max-sm:text-sm">
+                  {t("tabletSetup.pairedOn", { date: formatDate(tablet.createdAt, locale, "short") })}
+                </span>
+              </ActionRow>
+            ))
+          )}
+        </SettingsGroup>
+      </SettingsCard>
+    </SettingsFrame>
   );
 }
