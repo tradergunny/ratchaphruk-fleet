@@ -57,5 +57,5 @@ If asked, these are filled too, but stay out of the story: รายงาน, �
 
 ## Files
 
-- `clips/clip-1-counter-opens-visit.mp4` (34 s), `clip-2-mechanic-parts-signature.mp4` (58 s, sped up 1.4×), `clip-3-owner-overview-excel.mp4` (32 s). Recorded on a local copy with the same seed, by a script driving Chrome.
+- `clips/clip-1-counter-opens-visit.mp4` (33 s), `clip-2-mechanic-parts-signature.mp4` (57 s), `clip-3-owner-overview-excel.mp4` (22 s). Each opens on a title card, zooms toward the action and dims the rest of the screen, and shows the board with +1/−1 beside the numbers that moved. Screen work is sped up 1.15× (counter, owner) and 1.35× (Tablet); the board shots play at normal speed. Recorded on a local copy with the same seed, by a script driving Chrome.
 - `screenshots/`: 35 stills at 2880×1800 (Tablet 2360×1640). `01`, `07`, `11`, `14`, `19c` are the board at each step; `02` to `06` the counter; `08` to `17b` the Tablet, signature and PDF; `18` to `19b` closing and the Repair Bill; `20` to `32` the owner's screens and the Excel.
