@@ -25,7 +25,7 @@ import { daysIn } from "@/lib/car-status";
 import { formatDate, formatTime, parseDateInput, todayInput, type DateLocale } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { carHref } from "@/lib/nav";
-import { changedPrices, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches, type ChangedPrice } from "@/lib/office";
+import { changedPrices, CONTRACT_MISMATCH_PAUSED, exportRange, LIST_LIMIT, MAX_EXPORT_DAYS, openMismatches, type ChangedPrice } from "@/lib/office";
 import { can } from "@/lib/permissions";
 import { actorOf, requirePermission } from "@/lib/session";
 import { INPUT_CLASS } from "@/lib/ui";
@@ -51,7 +51,8 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
   const [t, rawLocale] = await Promise.all([getTranslations("office"), getLocale()]);
   const locale = isLocale(rawLocale) ? rawLocale : "th";
 
-  const mismatches = await openMismatches(actor);
+  // Paused (lib/office.ts): no list of Contract Mismatches.
+  const mismatches = CONTRACT_MISMATCH_PAUSED ? [] : await openMismatches(actor);
   const prices = await changedPrices(actor);
   // Paused (lib/abandoned-cars.ts): no list of flagged cars.
   const abandoned = ABANDONED_FLAGS_PAUSED ? [] : await abandonedCars(actor);
@@ -79,45 +80,47 @@ export default async function OfficePage({ searchParams }: PageProps<"/office">)
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Group
-            icon={UserRoundX}
-            title={t("mismatchTitle")}
-            hint={t("mismatchHint")}
-            count={mismatches.length}
-            empty={t("noMismatches")}
-            limit={LIST_LIMIT}
-          >
-            {mismatches.map((row) => (
-              <Item
-                key={row.id}
-                carId={row.car.id}
-                plate={row.car.plate}
-                since={row.createdAt}
-                locale={locale}
-                action={settleMismatchAction.bind(null, row.id)}
-                actionLabel={t("settle")}
-                facts={
-                  <>
-                    <Link
-                      href={`/visits/${row.visit.id}`}
-                      className="-my-2.5 py-2.5 font-medium text-primary-lo tabular-nums hover:underline"
-                    >
-                      {formatVisitNumber(row.visit.number)}
-                    </Link>
-                    <Fact icon={Store} label={row.branch.name} />
-                    {!row.visit.closedAt && <Fact icon={CircleDot} label={t("stillOpen")} />}
-                  </>
-                }
-              >
-                <Pair label={t("charged")} lead>
-                  {row.chargedName}
-                </Pair>
-                <Pair label={t("holder")} missing={row.recordedName == null}>
-                  {row.recordedName ?? t("notInRecords")}
-                </Pair>
-              </Item>
-            ))}
-          </Group>
+          {!CONTRACT_MISMATCH_PAUSED && (
+            <Group
+              icon={UserRoundX}
+              title={t("mismatchTitle")}
+              hint={t("mismatchHint")}
+              count={mismatches.length}
+              empty={t("noMismatches")}
+              limit={LIST_LIMIT}
+            >
+              {mismatches.map((row) => (
+                <Item
+                  key={row.id}
+                  carId={row.car.id}
+                  plate={row.car.plate}
+                  since={row.createdAt}
+                  locale={locale}
+                  action={settleMismatchAction.bind(null, row.id)}
+                  actionLabel={t("settle")}
+                  facts={
+                    <>
+                      <Link
+                        href={`/visits/${row.visit.id}`}
+                        className="-my-2.5 py-2.5 font-medium text-primary-lo tabular-nums hover:underline"
+                      >
+                        {formatVisitNumber(row.visit.number)}
+                      </Link>
+                      <Fact icon={Store} label={row.branch.name} />
+                      {!row.visit.closedAt && <Fact icon={CircleDot} label={t("stillOpen")} />}
+                    </>
+                  }
+                >
+                  <Pair label={t("charged")} lead>
+                    {row.chargedName}
+                  </Pair>
+                  <Pair label={t("holder")} missing={row.recordedName == null}>
+                    {row.recordedName ?? t("notInRecords")}
+                  </Pair>
+                </Item>
+              ))}
+            </Group>
+          )}
 
           {!ABANDONED_FLAGS_PAUSED && (
             <Group

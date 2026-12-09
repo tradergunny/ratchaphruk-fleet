@@ -22,6 +22,16 @@ function assertMay(actor: Actor, permission: Permission) {
   if (!can(actor.role, permission)) throw new AccessError(`a ${actor.role} cannot use ${permission}`);
 }
 
+/**
+ * Paused by the founder (2026-12-09): the Manager no longer sees or settles
+ * Contract Mismatches. Opening a Visit still records one when it charges a
+ * name other than the recorded Contract Holder's, so nothing is lost; no
+ * screen shows them while this is true. Turning it back on also means
+ * telling the counter again that the office is asked to check (messages:
+ * visits.mismatchNote, visits.noHolderNote, work.mismatch).
+ */
+export const CONTRACT_MISMATCH_PAUSED = true;
+
 /** The most rows a list shows; the newest come first. */
 export const LIST_LIMIT = 200;
 
