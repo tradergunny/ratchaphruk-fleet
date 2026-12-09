@@ -1,9 +1,10 @@
-import { ArrowLeft, CircleCheck, CircleX } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { lineConnectionStatus, lineReady } from "@/lib/line-status";
 import { requirePermission } from "@/lib/session";
+import { CopyButton, RecheckButton } from "../settings-forms";
+import { SettingRow, SettingsCard, SettingsFrame, SettingsGroup, StatePill, Verdict } from "../settings-frame";
 
 // The Manager's check that the Workshop's own LINE Official Account is
 // connected (issue 32). Read-only: it asks LINE which account the token
@@ -23,6 +24,7 @@ async function ownWebhook(): Promise<string> {
 export default async function LineConnectionPage() {
   await requirePermission("line.connection");
   const t = await getTranslations("settings.line");
+  const tSettings = await getTranslations("settings");
   const expected = await ownWebhook();
   const status = await lineConnectionStatus(
     {
@@ -32,79 +34,60 @@ export default async function LineConnectionPage() {
     },
     expected,
   );
-
-  const checks: { key: string; ok: boolean; detail: string }[] = [
-    {
-      key: "basicId",
-      ok: Boolean(status.basicId),
-      detail: status.basicId ?? t("notSet"),
-    },
-    { key: "secret", ok: status.secretSet, detail: status.secretSet ? t("set") : t("notSet") },
-    {
-      key: "token",
-      ok: status.token === "ok",
-      detail: status.account
-        ? t("tokenOk", { name: status.account.displayName, basicId: status.account.basicId })
-        : t(`token_${status.token}`),
-    },
-    {
-      key: "sameAccount",
-      ok: status.basicIdMatches === true,
-      detail: status.basicIdMatches === null ? t("unknown") : status.basicIdMatches ? t("same") : t("different"),
-    },
-    {
-      key: "webhook",
-      ok: status.webhookMatches === true,
-      detail: status.webhook?.endpoint || t("unknown"),
-    },
-    {
-      key: "useWebhook",
-      ok: status.webhook?.active === true,
-      detail: status.webhook ? (status.webhook.active ? t("on") : t("off")) : t("unknown"),
-    },
-  ];
   const ready = lineReady(status);
+  const verdict = (ok: boolean) => <Verdict ok={ok} label={ok ? t("pass") : t("fail")} />;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-[18px]">
-      <section className="flex flex-col gap-3 rounded-card bg-card px-5 py-6 shadow-card sm:px-8">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/settings"
-            aria-label={t("back")}
-            className="grid size-12 flex-none place-items-center rounded-full bg-muted hover:bg-ground"
+    <SettingsFrame
+      back={{ href: "/settings", label: tSettings("title") }}
+      title={t("title")}
+      aside={<StatePill tone={ready ? "ok" : "warn"}>{ready ? t("readyShort") : t("notReadyShort")}</StatePill>}
+      lede={t("hint")}
+    >
+      <SettingsCard>
+        <div className="px-5 pt-6 sm:px-8">
+          <p
+            role="status"
+            className={`flex items-start gap-2.5 rounded-[14px] px-4 py-3 font-medium ${ready ? "bg-ok/10 text-[#0b6b2e]" : "bg-warn/10 text-warn"}`}
           >
-            <ArrowLeft className="size-6" aria-hidden />
-          </Link>
-          <h1 className="text-[28px] font-medium tracking-[-0.02em]">{t("title")}</h1>
+            {!ready && <TriangleAlert className="mt-0.5 size-[18px] flex-none" strokeWidth={1.75} aria-hidden />}
+            {ready ? t("ready") : t("notReady")}
+          </p>
         </div>
-        <p className="text-muted-foreground">{t("hint")}</p>
-        <p
-          role="status"
-          className={`rounded-[14px] px-4 py-3 font-medium ${ready ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}
-        >
-          {ready ? t("ready") : t("notReady")}
-        </p>
-      </section>
 
-      <section className="rounded-card bg-card p-2 shadow-card">
-        <ul className="divide-y">
-          {checks.map((check) => (
-            <li key={check.key} className="flex items-start gap-3 px-4 py-3.5">
-              {check.ok ? (
-                <CircleCheck className="mt-0.5 size-5 flex-none text-ok" aria-label={t("pass")} />
-              ) : (
-                <CircleX className="mt-0.5 size-5 flex-none text-bad" aria-label={t("fail")} />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{t(`check_${check.key}`)}</span>
-                <span className="block text-sm break-all text-muted-foreground">{check.detail}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="px-4 pt-1 pb-4 text-sm text-muted-foreground">{t("expected", { url: expected })}</p>
-      </section>
-    </div>
+        <div className="border-t-0!">
+          <SettingsGroup title={t("account")} hint={t("accountHint")} action={<RecheckButton label={t("recheck")} />}>
+            <SettingRow name={t("name_basicId")} code={t("check_basicId")} end={verdict(Boolean(status.basicId))}>
+              {status.basicId ? <span className="font-medium">{status.basicId}</span> : t("notSet")}
+            </SettingRow>
+            <SettingRow name={t("name_secret")} code={t("check_secret")} end={verdict(status.secretSet)}>
+              {status.secretSet ? t("set") : t("notSet")}
+            </SettingRow>
+            <SettingRow name={t("name_token")} code={t("check_token")} end={verdict(status.token === "ok")}>
+              {status.account
+                ? t("tokenOk", { name: status.account.displayName, basicId: status.account.basicId })
+                : t(`token_${status.token}`)}
+            </SettingRow>
+            <SettingRow name={t("name_sameAccount")} end={verdict(status.basicIdMatches === true)}>
+              {status.basicIdMatches === null ? t("unknown") : status.basicIdMatches ? t("same") : t("different")}
+              <span className="block text-sm text-muted-foreground">{t("check_sameAccount")}</span>
+            </SettingRow>
+          </SettingsGroup>
+        </div>
+
+        <SettingsGroup title={t("webhook")} hint={t("webhookHint")}>
+          <SettingRow name={t("name_expected")} end={<CopyButton value={expected} label={t("copy")} copiedLabel={t("copied")} />}>
+            {expected}
+          </SettingRow>
+          <SettingRow name={t("name_webhook")} end={verdict(status.webhookMatches === true)}>
+            {status.webhook?.endpoint || t("unknown")}
+            {status.webhookMatches === false && <span className="block text-sm text-muted-foreground">{t("webhookDiffers")}</span>}
+          </SettingRow>
+          <SettingRow name={t("name_useWebhook")} end={verdict(status.webhook?.active === true)}>
+            {status.webhook ? (status.webhook.active ? t("on") : t("off")) : t("unknown")}
+          </SettingRow>
+        </SettingsGroup>
+      </SettingsCard>
+    </SettingsFrame>
   );
 }
