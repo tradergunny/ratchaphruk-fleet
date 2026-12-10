@@ -222,6 +222,25 @@
   .phone .t + .t { border-top: 0; }
   .phone .t:nth-child(even) { border-left: 1px solid var(--line); }
   .phone .t:nth-child(n+3) { border-top: 1px solid var(--line); }
+
+  /* typing a plate: the counter's Slim Search Row, as on the counter */
+  .find.on { color: var(--ink); box-shadow: 0 0 0 2px var(--blue), var(--shadow); font-size: 18px; font-weight: 500; }
+  .find.on .x { margin-left: auto; color: var(--faint); }
+  .found { font-size: 14px; color: var(--muted); padding: 0 8px; margin-bottom: -8px; }
+  .srow { display: flex; align-items: center; gap: 16px; padding: 14px 20px; }
+  .bigplate { display: inline-flex; flex-direction: column; align-items: center; background: var(--plate); color: #1b1700; border-radius: 8px; padding: 4px 18px 3px; font-weight: 600; font-size: 28px; line-height: 1.1; letter-spacing: .02em; box-shadow: inset 0 0 0 1.5px #1b1700, inset 0 0 0 4px var(--plate), inset 0 0 0 4.5px rgba(27,23,0,.35); }
+  .bigplate small { font-size: 10px; font-weight: 500; letter-spacing: 0; }
+  .who b { display: block; font-weight: 500; } .who small { display: block; color: var(--muted); font-size: 14px; }
+  .who em { font-style: normal; color: var(--ok); font-size: 14px; font-weight: 500; }
+  .ways { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .go { height: 44px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 15px; }
+  .go svg { width: 16px; height: 16px; }
+  .go.green { background: var(--ok-soft); color: var(--ok); }
+  .go.grey { background: var(--soft); color: var(--ink); }
+  .go.blue { color: #fff; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); }
+  .addnew { color: var(--muted); padding: 0 8px; display: flex; align-items: center; gap: 8px; }
+  .addnew a { color: var(--blue-lo); font-weight: 500; }
+  .stepped { color: var(--faint); font-size: 14px; padding: 0 8px; }
 </style>
 </head>
 <body>
@@ -247,6 +266,7 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h8M12 13v4"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
 </svg>
 
@@ -504,6 +524,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>4. Typing a plate: finding a car, its history, its Visit</h2>
+    <p>The search at the top is the counter's own (the Slim Search Row). While a plate is typed, the three cards step aside and the cars found take their place; the cross brings them back. A car in the workshop offers ดูงานซ่อม in green; one that is not offers เปิดงานซ่อม as the filled blue, the only blue on the page because it is now the next step. ประวัติรถ is always there. A booking is made on นัดซ่อม, which has the same search: the next item in the menu.</p>
+    <div class="screen">
+      <div class="top">
+        <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+        <div class="nav"><span class="on"><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-cal"/></svg>นัดซ่อม</span><span><svg><use href="#i-chart"/></svg>รายงาน</span><span><svg><use href="#i-pkg"/></svg>อะไหล่</span><span><svg><use href="#i-gear"/></svg>ตั้งค่า</span></div>
+        <div class="me">สมศรี ตัวอย่าง<small>ผู้จัดการ</small></div>
+      </div>
+      <div class="phead">
+        <div>
+          <h3>วันพฤหัสบดี 10 ธันวาคม</h3>
+          <p><span><svg><use href="#i-store"/></svg>ทุกสาขา</span><span><svg><use href="#i-clock"/></svg>ข้อมูล ณ 08:42</span></p>
+        </div>
+        <div class="find on"><svg style="color:var(--muted)"><use href="#i-search"/></svg>34<svg class="x"><use href="#i-x"/></svg></div>
+      </div>
+      <p class="found">พบ 2 คัน</p>
+      <div class="card srow"><span class="bigplate">ทข 3410<small>กรุงเทพมหานคร</small></span><span class="who"><b>ทองดี ตัวอย่าง</b><small>สหกรณ์แท็กซี่ฟ้าใส (ตัวอย่าง)</small><em>อยู่ในอู่ · สาขา 1 · V-1004</em></span><span class="ways"><span class="go green">ดูงานซ่อม<svg><use href="#i-arrow"/></svg></span><span class="go grey"><svg><use href="#i-clock"/></svg>ประวัติรถ</span></span></div>
+      <div class="card srow"><span class="bigplate">กข 3488<small>กรุงเทพมหานคร</small></span><span class="who"><b>สมพร ตัวอย่าง</b><small>สหกรณ์แท็กซี่ฟ้าใส (ตัวอย่าง)</small></span><span class="ways"><span class="go blue"><svg><use href="#i-wrench"/></svg>เปิดงานซ่อม</span><span class="go grey"><svg><use href="#i-clock"/></svg>ประวัติรถ</span></span></div>
+      <p class="addnew">ไม่ใช่คันนี้? <a>+ เพิ่ม <span class="plate">34</span> เป็นรถใหม่</a></p>
     </div>
   </section>
 </div>
