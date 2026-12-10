@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout drafts: the Manager's home</title>
+<style>
+  @font-face { font-family: Geist; src: url("../../../app/fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-500-normal.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-600-normal.woff2") format("woff2"); font-weight: 600; }
+  :root {
+    --ground: #e9e9ea; --card: #fff; --soft: #f4f4f5; --pressed: #ececee;
+    --ink: #111113; --muted: #5c5d63; --faint: #77787e; --zero: #a3a4a9; --line: #e6e6e8;
+    --blue: #0a6fe6; --blue-hi: #1a86f4; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
+    --ok: #16a34a; --ok-soft: #e8f6ed; --warn: #ad4a08; --warn-soft: #f7ede6; --plate: #fcd535;
+    --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Geist, "IBM Plex Sans Thai", "Noto Sans Thai", Thonburi, system-ui, sans-serif;
+    font-size: 15px; line-height: 1.5; color: var(--ink); background: #fafafa;
+    font-variant-numeric: tabular-nums; padding: 40px 24px 96px;
+  }
+  ::selection { background: #cfe3fd; }
+  .page { width: 1440px; margin: 0 auto; }
+  .page > h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 84ch; margin-top: 8px; font-size: 16px; }
+  .draft { margin-top: 56px; }
+  .draft > h2 { font-size: 22px; font-weight: 600; }
+  .draft > p { color: var(--muted); margin: 4px 0 18px; max-width: 88ch; font-size: 16px; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  ul { list-style: none; padding: 0; }
+
+  /* one screen, at its real size */
+  .screen { width: 1440px; background: linear-gradient(180deg, var(--ground) 0%, var(--ground) 70%, #d3d3d5 100%); border-radius: 22px; border: 1px solid #d5d5d8; overflow: hidden; padding: 16px 24px 28px; display: flex; flex-direction: column; gap: 18px; }
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 18px; }
+  .brand i { width: 44px; height: 44px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--blue); box-shadow: var(--shadow); }
+  .nav { display: flex; gap: 2px; background: var(--card); border-radius: 999px; padding: 6px; box-shadow: var(--shadow); }
+  .nav span { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-weight: 500; color: var(--muted); }
+  .nav .on { color: #fff; background: linear-gradient(180deg, var(--blue-hi), var(--blue-lo)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px -4px rgba(10,111,230,.6); }
+  .me { justify-self: end; background: var(--card); border-radius: 999px; padding: 6px 18px; box-shadow: var(--shadow); font-weight: 600; font-size: 14px; line-height: 1.3; text-align: right; }
+  .me small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
+
+  .plate { display: inline-flex; background: var(--plate); color: #1b1700; font-weight: 600; white-space: nowrap; letter-spacing: .02em; border-radius: 5px; padding: 2px 9px; font-size: 15px; line-height: 1.3; box-shadow: inset 0 0 0 1px #1b1700, inset 0 0 0 2.5px var(--plate), inset 0 0 0 3px rgba(27,23,0,.35); width: fit-content; }
+  .shop { display: inline-flex; align-items: center; gap: 6px; background: var(--soft); color: var(--muted); border-radius: 5px; padding: 2px 8px; font-size: 14px; font-weight: 500; width: fit-content; white-space: nowrap; }
+  .shop svg { width: 16px; height: 16px; }
+
+  /* the page's head, on the ground: the day at the left, finding a car at the right */
+  .phead { display: flex; align-items: flex-end; gap: 16px; padding: 4px 8px 0; }
+  .phead h3 { font-size: 28px; font-weight: 500; letter-spacing: -.025em; line-height: 1.15; }
+  .phead p { color: var(--muted); margin-top: 4px; display: flex; gap: 14px; align-items: center; }
+  .phead p span { display: inline-flex; align-items: center; gap: 6px; }
+  .phead p svg { width: 16px; height: 16px; }
+  .find { margin-left: auto; width: 380px; height: 48px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--faint); font-size: 16px; }
+  .find kbd { margin-left: auto; font: inherit; font-size: 13px; color: var(--faint); background: var(--soft); border-radius: 6px; padding: 1px 7px; }
+  .trail { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; padding: 0 8px; }
+  .trail svg { width: 16px; height: 16px; }
+  .trail b { color: var(--ink); font-weight: 500; }
+
+  .sides { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+  /* a white card that holds a list */
+  .list { padding: 20px 8px 8px; }
+  .stitle { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px 14px; }
+  .stitle i { width: 36px; height: 36px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; flex: none; }
+  .stitle h4 { font-size: 18px; font-weight: 600; line-height: 36px; }
+  .stitle h4 span { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+  .stitle h4 span.warn { color: var(--warn); font-weight: 500; }
+  .stitle a { margin-left: auto; align-self: center; color: var(--blue-lo); font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .stitle a svg { width: 16px; height: 16px; }
+  .colhead { display: grid; gap: 16px; padding: 0 16px 8px; color: var(--faint); font-size: 13px; border-bottom: 1px solid var(--line); margin: 0 0 2px; }
+  .r { display: grid; gap: 16px; align-items: center; padding: 12px 16px; border-radius: 14px; position: relative; }
+  .r + .r::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; border-top: 1px solid var(--line); }
+  .r.hover { background: var(--soft); }
+  .r.hover::before, .r.hover + .r::before { display: none; }
+  .chev { color: var(--faint); width: 16px; height: 16px; }
+  .two-l b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .two-l small { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m { color: var(--muted); font-size: 14px; }
+  .num { text-align: right; }
+  .more { display: flex; align-items: center; gap: 6px; margin: 2px 16px 6px; padding: 12px 0 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .more a { margin-left: auto; color: var(--blue-lo); font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+  .more a svg { width: 16px; height: 16px; }
+  .calm { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 0 16px 12px; }
+  .calm svg { color: var(--ok); }
+
+  /* 1. what is stuck: requisitions still in a parts room */
+  .wait { grid-template-columns: 112px minmax(0, 1fr) 76px 120px 132px 16px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 3px 12px; font-size: 14px; font-weight: 500; white-space: nowrap; background: var(--soft); color: var(--muted); width: fit-content; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .age b { display: block; font-weight: 500; font-size: 15px; }
+  .age b.late { color: var(--warn); }
+  .age small { display: block; color: var(--muted); font-size: 13px; }
+  .note { display: flex; align-items: center; gap: 10px; background: var(--warn-soft); color: var(--warn); border-radius: 14px; padding: 11px 16px; font-weight: 500; font-size: 15px; margin: 6px 8px 4px; }
+  .note a { margin-left: auto; color: var(--warn); display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .note a svg { width: 16px; height: 16px; }
+
+  /* 2. each Branch today: one row each, four figures, a row opens its day */
+  .br { grid-template-columns: minmax(0, 1fr) 104px 104px 112px 140px 16px; }
+  .br > b { font-weight: 500; font-size: 16px; }
+  .r.br .num { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .r.br .num.zero { color: var(--zero); font-weight: 400; }
+  .r.br .num.late { color: var(--warn); }
+  .r.br .num small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  .r.sum { border-radius: 0; margin-top: 2px; }
+  .r.sum::before { border-top-color: #cfcfd3 !important; display: block !important; }
+  .r.sum > span:first-child { font-weight: 500; color: var(--muted); }
+  .r.sum .num { font-size: 15px !important; font-weight: 600 !important; }
+
+  /* 3. every car in the workshop now, grouped by status */
+  .group + .group { margin-top: 14px; }
+  .band { display: flex; align-items: center; gap: 10px; margin: 0 8px 2px; padding: 8px 14px; border-radius: 12px; font-size: 15px; font-weight: 500; }
+  .band::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .band span { margin-left: auto; font-weight: 400; font-size: 14px; }
+  .band.parts { background: var(--warn-soft); color: var(--warn); }
+  .band.waiting { background: var(--soft); color: var(--muted); } .band.waiting::before { background: var(--faint); }
+  .band.repairing { background: var(--soft); color: var(--ink); }
+  .band.repairing span, .band.waiting span { color: var(--muted); }
+  .car { grid-template-columns: 112px minmax(0, 1fr) 104px 96px 16px; }
+  .car .two-l b { font-weight: 400; font-size: 15px; }
+  .car .two-l small em { font-style: normal; color: var(--warn); }
+  .where { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+  .where svg { width: 16px; height: 16px; }
+  .days { text-align: right; line-height: 1.25; }
+  .days b { display: block; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .days b.today { font-weight: 400; font-size: 15px; color: var(--muted); }
+  .days small { font-size: 13px; color: var(--muted); }
+
+  /* the rail: only read */
+  .rail { background: rgba(17,17,19,.055); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .rsec { display: flex; flex-direction: column; gap: 10px; }
+  .rsec + .rsec { border-top: 1px solid rgba(17,17,19,.1); padding-top: 16px; }
+  .rsec h5 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .rsec h5 svg { color: var(--muted); }
+  .rsec h5 span { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .rows { display: flex; flex-direction: column; gap: 6px; }
+  .tally { background: var(--card); border-radius: 14px; padding: 2px 14px; }
+  .t { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+  .t + .t { border-top: 1px solid var(--line); }
+  .t i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .t i.parts { background: var(--warn); } .t i.rep { background: var(--ink); } .t i.done { background: var(--ok); }
+  .t span { flex: 1; }
+  .t span small { display: block; font-size: 13px; color: var(--muted); }
+  .t b { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .t b.warn { color: var(--warn); }
+  .t b.zero { color: var(--zero); font-weight: 400; }
+  .rrow { background: var(--card); border-radius: 12px; padding: 9px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 15px; }
+  .rrow .st { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; }
+  .rrow .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .rrow .st.none { color: var(--muted); font-weight: 400; } .rrow .st.none::before { background: var(--faint); }
+  .rrow time, .rrow em { font-style: normal; font-size: 14px; color: var(--muted); }
+  .rrow b { font-weight: 500; text-align: right; }
+  .rrow b small { display: block; font-weight: 400; font-size: 12px; color: var(--warn); }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .field div { height: 44px; border-radius: 12px; background: var(--card); padding: 0 12px; display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-size: 15px; }
+  .field svg { width: 16px; height: 16px; color: var(--muted); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wbtn { height: 44px; width: fit-content; border-radius: 12px; background: var(--card); padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; }
+  .wbtn svg { width: 16px; height: 16px; }
+  .rsec > p { color: var(--muted); font-size: 14px; margin-top: -6px; }
+
+  /* a Branch's day */
+  .dsteps { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .dbtn { height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; background: var(--card); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; font-size: 15px; }
+  .dbtn svg { color: var(--muted); }
+  .dbtn.off { background: rgba(255,255,255,.45); color: #a3a4a9; } .dbtn.off svg { color: inherit; }
+  .chips { display: flex; gap: 6px; }
+  .chip { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); display: inline-flex; align-items: center; font-weight: 500; font-size: 14px; color: var(--muted); }
+  .chip.on { background: var(--ink); color: #fff; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; }
+  .split > div { padding: 20px 8px 8px; min-width: 0; }
+  .split > div + div { border-left: 1px solid var(--line); }
+  .inout { grid-template-columns: 112px minmax(0, 1fr) 52px; }
+  .used { grid-template-columns: minmax(0, 1.4fr) 112px minmax(0, 1fr) minmax(0, .8fr) 92px; }
+  .used .no { color: var(--warn); font-size: 14px; }
+  .foot { display: flex; align-items: baseline; gap: 12px; margin: 4px 16px 0; padding: 14px 0 12px; border-top: 1px solid var(--line); }
+  .foot small { color: var(--muted); font-size: 14px; }
+  .foot b { margin-left: auto; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+
+  /* annotations on the drawing (not part of the screen) */
+  .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+  .why div { background: var(--card); border-radius: 16px; padding: 14px 16px; box-shadow: 0 0 0 1px #e3e3e6; font-size: 14px; color: var(--muted); }
+  .why b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+
+  /* the phone */
+  .phones { display: flex; gap: 40px; align-items: flex-start; }
+  .phone { width: 390px; padding: 12px 12px 20px; gap: 14px; }
+  .phone .top { grid-template-columns: 1fr auto; row-gap: 10px; }
+  .phone .nav { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .phone .nav span { padding: 9px 14px; }
+  .phone .phead { flex-direction: column; align-items: stretch; gap: 12px; padding: 0 4px; }
+  .phone .phead h3 { font-size: 24px; }
+  .phone .find { margin-left: 0; width: 100%; }
+  .phone .sides { grid-template-columns: minmax(0, 1fr); }
+  .phone .left { gap: 14px; }
+  .phone .list { padding: 16px 4px 6px; }
+  .phone .stitle { padding: 0 12px 10px; }
+  .phone .r { padding: 12px; gap: 6px 12px; }
+  .phone .r + .r::before { left: 12px; right: 12px; }
+  .phone .wait { grid-template-columns: auto minmax(0, 1fr); }
+  .phone .wait .pill { justify-self: end; }
+  .phone .wait .two-l { grid-column: 1 / -1; }
+  .phone .wait .meta { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+  .phone .br { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .phone .br .name { grid-column: 1 / -1; display: flex; align-items: center; font-weight: 500; }
+  .phone .br .name svg { margin-left: auto; color: var(--faint); width: 16px; height: 16px; }
+  .phone .r.br .num { text-align: left; font-size: 17px; }
+  .phone .band { margin: 0 4px 2px; }
+  .phone .car { grid-template-columns: auto minmax(0, 1fr); }
+  .phone .car .days { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+  .phone .car .two-l { grid-column: 1 / -1; }
+  .phone .car .where, .phone .car .chev { display: none; }
+  .phone .note { margin: 6px 4px; padding: 10px 12px; flex-wrap: wrap; font-size: 14px; }
+  .phone .more { margin: 2px 12px 6px; }
+  .phone .tally { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+  .phone .t { padding: 12px 14px; flex-wrap: wrap; }
+  .phone .t + .t { border-top: 0; }
+  .phone .t:nth-child(even) { border-left: 1px solid var(--line); }
+  .phone .t:nth-child(n+3) { border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 11 6.5 6.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M3 17v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4M3 17h18M6 17v2M18 17v2M7 14h.01M17 14h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-pkg" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-hour" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3v4a5 5 0 0 0 10 0V3M7 21v-4a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 6l1.5-3h15L21 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM9 20v-6h6v6"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h8M12 13v4"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+</svg>
+
+<div class="page">
+  <h1>The Manager's home</h1>
+  <p class="lede">What the owner opens first each morning, in place of ภาพรวม and สถานะรถ (founder's choice, 2026-12-09). It answers three questions, top to bottom, and nothing more: is anything stuck, how is each Branch today, and where are the cars. A Branch's day in detail is one tap away, on its own page. The menu is down to five items, so it has no "เพิ่มเติม". Left is tapped, the grey rail at the right is only read. No filled blue button: nothing here is the Manager's own next step. Drawn at real size. Sample data only.</p>
+
+  <section class="draft">
+    <h2>1. A busy morning, at the desk (1440px)</h2>
+    <p>The head says which day and when the page was read, with the plate search at its right (Ctrl K from anywhere on the page). Then three white cards, one per question, 18px apart, each opening with its icon and title. Long lists are cut where the eye stops: five requisitions, then "ดูอีก 2 ใบ" with the way to all of them (on a day when nothing is cut, that link sits beside the title instead). The rail holds today's count by status and the cars that left today, nothing else.</p>
+    <div class="screen">
+      <div class="top">
+        <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+        <div class="nav"><span class="on"><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-cal"/></svg>นัดซ่อม</span><span><svg><use href="#i-chart"/></svg>รายงาน</span><span><svg><use href="#i-pkg"/></svg>อะไหล่</span><span><svg><use href="#i-gear"/></svg>ตั้งค่า</span></div>
+        <div class="me">สมศรี ตัวอย่าง<small>ผู้จัดการ</small></div>
+      </div>
+
+      <div class="phead">
+        <div>
+          <h3>วันพฤหัสบดี 10 ธันวาคม</h3>
+          <p><span><svg><use href="#i-store"/></svg>ทุกสาขา</span><span><svg><use href="#i-clock"/></svg>ข้อมูล ณ 08:42</span></p>
+        </div>
+        <div class="find"><svg><use href="#i-search"/></svg>ค้นทะเบียนรถ เช่น 3410<kbd>Ctrl K</kbd></div>
+      </div>
+
+      <div class="sides">
+        <div class="left">
+          <!-- 1. is anything stuck? -->
+          <div class="card list">
+            <div class="stitle"><i><svg><use href="#i-hour"/></svg></i><h4>ใบเบิกที่ยังค้าง <span class="warn">7</span></h4></div>
+            <div class="colhead wait"><span>รถ</span><span>งานและอะไหล่</span><span>สาขา</span><span>รอมาแล้ว</span><span>สถานะ</span><span></span></div>
+            <div class="r wait"><span class="plate">ทข 3410</span><span class="two-l"><b>เปลี่ยนผ้าเบรกหน้า</b><small>ผ้าเบรกหน้า (ชุด) × 1 · น้ำมันเบรก × 2 · วิชัย ตัวอย่าง</small></span><span class="m">สาขา 1</span><span class="age"><b class="late">2 วัน</b><small>8 ธ.ค. 14:20</small></span><span class="pill warn">รอห้องอะไหล่</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r wait hover"><span class="plate">กก 1201</span><span class="two-l"><b>เติมน้ำยาแอร์</b><small>น้ำยาแอร์ R134a × 1 · สมชาย ตัวอย่าง</small></span><span class="m">สาขา 2</span><span class="age"><b>1 วัน</b><small>9 ธ.ค. 16:05</small></span><span class="pill">รอช่างเซ็นรับ</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r wait"><span class="plate">มค 7128</span><span class="two-l"><b>เปลี่ยนชุดคลัตช์</b><small>ชุดคลัตช์ × 1 · ลูกปืนคลัตช์ × 1 · ประยุทธ ตัวอย่าง</small></span><span class="m">สาขา 2</span><span class="age"><b>1 วัน</b><small>9 ธ.ค. 17:40</small></span><span class="pill warn">รอห้องอะไหล่</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r wait"><span class="shop"><svg><use href="#i-pkg"/></svg>ของใช้ในอู่</span><span class="two-l"><b>ถุงมือยาง × 4</b><small>ผ้าเช็ดมือ × 10 · วิชัย ตัวอย่าง</small></span><span class="m">สาขา 1</span><span class="age"><b>วันนี้</b><small>08:12</small></span><span class="pill warn">รอห้องอะไหล่</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r wait"><span class="plate">ทข 3411</span><span class="two-l"><b>เปลี่ยนคอมเพรสเซอร์แอร์</b><small>คอมเพรสเซอร์แอร์ × 1 · สายพานแอร์ × 1 · วิชัย ตัวอย่าง</small></span><span class="m">สาขา 1</span><span class="age"><b>วันนี้</b><small>08:31</small></span><span class="pill warn">รอห้องอะไหล่</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="more">ดูอีก 2 ใบ ที่ขอหลังจากนี้<a>ใบเบิกทั้งหมด<svg><use href="#i-arrow"/></svg></a></div>
+            <div class="note"><svg><use href="#i-warn"/></svg>อะไหล่ที่เซ็นรับเมื่อวาน 1 รายการไม่มีราคา ยังไม่รวมในค่าอะไหล่<a>ดูรายการ<svg><use href="#i-arrow"/></svg></a></div>
+          </div>
+
+          <!-- 2. how is each Branch today? -->
+          <div class="card list">
+            <div class="stitle"><i><svg><use href="#i-store"/></svg></i><h4>แต่ละสาขาวันนี้</h4></div>
+            <div class="colhead br"><span>สาขา</span><span class="num">รถเข้า</span><span class="num">รถเสร็จ</span><span class="num">ใบเบิกค้าง</span><span class="num">ค่าอะไหล่</span><span></span></div>
+            <div class="r br"><b>สาขา 1</b><span class="num">3</span><span class="num zero">0</span><span class="num late">4</span><span class="num">฿1,280<small>+ 1 รายการไม่มีราคา</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r br"><b>สาขา 2</b><span class="num">1</span><span class="num">1</span><span class="num late">3</span><span class="num">฿560</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r br sum"><span>รวม 2 สาขา</span><span class="num">4</span><span class="num">1</span><span class="num">7</span><span class="num">฿1,840</span><span></span></div>
+          </div>
+
+          <!-- 3. where are the cars? -->
+          <div class="card list" id="cars">
+            <div class="stitle"><i><svg><use href="#i-car"/></svg></i><h4>รถในอู่ตอนนี้ <span>9 คัน</span></h4></div>
+            <div class="group">
+              <div class="band parts">รออะไหล่<span>3 คัน</span></div>
+              <div class="r car"><span class="plate">ทข 3410</span><span class="two-l"><b>เบรกมีเสียงดัง</b><small>V-1004 · 2 งาน · <em>ใบเบิกยังอยู่ที่ห้องอะไหล่ 1 ใบ</em></small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 1</span><span class="days"><b>6 วัน</b><small>เข้า 4 ธ.ค.</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car"><span class="plate">มค 7128</span><span class="two-l"><b>คลัตช์ลื่น ออกตัวไม่ไป</b><small>V-1011 · 1 งาน · <em>ใบเบิกยังอยู่ที่ห้องอะไหล่ 1 ใบ</em></small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 2</span><span class="days"><b>4 วัน</b><small>เข้า 6 ธ.ค.</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car"><span class="plate">ทข 3411</span><span class="two-l"><b>แอร์ไม่เย็น</b><small>V-1019 · 1 งาน · <em>ใบเบิกยังอยู่ที่ห้องอะไหล่ 1 ใบ</em></small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 1</span><span class="days"><b class="today">วันนี้</b><small>08:05</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+            </div>
+            <div class="group">
+              <div class="band waiting">รอซ่อม<span>2 คัน</span></div>
+              <div class="r car"><span class="plate">ทก 1250</span><span class="two-l"><b>พวงมาลัยสั่นตอนเบรก</b><small>V-1020 · ยังไม่มีงาน</small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 1</span><span class="days"><b class="today">วันนี้</b><small>08:20</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car"><span class="plate">กข 9087</span><span class="two-l"><b>ไฟหน้าไม่ติด</b><small>V-1021 · ยังไม่มีงาน</small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 1</span><span class="days"><b class="today">วันนี้</b><small>08:38</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+            </div>
+            <div class="group">
+              <div class="band repairing">ซ่อมอยู่<span>4 คัน</span></div>
+              <div class="r car"><span class="plate">ทก 5502</span><span class="two-l"><b>ช่วงล่างมีเสียงตอนเลี้ยว</b><small>V-1009 · 3 งาน</small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 2</span><span class="days"><b>5 วัน</b><small>เข้า 5 ธ.ค.</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car"><span class="plate">กท 8812</span><span class="two-l"><b>เปลี่ยนถ่ายน้ำมันเครื่อง ตามระยะ</b><small>V-1016 · 2 งาน</small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 2</span><span class="days"><b>1 วัน</b><small>เข้า 9 ธ.ค.</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car"><span class="plate">ทก 1234</span><span class="two-l"><b>เครื่องสั่นตอนจอดติดไฟแดง</b><small>V-1017 · 1 งาน</small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 1</span><span class="days"><b>1 วัน</b><small>เข้า 9 ธ.ค.</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car"><span class="plate">ทข 7705</span><span class="two-l"><b>ยางแบนบ่อย</b><small>V-1022 · 1 งาน</small></span><span class="where"><svg><use href="#i-store"/></svg>สาขา 2</span><span class="days"><b class="today">วันนี้</b><small>08:02</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail">
+          <div class="rsec">
+            <h5><svg><use href="#i-car"/></svg>วันนี้</h5>
+            <div class="tally">
+              <div class="t"><i class="parts"></i><span>รออะไหล่<small>นานสุด 6 วัน</small></span><b class="warn">3</b></div>
+              <div class="t"><i></i><span>รอซ่อม<small>เข้ามาวันนี้ทั้งหมด</small></span><b>2</b></div>
+              <div class="t"><i class="rep"></i><span>ซ่อมอยู่<small>นานสุด 5 วัน</small></span><b>4</b></div>
+              <div class="t"><i class="done"></i><span>ซ่อมเสร็จวันนี้<small>ล่าสุด 08:30</small></span><b>1</b></div>
+            </div>
+          </div>
+          <div class="rsec">
+            <h5><svg><use href="#i-out"/></svg>ออกจากอู่วันนี้<span>1 คัน</span></h5>
+            <div class="rows">
+              <div class="rrow"><span class="plate">ทก 4416</span><span class="st">ซ่อมเสร็จ</span><time>08:30</time></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="why">
+      <div><b>One question per card</b>Three white cards, always in the same order, 18px apart. Inside, rows sit 12px tall on hairlines; between cards, the ground shows. The space says where one answer ends.</div>
+      <div><b>Colour only where something is wrong</b>Rust for what is held up or waiting too long, faint grey for a zero, Ink for everything else. On a calm day the page is nearly black and white, so a bad day is seen at once.</div>
+      <div><b>Cut where the eye stops</b>Five requisitions, then "ดูอีก 2 ใบ". The cars are the last card, so it may run long without pushing anything else down. The detail of a day lives one tap away.</div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>2. A Branch's day: what a row in แต่ละสาขาวันนี้ opens</h2>
+    <p>Everything that left the home lives here, one Branch at a time: the cars in and the cars finished, the parts signed for, their cost by car and by Mechanic, and the parts Excel. A trail in words leads back. The day steps and the Branch chips sit on the ground at the right; the chosen Branch is Ink, like the periods on รายงาน.</p>
+    <div class="screen">
+      <div class="top">
+        <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+        <div class="nav"><span class="on"><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-cal"/></svg>นัดซ่อม</span><span><svg><use href="#i-chart"/></svg>รายงาน</span><span><svg><use href="#i-pkg"/></svg>อะไหล่</span><span><svg><use href="#i-gear"/></svg>ตั้งค่า</span></div>
+        <div class="me">สมศรี ตัวอย่าง<small>ผู้จัดการ</small></div>
+      </div>
+      <div class="trail"><svg><use href="#i-left"/></svg>หน้าแรก <span style="color:var(--faint)">›</span> <b>สาขา 1</b></div>
+      <div class="phead" style="padding-top:0">
+        <div>
+          <h3>สาขา 1</h3>
+          <p><span><svg><use href="#i-cal"/></svg>วันพฤหัสบดี 10 ธันวาคม 2569</span></p>
+        </div>
+        <div class="dsteps">
+          <div class="chips"><span class="chip on">สาขา 1</span><span class="chip">สาขา 2</span></div>
+          <span style="width:8px"></span>
+          <span class="dbtn"><svg><use href="#i-left"/></svg>วันก่อน</span>
+          <span class="dbtn"><svg><use href="#i-cal"/></svg>10 ธ.ค. 2569</span>
+          <span class="dbtn off">วันถัดไป<svg><use href="#i-right"/></svg></span>
+        </div>
+      </div>
+
+      <div class="sides">
+        <div class="left">
+          <div class="card split">
+            <div>
+              <div class="stitle"><i><svg><use href="#i-in"/></svg></i><h4>รถที่เข้าวันนี้ <span>3</span></h4></div>
+              <div class="r inout"><span class="plate">ทข 3411</span><span class="two-l"><b style="font-weight:400">แอร์ไม่เย็น</b><small>V-1019</small></span><span class="m num">08:05</span></div>
+              <div class="r inout"><span class="plate">ทก 1250</span><span class="two-l"><b style="font-weight:400">พวงมาลัยสั่นตอนเบรก</b><small>V-1020</small></span><span class="m num">08:20</span></div>
+              <div class="r inout"><span class="plate">กข 9087</span><span class="two-l"><b style="font-weight:400">ไฟหน้าไม่ติด</b><small>V-1021</small></span><span class="m num">08:38</span></div>
+            </div>
+            <div>
+              <div class="stitle"><i><svg><use href="#i-check"/></svg></i><h4>รถที่เสร็จวันนี้ <span>0</span></h4></div>
+              <div class="calm"><svg style="color:var(--faint)"><use href="#i-clock"/></svg>ยังไม่มีรถที่ปิดงานวันนี้</div>
+            </div>
+          </div>
+
+          <div class="card list">
+            <div class="stitle"><i><svg><use href="#i-pkg"/></svg></i><h4>อะไหล่ที่ช่างเซ็นรับแล้ว <span>4</span></h4></div>
+            <div class="colhead used"><span>อะไหล่</span><span>รถ</span><span>งาน</span><span>ช่างที่เซ็นรับ</span><span class="num">ราคา</span></div>
+            <div class="r used"><span>น้ำมันเครื่อง 5W-30 (ลิตร) × 4</span><span class="plate">ทก 1234</span><span class="m">เปลี่ยนถ่ายน้ำมันเครื่อง · V-1017</span><span class="m">วิชัย ตัวอย่าง</span><span class="num">฿1,040</span></div>
+            <div class="r used"><span>กรองน้ำมันเครื่อง × 1</span><span class="plate">ทก 1234</span><span class="m">เปลี่ยนถ่ายน้ำมันเครื่อง · V-1017</span><span class="m">วิชัย ตัวอย่าง</span><span class="num">฿120</span></div>
+            <div class="r used"><span>น็อตล้อ × 2</span><span class="plate">ทข 3410</span><span class="m">ขันน็อตล้อหน้าซ้าย · V-1004</span><span class="m">สมชาย ตัวอย่าง</span><span class="num">฿120</span></div>
+            <div class="r used"><span>เทปพันสายไฟ × 1</span><span class="shop"><svg><use href="#i-pkg"/></svg>ของใช้ในอู่</span><span class="m"></span><span class="m">สมชาย ตัวอย่าง</span><span class="num no">ไม่มีราคา</span></div>
+            <div class="foot"><span style="font-weight:500">รวม</span><small>ไม่รวม 1 รายการที่ไม่มีราคา</small><b>฿1,280</b></div>
+          </div>
+        </div>
+
+        <div class="rail">
+          <div class="rsec">
+            <h5><svg><use href="#i-car"/></svg>ค่าอะไหล่ตามรถ</h5>
+            <div class="rows">
+              <div class="rrow"><span class="plate">ทก 1234</span><em>5 ชิ้น</em><b>฿1,160</b></div>
+              <div class="rrow"><span class="plate">ทข 3410</span><em>2 ชิ้น</em><b>฿120</b></div>
+              <div class="rrow"><span>ของใช้ในอู่</span><em>1 ชิ้น</em><b>฿0<small>+ 1 ไม่มีราคา</small></b></div>
+            </div>
+          </div>
+          <div class="rsec">
+            <h5><svg><use href="#i-wrench"/></svg>ค่าอะไหล่ตามช่าง</h5>
+            <div class="rows">
+              <div class="rrow"><span>วิชัย ตัวอย่าง</span><em>5 ชิ้น</em><b>฿1,160</b></div>
+              <div class="rrow"><span>สมชาย ตัวอย่าง</span><em>3 ชิ้น</em><b>฿120<small>+ 1 ไม่มีราคา</small></b></div>
+            </div>
+          </div>
+          <div class="rsec">
+            <h5><svg><use href="#i-sheet"/></svg>ไฟล์ Excel การเบิกอะไหล่</h5>
+            <p>อะไหล่ที่ช่างเซ็นรับแล้วในช่วงที่เลือก พร้อมราคา</p>
+            <div class="field">สาขา<div>สาขา 1<svg><use href="#i-down"/></svg></div></div>
+            <div class="pair"><div class="field">ตั้งแต่<div>10 ธ.ค. 2569</div></div><div class="field">ถึง<div>10 ธ.ค. 2569</div></div></div>
+            <span class="wbtn"><svg><use href="#i-dl"/></svg>ดาวน์โหลด Excel</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="draft">
+    <h2>3. On a phone, and a quiet morning</h2>
+    <p>The same three answers, stacked; the rail comes last, its count two by two. A requisition folds into three lines (the drawing shows two of the five); a Branch keeps its four figures side by side under its name. At the right, the home on a day when nothing is stuck: the first card stays, one line high, so the Manager sees that it was checked, and zeros step back to grey.</p>
+    <div class="phones">
+      <div class="screen phone">
+        <div class="top">
+          <div class="brand"><i><svg><use href="#i-wrench"/></svg></i>สมุดซ่อม</div>
+          <div class="me">สมศรี ตัวอย่าง<small>ผู้จัดการ</small></div>
+          <div class="nav"><span class="on"><svg><use href="#i-home"/></svg>หน้าแรก</span><span><svg><use href="#i-cal"/></svg></span><span><svg><use href="#i-chart"/></svg></span><span><svg><use href="#i-pkg"/></svg></span><span><svg><use href="#i-gear"/></svg></span></div>
+        </div>
+        <div class="phead">
+          <div><h3>พฤหัสบดี 10 ธ.ค.</h3><p><span><svg><use href="#i-clock"/></svg>ข้อมูล ณ 08:42</span></p></div>
+          <div class="find"><svg><use href="#i-search"/></svg>ค้นทะเบียนรถ</div>
+        </div>
+        <div class="sides">
+          <div class="left">
+            <div class="card list">
+              <div class="stitle"><i><svg><use href="#i-hour"/></svg></i><h4>ใบเบิกที่ยังค้าง <span class="warn">7</span></h4></div>
+              <div class="r wait"><span class="plate">ทข 3410</span><span class="pill warn">รอห้องอะไหล่</span><span class="two-l"><b>เปลี่ยนผ้าเบรกหน้า</b><small>ผ้าเบรกหน้า (ชุด) × 1 · น้ำมันเบรก × 2</small></span><span class="meta">สาขา 1 · วิชัย ตัวอย่าง · <span style="color:var(--warn);font-weight:500">รอ 2 วัน</span></span></div>
+              <div class="r wait"><span class="plate">กก 1201</span><span class="pill">รอช่างเซ็นรับ</span><span class="two-l"><b>เติมน้ำยาแอร์</b><small>น้ำยาแอร์ R134a × 1</small></span><span class="meta">สาขา 2 · สมชาย ตัวอย่าง · รอ 1 วัน</span></div>
+              <div class="more">ดูอีก 5 ใบ<a>ใบเบิกทั้งหมด<svg><use href="#i-arrow"/></svg></a></div>
+            </div>
+            <div class="card list">
+              <div class="stitle"><i><svg><use href="#i-store"/></svg></i><h4>แต่ละสาขาวันนี้</h4></div>
+              <div class="r br"><span class="name">สาขา 1<svg><use href="#i-right"/></svg></span><span class="num"><small>รถเข้า</small>3</span><span class="num zero"><small>รถเสร็จ</small>0</span><span class="num late"><small>ใบเบิกค้าง</small>4</span><span class="num"><small>ค่าอะไหล่</small>฿1,280</span></div>
+              <div class="r br"><span class="name">สาขา 2<svg><use href="#i-right"/></svg></span><span class="num"><small>รถเข้า</small>1</span><span class="num"><small>รถเสร็จ</small>1</span><span class="num late"><small>ใบเบิกค้าง</small>3</span><span class="num"><small>ค่าอะไหล่</small>฿560</span></div>
+            </div>
+            <div class="card list">
+              <div class="stitle"><i><svg><use href="#i-car"/></svg></i><h4>รถในอู่ตอนนี้ <span>9 คัน</span></h4></div>
+              <div class="group">
+                <div class="band parts">รออะไหล่<span>3 คัน</span></div>
+                <div class="r car"><span class="plate">ทข 3410</span><span class="days"><b>6 วัน</b><small>เข้า 4 ธ.ค.</small></span><span class="two-l"><b>เบรกมีเสียงดัง</b><small>สาขา 1 · V-1004 · <em>ใบเบิกยังอยู่ที่ห้องอะไหล่ 1 ใบ</em></small></span></div>
+                <div class="r car"><span class="plate">มค 7128</span><span class="days"><b>4 วัน</b><small>เข้า 6 ธ.ค.</small></span><span class="two-l"><b>คลัตช์ลื่น ออกตัวไม่ไป</b><small>สาขา 2 · V-1011 · <em>ใบเบิกยังอยู่ที่ห้องอะไหล่ 1 ใบ</em></small></span></div>
+              </div>
+              <div class="group">
+                <div class="band waiting">รอซ่อม<span>2 คัน</span></div>
+                <div class="r car"><span class="plate">ทก 1250</span><span class="days"><b class="today">วันนี้</b><small>08:20</small></span><span class="two-l"><b>พวงมาลัยสั่นตอนเบรก</b><small>สาขา 1 · V-1020 · ยังไม่มีงาน</small></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="rsec">
+              <h5><svg><use href="#i-car"/></svg>วันนี้</h5>
+              <div class="tally">
+                <div class="t"><i class="parts"></i><span>รออะไหล่</span><b class="warn">3</b></div>
+                <div class="t"><i></i><span>รอซ่อม</span><b>2</b></div>
+                <div class="t"><i class="rep"></i><span>ซ่อมอยู่</span><b>4</b></div>
+                <div class="t"><i class="done"></i><span>เสร็จวันนี้</span><b>1</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="width:720px">
+        <div class="screen" style="width:720px;padding:20px">
+          <div class="phead" style="padding:0 4px">
+            <div><h3 style="font-size:24px">วันจันทร์ 14 ธันวาคม</h3><p><span><svg><use href="#i-clock"/></svg>ข้อมูล ณ 07:55</span></p></div>
+          </div>
+          <div class="card list">
+            <div class="stitle" style="padding-bottom:6px"><i><svg><use href="#i-hour"/></svg></i><h4>ใบเบิกที่ยังค้าง <span>0</span></h4><a>ใบเบิกทั้งหมด<svg><use href="#i-arrow"/></svg></a></div>
+            <div class="calm"><svg><use href="#i-check"/></svg>ไม่มีใบเบิกค้าง ทุกสาขา</div>
+          </div>
+          <div class="card list">
+            <div class="stitle"><i><svg><use href="#i-store"/></svg></i><h4>แต่ละสาขาวันนี้</h4></div>
+            <div class="colhead br" style="grid-template-columns:minmax(0,1fr) 72px 72px 88px 100px 16px"><span>สาขา</span><span class="num">รถเข้า</span><span class="num">รถเสร็จ</span><span class="num">ใบเบิกค้าง</span><span class="num">ค่าอะไหล่</span><span></span></div>
+            <div class="r br" style="grid-template-columns:minmax(0,1fr) 72px 72px 88px 100px 16px"><b>สาขา 1</b><span class="num">1</span><span class="num zero">0</span><span class="num zero">0</span><span class="num zero">฿0</span><svg class="chev"><use href="#i-right"/></svg></div>
+            <div class="r br" style="grid-template-columns:minmax(0,1fr) 72px 72px 88px 100px 16px"><b>สาขา 2</b><span class="num zero">0</span><span class="num zero">0</span><span class="num zero">0</span><span class="num zero">฿0</span><svg class="chev"><use href="#i-right"/></svg></div>
+          </div>
+          <div class="card list">
+            <div class="stitle"><i><svg><use href="#i-car"/></svg></i><h4>รถในอู่ตอนนี้ <span>2 คัน</span></h4></div>
+            <div class="group">
+              <div class="band repairing">ซ่อมอยู่<span>2 คัน</span></div>
+              <div class="r car" style="grid-template-columns:112px minmax(0,1fr) 88px 16px"><span class="plate">ทก 5502</span><span class="two-l"><b>ช่วงล่างมีเสียงตอนเลี้ยว</b><small>สาขา 2 · V-1009 · 3 งาน</small></span><span class="days"><b>9 วัน</b><small>เข้า 5 ธ.ค.</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+              <div class="r car" style="grid-template-columns:112px minmax(0,1fr) 88px 16px"><span class="plate">ทก 1250</span><span class="two-l"><b>พวงมาลัยสั่นตอนเบรก</b><small>สาขา 1 · V-1020 · 1 งาน</small></span><span class="days"><b class="today">วันนี้</b><small>07:40</small></span><svg class="chev"><use href="#i-right"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
