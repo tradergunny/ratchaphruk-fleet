@@ -5,17 +5,16 @@ import { can, type Permission } from "@/lib/permissions";
  * The main menu (DESIGN.md, Navigation; the founder chose "4 + เพิ่มเติม" on
  * 2026-12-08). A role sees only the pages it may open, in this order: daily
  * work first. The first four sit in the pill; the rest go under "More".
- * งานสำนักงาน left the menu on 2026-12-09 (app/(app)/office/page.tsx says why).
+ * งานสำนักงาน left the menu on 2026-12-09 (app/(app)/office/page.tsx says why);
+ * สถานะรถ and ภาพรวม on 2026-12-10, when they became the Manager's home.
  *
  * A plain module, so the rule can be tested without a browser.
  */
 export const NAV_ITEMS = [
   { href: "/", key: "home", any: ["counter.view", "workfloor.view"] },
-  { href: "/status", key: "status", any: ["status.view"] },
   { href: "/appointments", key: "appointments", any: ["appointments.view"] },
-  // Reached from the overview by whoever has it (founder's choice, 2026-12-09).
+  // Reached from the Manager's home by whoever has it (founder's choice, 2026-12-09).
   { href: "/requisitions", key: "requisitions", any: ["requisition.list"], unless: "overview.view" },
-  { href: "/overview", key: "overview", any: ["overview.view"] },
   { href: "/reports", key: "reports", any: ["reports.view"] },
   { href: "/parts", key: "parts", any: ["parts.view"] },
   // Reached from อะไหล่ by whoever has it (founder's choice, 2026-12-09).
@@ -73,16 +72,36 @@ export function carHref(carId: string, from: CarFrom, back?: { plate?: string; v
 const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null };
 
 // A page reached from another one keeps that one lit too: Tablets from
-// Settings, Stock from Parts, and Requisitions from the overview.
-const ALSO_UNDER: Record<string, string> = { "/tablet-setup": "/settings", "/stock": "/parts", "/requisitions": "/overview" };
+// Settings, Stock from Parts, and, for the Manager, Requisitions and a
+// Branch's day from the home.
+const ALSO_UNDER: Record<string, string> = {
+  "/tablet-setup": "/settings",
+  "/stock": "/parts",
+  "/requisitions": "/",
+  "/overview": "/",
+};
+
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * Whether the page at `pathname` belongs to this menu item. `from` is the
- * address's `?from=`, read only on a car's page.
+ * Whether the page at `pathname` is this menu item's own page, or a page
+ * underneath it. `from` is the address's `?from=`, read only on a car's page.
  */
 export function isNavActive(item: Pick<NavItem, "href">, pathname: string, from?: string | null) {
   if (pathname.startsWith("/cars/")) return item.href === CAR_ITEM[carFrom(from)];
   if (item.href === "/") return pathname === "/";
-  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  return under(item.href) || Object.entries(ALSO_UNDER).some(([page, owner]) => owner === item.href && under(page));
+  return under(pathname, item.href);
+}
+
+/**
+ * The one item of a menu to light for the page on screen: its own item when
+ * the menu has one, otherwise the item of the page it is reached from
+ * (ALSO_UNDER). So Requisitions lights the Clerk's ใบเบิก, but the Manager's
+ * หน้าแรก, and never both.
+ */
+export function activeNavItem<T extends Pick<NavItem, "href">>(items: readonly T[], pathname: string, from?: string | null) {
+  return (
+    items.find((item) => isNavActive(item, pathname, from)) ??
+    items.find((item) => Object.entries(ALSO_UNDER).some(([page, owner]) => owner === item.href && under(pathname, page)))
+  );
 }
