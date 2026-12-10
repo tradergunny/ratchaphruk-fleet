@@ -11,7 +11,7 @@ import {
   type CarResult,
   type PersonInput,
 } from "@/lib/cars";
-import { flagAbandoned } from "@/lib/abandoned-cars";
+import { ABANDONED_FLAGS_PAUSED, flagAbandoned } from "@/lib/abandoned-cars";
 import { parseDateInput } from "@/lib/dates";
 import { normalizePlate } from "@/lib/normalize";
 import { actorOf, requirePermission, tenantContext } from "@/lib/session";
@@ -92,6 +92,7 @@ export async function removeRegularDriverAction(
  */
 export async function flagAbandonedAction(carId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requirePermission("car.flagAbandoned");
+  if (ABANDONED_FLAGS_PAUSED) return { error: "notFound" };
   const result = await flagAbandoned(
     { ...actorOf(session), staffId: session.staffId, name: session.name },
     carId,

@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { carFrom, carHref, isNavActive, NAV_FRONT, NAV_ITEMS, navFor } from "@/lib/nav";
+import { activeNavItem, carFrom, carHref, isNavActive, NAV_ITEMS, navFor } from "@/lib/nav";
 
 /** The main menu: which pages sit in the pill and which go under "More". */
 
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("the main menu", () => {
-  it("gives the Manager four daily pages in the pill, the status board second, and the other seven under More", () => {
+  it("gives the Manager five pages, all in the pill: the home holds the status board, the overview and the requisitions", () => {
     const { front, more } = navFor("MANAGER");
-    expect(keys(front)).toEqual(["home", "status", "appointments", "requisitions"]);
-    expect(keys(more)).toEqual(["overview", "reports", "office", "parts", "stock", "tablet", "settings"]);
-    expect(front).toHaveLength(NAV_FRONT);
+    expect(keys(front)).toEqual(["home", "appointments", "reports", "parts", "settings"]);
+    expect(more).toEqual([]);
   });
 
-  it("gives the Clerk her own four, with the rest under More", () => {
+  it("gives the Clerk their own four, with the rest under More", () => {
     const { front, more } = navFor("CLERK");
     expect(keys(front)).toEqual(["home", "appointments", "requisitions", "reports"]);
     expect(keys(more)).toEqual(["parts", "tablet"]);
@@ -30,7 +29,8 @@ describe("the main menu", () => {
     expect(keys(navFor("SALES").front)).toEqual(["appointments"]);
     expect(keys(navFor("MECHANIC").front)).toEqual(["home"]);
     const manager = navFor("MANAGER");
-    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length);
+    // Every page but Requisitions, Tablets and Stock, which the Manager opens from other pages.
+    expect(manager.front.length + manager.more.length).toBe(NAV_ITEMS.length - 3);
   });
 
   it("marks the page on screen, and its pages underneath, but not a look-alike address", () => {
@@ -41,17 +41,37 @@ describe("the main menu", () => {
     expect(isNavActive(parts, "/partsroom")).toBe(false);
     expect(isNavActive(home, "/")).toBe(true);
     expect(isNavActive(home, "/parts")).toBe(false);
+    // A page reached from another one is not that one's own.
+    const settings = NAV_ITEMS.find((item) => item.key === "settings")!;
+    const tablet = NAV_ITEMS.find((item) => item.key === "tablet")!;
+    expect(isNavActive(tablet, "/tablet-setup")).toBe(true);
+    expect(isNavActive(settings, "/tablet-setup")).toBe(false);
+    expect(isNavActive(tablet, "/tablet-setupx")).toBe(false);
+  });
+
+  it("lights one item only: a page's own, or else the one it is reached from", () => {
+    const manager = navFor("MANAGER").front;
+    const clerk = [...navFor("CLERK").front, ...navFor("CLERK").more];
+    // The Manager reaches Requisitions and a Branch's day from the home.
+    expect(activeNavItem(manager, "/requisitions/abc")?.key).toBe("home");
+    expect(activeNavItem(manager, "/overview")?.key).toBe("home");
+    expect(activeNavItem(manager, "/tablet-setup")?.key).toBe("settings");
+    // The Clerk has a menu item of their own for each.
+    expect(activeNavItem(clerk, "/requisitions/abc")?.key).toBe("requisitions");
+    expect(activeNavItem(clerk, "/tablet-setup")?.key).toBe("tablet");
+    expect(activeNavItem(manager, "/visits/abc")).toBeUndefined();
   });
 
   it("keeps lit, on a car's page, the item of the place it was opened from", () => {
     const home = NAV_ITEMS.find((item) => item.key === "home")!;
-    const office = NAV_ITEMS.find((item) => item.key === "office")!;
+    const reports = NAV_ITEMS.find((item) => item.key === "reports")!;
     expect(isNavActive(home, "/cars/abc", "home")).toBe(true);
-    expect(isNavActive(office, "/cars/abc", "home")).toBe(false);
-    expect(isNavActive(office, "/cars/abc", "office")).toBe(true);
-    expect(isNavActive(home, "/cars/abc", "office")).toBe(false);
-    // A Visit's page has no item of its own, so neither has a car opened from one.
+    expect(isNavActive(reports, "/cars/abc", "home")).toBe(false);
+    // A Visit's page has no item of its own, so neither has a car opened from one;
+    // nor the office lists, out of the menu.
     expect(isNavActive(home, "/cars/abc", "visit")).toBe(false);
+    expect(isNavActive(home, "/cars/abc", "office")).toBe(false);
+    expect(NAV_ITEMS.some((item) => item.key === ("office" as string))).toBe(false);
     // A link with no word on it, or a made-up one, came from the home page.
     expect(isNavActive(home, "/cars/abc")).toBe(true);
     expect(isNavActive(home, "/cars/abc", "elsewhere")).toBe(true);

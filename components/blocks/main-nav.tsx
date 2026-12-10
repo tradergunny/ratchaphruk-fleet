@@ -3,13 +3,10 @@
 import {
   Boxes,
   CalendarDays,
-  CarFront,
-  ChartColumn,
   ChevronDown,
   ClipboardList,
   Coins,
   Ellipsis,
-  FileSpreadsheet,
   House,
   Package,
   Settings,
@@ -25,17 +22,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { StaffRole } from "@/lib/generated/prisma/enums";
-import { isNavActive, navFor, type NavKey } from "@/lib/nav";
+import { activeNavItem, navFor, type NavKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<NavKey, typeof House> = {
   home: House,
-  status: CarFront,
   appointments: CalendarDays,
   requisitions: ClipboardList,
-  overview: ChartColumn,
   reports: Coins,
-  office: FileSpreadsheet,
   parts: Package,
   stock: Boxes,
   tablet: TabletSmartphone,
@@ -58,8 +52,9 @@ export function MainNav({ role }: { role: StaffRole }) {
   // One destination is not a menu.
   if (front.length + more.length < 2) return null;
 
+  const current = activeNavItem([...front, ...more], pathname, from);
   // When the page on screen is one of the hidden ones, "More" carries its name.
-  const hidden = more.find((item) => isNavActive(item, pathname, from));
+  const hidden = more.find((item) => item === current);
   const HiddenIcon = hidden ? ICONS[hidden.key] : null;
 
   return (
@@ -68,7 +63,7 @@ export function MainNav({ role }: { role: StaffRole }) {
       className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-card p-1.5 shadow-card"
     >
       {front.map((item) => {
-        const active = isNavActive(item, pathname, from);
+        const active = item === current;
         const Icon = ICONS[item.key];
         return (
           <Link

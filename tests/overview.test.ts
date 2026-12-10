@@ -4,6 +4,7 @@ import { createCar, createCooperative } from "@/lib/cars";
 import { todayInput } from "@/lib/dates";
 import { prismaUnscoped } from "@/lib/db";
 import { handOver, signForParts, type GivenInput } from "@/lib/handover";
+import { managerHome } from "@/lib/manager-home";
 import { bangkokDay, dailyOverview } from "@/lib/overview";
 import { createPart } from "@/lib/parts";
 import { can } from "@/lib/permissions";
@@ -186,6 +187,32 @@ describe("only the Manager opens it", () => {
       end: new Date("2026-12-07T17:00:00.000Z"),
     });
     expect(bangkokDay("2026-02-30")).toBeNull();
+  });
+});
+
+describe("the Manager's home", () => {
+  it("reads each Branch's figures from its Daily Overview, and the requisitions still open at every Branch, oldest first", async () => {
+    const home = await managerHome(f.actor(f.manager));
+    const a = (await dailyOverview(f.actor(f.manager), f.branchA.id, today))!;
+    const rowA = home.branches.find((branch) => branch.id === f.branchA.id);
+    expect(rowA).toMatchObject({
+      carsIn: a.carsIn.length,
+      carsDone: a.carsDone.length,
+      waiting: a.waiting.length,
+      totalSatang: a.totalSatang,
+      unpriced: a.unpriced,
+    });
+    expect(home.branches.find((branch) => branch.id === f.branchB.id)).toMatchObject({ carsIn: 0, waiting: 0, totalSatang: 0 });
+    expect(home.waiting.map((r) => r.id)).toEqual([handedNotSigned, notHanded]);
+  });
+
+  it("lists the car as held up by parts, since one requisition is still in the parts room", async () => {
+    const home = await managerHome(f.actor(f.manager));
+    expect(home.board.inWorkshop.find((visit) => visit.id === visitId)?.status).toBe("WAITING_PARTS");
+  });
+
+  it("is the Manager's alone", async () => {
+    await expect(managerHome(f.actor(f.clerkA))).rejects.toThrow(AccessError);
   });
 });
 

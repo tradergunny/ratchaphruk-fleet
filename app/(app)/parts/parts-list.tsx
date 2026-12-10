@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Package, Pencil, Plus, Search, X } from "lucide-react";
+import { ArrowRight, History, Package, Pencil, Plus, Search, X } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -81,6 +81,16 @@ export function PartsList({
           <h1 className="text-2xl font-semibold tracking-[-0.01em]">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
+        {/* สต็อก is not in the menu of whoever sees this page (lib/nav.ts): its history is reached from here. */}
+        {canRecord && (
+          <Link
+            href="/stock?view=history"
+            className="flex h-[46px] flex-none items-center gap-2 rounded-[14px] bg-card px-4 font-medium outline-none hover:bg-card/70 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <History className="size-[18px]" strokeWidth={1.75} aria-hidden />
+            {t("stockHistory")}
+          </Link>
+        )}
         {canManage && (
           <button
             type="button"

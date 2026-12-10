@@ -242,6 +242,15 @@ describe("the office file", () => {
     });
   });
 
+  it("holds only one Branch's Visits when one is asked for, as the reports page asks", async () => {
+    const atA = (await officeVisits(f.actor(f.manager), today, today, f.branchA.id))!.map((row) => row.id);
+    expect(atA).toContain(owed);
+    expect(atA).not.toContain(atB);
+    const atOnlyB = (await officeVisits(f.actor(f.manager), today, today, f.branchB.id))!.map((row) => row.id);
+    expect(atOnlyB).toContain(atB);
+    expect(atOnlyB).not.toContain(owed);
+  });
+
   it("leaves Cooperative-paid work out of a Visit's total", async () => {
     const rows = (await officeVisits(f.actor(f.manager), today, today))!;
     expect(rows.find((row) => row.id === mixed)).toMatchObject({ chargedName: "ผู้ถือสัญญา งานผสม", owedSatang: 120_000 });
