@@ -7,6 +7,7 @@ Twenty-two Thai slides for the owners of สหกรณ์ราชพฤกษ
 | `deck.html` | The source. Edit this one. |
 | `present.html` | Built. One file with the fonts and pictures inside it: copy it to the laptop and open it in Chrome, no internet needed. |
 | `deck.pdf` | Built. The 22 slides, one per page, to print. |
+| `script.md` | The short presenter script, two or three lines a slide, the same text as the speaker notes. |
 | `deck-notes.pdf` | Built. Each slide with its Thai speaker note under it. |
 | `build.mjs` | `node build.mjs` rebuilds the three built files and lists the screenshots still missing. |
 
