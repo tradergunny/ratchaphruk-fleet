@@ -82,7 +82,7 @@ const ROW =
 const COLUMN_HEAD =
   "hidden gap-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid";
 const CARD = "rounded-card bg-card px-1 pt-4 pb-2 shadow-card sm:px-2 sm:pt-5";
-const WAIT_COLUMNS = "sm:grid-cols-[112px_minmax(0,1fr)_84px_96px_120px_16px]";
+const WAIT_COLUMNS = "sm:grid-cols-[112px_minmax(0,1fr)_76px_96px_136px_16px]";
 const BRANCH_COLUMNS = "sm:grid-cols-[minmax(0,1fr)_88px_88px_96px_136px_16px]";
 
 /**

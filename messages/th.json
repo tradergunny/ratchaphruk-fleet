@@ -1221,7 +1221,7 @@
     "colStatus": "สถานะ",
     "today": "วันนี้",
     "statusWaiting": "รอห้องอะไหล่",
-    "statusHanded": "รอเซ็นรับ",
+    "statusHanded": "รอช่างเซ็นรับ",
     "partLine": "{name} × {quantity}",
     "workshopUse": "ของใช้ในอู่",
     "unpricedAlert": "อะไหล่ที่เซ็นรับวันนี้ {count} รายการไม่มีราคา ยังไม่รวมในค่าอะไหล่",
