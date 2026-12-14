@@ -4,7 +4,7 @@ import {
   ChevronRight,
   CircleCheck,
   Coins,
-  Download,
+  ArrowRight,
   FileSpreadsheet,
   LogIn,
   Package,
@@ -19,10 +19,8 @@ import { SectionTitle } from "@/components/blocks/section-title";
 import { isLocale } from "@/i18n/config";
 import { addDaysInput, formatDate, formatTime, formatWeekday, parseDateInput, todayInput } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
-import { exportRange, MAX_EXPORT_DAYS } from "@/lib/office";
 import { dailyOverview, overviewBranches, type PartGroup } from "@/lib/overview";
 import { actorOf, tenantContext } from "@/lib/session";
-import { INPUT_CLASS } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { formatVisitNumber } from "@/lib/visit-number";
 import { DayPicker } from "./day-picker";
@@ -33,7 +31,6 @@ const DAY_STEP = "flex h-11 flex-none items-center gap-1 rounded-full bg-card px
 const ROW = "relative grid items-center gap-x-4 gap-y-1.5 rounded-[14px] px-3 py-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-4";
 const COLUMN_HEAD = "hidden gap-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid";
 const PART_COLUMNS = "sm:grid-cols-[minmax(0,1.5fr)_112px_minmax(0,1fr)_minmax(0,0.9fr)_96px]";
-const RAIL_FIELD = `${INPUT_CLASS} h-11 border-transparent text-[15px] text-foreground`;
 
 type T = Awaited<ReturnType<typeof getTranslations<"overview">>>;
 
@@ -69,15 +66,6 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
   const link = (branchId: string, date: string) =>
     `/overview?${new URLSearchParams(date === today ? { branch: branchId } : { branch: branchId, date })}`;
 
-  // The parts file's range opens on the day shown, today unless another was chosen.
-  const asDate = (value: unknown) => (typeof value === "string" && parseDateInput(value) ? value : day);
-  const fileFrom = asDate(params.from);
-  const fileTo = asDate(params.to);
-  const fileBranch =
-    params.partsBranch === "all" || branches.some((b) => b.id === params.partsBranch)
-      ? (params.partsBranch as string)
-      : branch.id;
-  const fileInvalid = params.partsInvalid === "1" || !exportRange(fileFrom, fileTo);
 
   return (
     <div className="flex w-full flex-1 flex-col gap-4">
@@ -275,49 +263,15 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
               </RailSection>
             </>
           )}
-          <RailSection icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileHint")}>
-            {/* Keyed so its choices follow the Overview when it moves to another Branch or day:
-                an uncontrolled field keeps its first defaultValue otherwise. */}
-            <form
-              key={`${fileBranch}|${fileFrom}|${fileTo}`}
-              action="/overview/parts"
-              method="get"
-              className="grid grid-cols-2 gap-2"
+          {/* The Excel files live on รายงาน now, in one place (DRAFT, 2026-12-14): this day and Branch carried there. */}
+          <RailSection icon={FileSpreadsheet} title={t("fileTitle")} hint={t("fileMoved")}>
+            <Link
+              href={`/reports?${new URLSearchParams({ from: day, to: day, branch: branch.id })}#files`}
+              className="flex h-11 w-fit items-center gap-2 rounded-[12px] bg-card px-3.5 text-[15px] font-medium hover:bg-card/70"
             >
-              <label className="col-span-full flex flex-col gap-1 text-[13px] text-muted-foreground">
-                {t("branch")}
-                <select name="branch" defaultValue={fileBranch} className={RAIL_FIELD}>
-                  {branches.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                      {option.active ? "" : ` (${t("closed")})`}
-                    </option>
-                  ))}
-                  <option value="all">{t("allBranches")}</option>
-                </select>
-              </label>
-              <label className="flex min-w-0 flex-col gap-1 text-[13px] text-muted-foreground">
-                {t("from")}
-                <input type="date" name="from" defaultValue={fileFrom} max={today} required className={`${RAIL_FIELD} px-2`} />
-              </label>
-              <label className="flex min-w-0 flex-col gap-1 text-[13px] text-muted-foreground">
-                {t("to")}
-                <input type="date" name="to" defaultValue={fileTo} max={today} required className={`${RAIL_FIELD} px-2`} />
-              </label>
-              {/* White and small: a button in the rail is never the filled blue. */}
-              <button
-                type="submit"
-                className="col-span-full mt-1 flex h-11 w-fit items-center gap-2 rounded-[12px] bg-card px-3.5 text-[15px] font-medium hover:bg-card/70"
-              >
-                <Download className="size-4" strokeWidth={1.75} aria-hidden />
-                {t("download")}
-              </button>
-            </form>
-            {fileInvalid && (
-              <p role="alert" className="text-sm text-bad">
-                {t("invalidRange", { days: MAX_EXPORT_DAYS })}
-              </p>
-            )}
+              {t("fileGo")}
+              <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
+            </Link>
           </RailSection>
         </aside>
       </div>
