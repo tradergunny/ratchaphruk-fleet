@@ -738,7 +738,7 @@
     "noCarsIn": "No cars came in.",
     "carsDoneTitle": "Cars finished",
     "noCarsDone": "No Visit closed this day yet.",
-    "fileTitle": "Excel of parts handed out",
+    "fileTitle": "Excel files",
     "fileHint": "Parts signed for in the dates chosen, with prices.",
     "from": "From",
     "to": "To",
@@ -756,7 +756,9 @@
     "byMechanicCost": "Parts cost by mechanic",
     "aside": "Parts cost and the Excel file",
     "trail": "Where this page is",
-    "pickBranch": "Choose a Branch"
+    "pickBranch": "Choose a Branch",
+    "fileMoved": "Every Excel file is on the reports page, set to this day and Branch",
+    "fileGo": "Go to the Excel files"
   },
   "reports": {
     "title": "Revenue report",
@@ -823,7 +825,32 @@
     "officeFileTitle": "File of closed Visits",
     "officeFileHint": "One row per Visit, for collecting: only what Contract Holders owe, for the days and Branch above.",
     "officeFileDownload": "Download Excel",
-    "officeFileProvisional": "The columns are still provisional."
+    "officeFileProvisional": "The columns are still provisional.",
+    "files": {
+      "title": "Excel files",
+      "hint": "Every file uses the days and Branch above · {period} · {branch}",
+      "download": "Download",
+      "sheetsLabel": "Sheets",
+      "whoLabel": "Who can download",
+      "layoutLabel": "Layout",
+      "managerOnly": "Manager only",
+      "managerAndClerk": "Manager, and the Branch's Clerk",
+      "provisional": "Columns are provisional until the workshop confirms",
+      "parts": {
+        "title": "Parts handed out",
+        "hint": "Parts signed for by Mechanics, priced from the Parts List, laid out like the workshop's own sheet"
+      },
+      "revenue": {
+        "title": "Revenue",
+        "hint": "What closed repairs charged, Contract Holder and Cooperative apart, with parts cost"
+      },
+      "office": {
+        "title": "Closed repairs",
+        "hint": "One row per repair, for collecting: only what Contract Holders owe",
+        "sheet": "Closed repairs"
+      },
+      "format": "Excel file · {count, plural, one {# sheet} other {# sheets}}"
+    }
   },
   "closing": {
     "title": "Prices and payers",

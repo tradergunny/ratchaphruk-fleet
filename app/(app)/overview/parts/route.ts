@@ -6,8 +6,8 @@ import { XLSX_CONTENT_TYPE } from "@/lib/xlsx";
 /**
  * The Excel of parts handed out over a date range (issue 21), at one Branch
  * or every Branch ("all"). The Manager's alone; lib/parts-file.ts checks the
- * role again. A range or Branch that does not work goes back to the Daily
- * Overview, which says so.
+ * role again. A range or Branch that does not work goes back to the files
+ * on the reports page, which says so.
  */
 export async function GET(request: Request) {
   const session = await requirePermission("parts.export");
@@ -17,8 +17,8 @@ export async function GET(request: Request) {
   const branch = params.get("branch") ?? "";
   const report = await partsReport(actorOf(session), branch === "all" ? null : branch, from, to);
   if (!report) {
-    const back = { ...(branch && branch !== "all" ? { branch } : {}), from, to, partsBranch: branch, partsInvalid: "1" };
-    redirect(`/overview?${new URLSearchParams(back)}`);
+    const back = { ...(branch && branch !== "all" ? { branch } : {}), from, to };
+    redirect(`/reports?${new URLSearchParams(back)}#files`);
   }
   return new Response(partsFile(report, new Date()), {
     headers: {

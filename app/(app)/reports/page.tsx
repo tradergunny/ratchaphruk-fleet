@@ -3,8 +3,6 @@ import {
   CalendarDays,
   CalendarRange,
   ChartColumn,
-  Download,
-  FileSpreadsheet,
   FlaskConical,
   Info,
   Package,
@@ -31,20 +29,21 @@ import {
 } from "@/lib/dates";
 import { formatBaht } from "@/lib/money";
 import { MAX_EXPORT_DAYS } from "@/lib/office";
-import { can } from "@/lib/permissions";
 import { reportBranches, revenueReport, type PayerRevenue, type ReportFigures } from "@/lib/reports";
 import { actorOf, tenantContext } from "@/lib/session";
 import { INPUT_CLASS } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { ReportFiles } from "./files";
 import { dayBars, monthBars, peak, PERIODS, periodOf, periodRange, split, type Bar } from "./figures";
 
 // The revenue report (issue 34): what the Visits closed in a date range
 // charged, split by Payer and side by side, and what their parts cost at
 // Parts List prices. The Manager reads every Branch or one; a Clerk reads
 // their own. The same Visits are added up by day, by month or by car, and
-// can be downloaded as an Excel file (reports/export). The Manager also
-// downloads the office's file here, one row per Visit for the same days and
-// Branch (reports/office-file), since งานสำนักงาน left the menu (2026-12-09).
+// can be downloaded as an Excel file (reports/export). Every Excel file the
+// app makes is downloaded here, in one card for the same days and Branch
+// (./files.tsx): the parts handed out, the revenue report and the office's
+// file (DRAFT, 2026-12-14).
 //
 // Laid out as a reporting screen (DESIGN.md, the reports page): the period
 // and the Branch, the figures the report exists for in one band, then two
@@ -111,16 +110,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
             <Fact icon={Store} label={branch ? branch.name : t("allBranches")} />
           </p>
         </div>
-        {report && !empty && (
-          // A file, not a page: a plain link, so it is never prefetched.
-          <a
-            href={`/reports/export?${new URLSearchParams(chosen)}`}
-            className="flex h-11 flex-none items-center gap-2 rounded-[12px] bg-card px-3.5 font-medium outline-none hover:bg-card/70 focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <Download className="size-[18px]" strokeWidth={1.75} aria-hidden />
-            {t("download")}
-          </a>
-        )}
       </header>
 
       {/* The period and the Branch: the usual periods are one tap, any other days are typed. */}
@@ -177,6 +166,18 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
           </button>
         </Form>
       </section>
+
+      {/* Every Excel file in one place, for the days and the Branch above (DRAFT, 2026-12-14). */}
+      {report && (
+        <ReportFiles
+          role={session.role}
+          from={from}
+          to={to}
+          branchId={choosesBranch ? branch?.id : undefined}
+          period={from === to ? day(from) : t("range", { from: day(from), to: day(to) })}
+          branchName={branch ? branch.name : t("allBranches")}
+        />
+      )}
 
       {!report ? (
         <p role="alert" className="flex items-center gap-2.5 rounded-[14px] bg-bad/10 px-4 py-3 font-medium text-bad">
@@ -300,19 +301,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
 
             {/* How to read the figures: flat on a darker grey, no lift. */}
             <aside aria-label={t("readingTitle")} className="flex min-w-0 flex-col gap-4 rounded-card bg-foreground/[0.055] p-4">
-              {can(session.role, "office.export") && (
-                <RailSection icon={FileSpreadsheet} title={t("officeFileTitle")} hint={t("officeFileHint")}>
-                  {/* A file, not a page; white and small: a button in the rail is never the filled blue. */}
-                  <a
-                    href={`/reports/office-file?${new URLSearchParams(chosen)}`}
-                    className="flex h-11 w-fit items-center gap-1.5 rounded-[12px] bg-card px-3.5 text-[15px] font-medium outline-none hover:bg-card/70 focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <Download className="size-4" strokeWidth={1.75} aria-hidden />
-                    {t("officeFileDownload")}
-                  </a>
-                  <p className="text-[13px] text-muted-foreground">{t("officeFileProvisional")}</p>
-                </RailSection>
-              )}
               <RailSection icon={Package} title={t("costTitle")}>
                 <dl className="divide-y rounded-[14px] bg-card px-3.5 py-1">
                   <Line label={t("revenueTotal")} satang={report.total.revenueSatang} roomy />
