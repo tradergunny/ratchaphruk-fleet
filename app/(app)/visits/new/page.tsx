@@ -81,7 +81,7 @@ export default async function NewVisitPage({ searchParams }: PageProps<"/visits/
           >
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
-          <PlateChip plate={car.plate} size="xl" province={car.province} />
+          <PlateChip plate={car.plate} brand={car.brand} size="xl" province={car.province} />
           <h1 className="text-xl leading-snug font-semibold">{t("title")}</h1>
         </div>
         <p className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">

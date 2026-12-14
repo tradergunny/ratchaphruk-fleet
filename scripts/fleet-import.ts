@@ -1,22 +1,29 @@
 import { readFileSync } from "node:fs";
 import { prismaUnscoped } from "../lib/db";
-import { formatReport, importCars, importerDb, ImportFileError, readCarsFile } from "../lib/fleet-import";
+import { formatReport, importCars, importerDb, ImportFileError, readCarsFile, readCarsTable } from "../lib/fleet-import";
+import { readFirstSheet, XlsxReadError } from "../lib/read-xlsx";
 
 /**
- * npm run fleet:import -- <cars.csv> [--workshop <id>] [--dry-run] (--made-up | --permission-signed)
+ * npm run fleet:import -- <cars.csv|cars.xlsx|cars.xlsm> [--workshop <id>] [--dry-run] [--list-day 2026-12-31]
+ *                         (--made-up | --without-people | --permission-signed)
  *
- * Copies the workshop's list of cars, Cooperatives and Contract Holders into
- * the database DATABASE_URL names (issue 22, lib/fleet-import.ts). We run it;
- * there is no upload screen (M9 Step 2).
+ * Copies the workshop's list of cars, Cooperatives and Renters into the
+ * database DATABASE_URL names (issue 22, lib/fleet-import.ts). The file is
+ * CSV or the owner's own Excel list, whose first sheet is read; a macro in
+ * it is never run. We run this; there is no upload screen (M9 Step 2).
  *
  * No real personal data goes in before the workshop signs the data
  * permission (issue 35), so the command makes you say which this is:
- * --made-up for invented data, --permission-signed once it is signed.
+ * --made-up for invented data, --without-people for the real list with
+ * every name, phone and contract date left unread (decision 45), and
+ * --permission-signed once it is signed.
  * --dry-run prints what would happen and writes nothing.
+ * --list-day is the day the list was made, when that is not today.
  */
 
 const USAGE =
-  "usage: npm run fleet:import -- <cars.csv> [--workshop <id>] [--dry-run] (--made-up | --permission-signed)";
+  "usage: npm run fleet:import -- <cars.csv|cars.xlsx|cars.xlsm> [--workshop <id>] [--dry-run] [--list-day 2026-12-31] (--made-up | --without-people | --permission-signed)";
+const VALUE_FLAGS = ["--workshop", "--list-day"];
 
 function fail(message: string): never {
   console.error(message);
@@ -30,18 +37,20 @@ async function main() {
     const at = args.indexOf(name);
     return at >= 0 ? args[at + 1] : undefined;
   };
-  const path = args.find((arg, at) => !arg.startsWith("--") && args[at - 1] !== "--workshop");
+  const path = args.find((arg, at) => !arg.startsWith("--") && !VALUE_FLAGS.includes(args[at - 1] ?? ""));
   if (!path) fail(USAGE);
-  if (flag("--made-up") === flag("--permission-signed")) {
+  const said = ["--made-up", "--without-people", "--permission-signed"].filter(flag);
+  if (said.length !== 1) {
     fail(
-      "Say what the file holds: --made-up for invented data, or --permission-signed once the workshop has signed the data permission (issue 35).\n" +
+      "Say what the file holds, once: --made-up for invented data, --without-people to leave every name and phone unread, or --permission-signed once the workshop has signed the data permission (issue 35).\n" +
         USAGE,
     );
   }
+  const withoutPeople = flag("--without-people");
 
-  let text: string;
+  let bytes: Buffer;
   try {
-    text = readFileSync(path, "utf8");
+    bytes = readFileSync(path);
   } catch (error) {
     fail(`cannot read ${path}: ${(error as Error).message}`);
   }
@@ -59,11 +68,16 @@ async function main() {
   }
 
   try {
-    const file = readCarsFile(text);
-    const report = await importCars(importerDb(workshopId), workshopId, file, { dryRun: flag("--dry-run") });
+    const file = /\.xls[xm]$/i.test(path)
+      ? readCarsTable(readFirstSheet(bytes), { withoutPeople })
+      : readCarsFile(bytes.toString("utf8"), { withoutPeople });
+    const report = await importCars(importerDb(workshopId), workshopId, file, {
+      dryRun: flag("--dry-run"),
+      listDay: valueOf("--list-day"),
+    });
     console.log(formatReport(report));
   } catch (error) {
-    if (error instanceof ImportFileError) fail(`nothing was imported: ${error.message}`);
+    if (error instanceof ImportFileError || error instanceof XlsxReadError) fail(`nothing was imported: ${error.message}`);
     throw error;
   }
 }

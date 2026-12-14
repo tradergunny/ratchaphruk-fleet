@@ -6,6 +6,7 @@ import { ActionForm, Field } from "@/components/blocks/action-form";
 import { Avatar } from "@/components/blocks/avatar";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
+import { carLine } from "@/lib/car-make";
 import type { CarSummary } from "@/lib/cars";
 import { formatDate, todayInput, type DateLocale } from "@/lib/dates";
 import { carHref } from "@/lib/nav";
@@ -145,12 +146,14 @@ export async function CarCard({
   return (
     <details className="group/car rounded-card bg-card shadow-card">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 rounded-card px-4 py-3.5 marker:hidden hover:bg-muted/60 sm:px-5 [&::-webkit-details-marker]:hidden">
-        <PlateChip plate={car.plate} size="xl" province={car.province} />
+        <PlateChip plate={car.plate} brand={car.brand} size="xl" province={car.province} />
         <span className="min-w-0 flex-1 basis-40">
           <span className={holder ? "block truncate font-semibold" : "block truncate text-muted-foreground"}>
             {holder ? holder.driver.name : t("noContractHolder")}
           </span>
-          <span className="block truncate text-sm text-muted-foreground">{car.cooperative.name}</span>
+          <span className="block truncate text-sm text-muted-foreground">
+            {[car.cooperative.name, carLine(car)].filter(Boolean).join(" · ")}
+          </span>
           {where && <span className="block text-sm font-medium text-ok">{where}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-2">

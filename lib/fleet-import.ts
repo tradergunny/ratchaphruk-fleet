@@ -6,6 +6,7 @@ import {
   checkPerson,
   createCar,
   createCooperative,
+  type CarDetails,
   type CarError,
 } from "@/lib/cars";
 import { parseDateInput, todayInput } from "@/lib/dates";
@@ -16,28 +17,44 @@ import { isValidPhone, normalizePhone, normalizePlate } from "@/lib/normalize";
  * 6 and 36; M9 Step 2). Their program stays the official record: we read a
  * file exported from it and never write back.
  *
- * A file is CSV, one car per row: its plate, province, Cooperative, and its
- * Contract Holder with phone and the day the contract started. The columns
- * are provisional until we see the workshop's real export, so each has a few
- * Thai and English names (IMPORT_COLUMNS).
+ * A file is one car per row, as CSV or as the owner's own Excel list
+ * (lib/read-xlsx.ts): its plate, province, Cooperative, and its Renter with
+ * phone and the day the contract started, and what the owner's list says
+ * about the car itself: chassis number, maker, model, fuel, Portfolio and
+ * Rental status (M9 decisions 42 to 47). Each column has a few Thai and
+ * English names (IMPORT_COLUMNS); the owner's list heads the Renter
+ * ชื่อคนขับ and the Rental status สถานะรถ.
  *
  * The rules:
  * - Running the same file twice changes nothing the second time.
  * - A car not yet known is added, and a Cooperative not yet known is added.
- * - A different Contract Holder ends the old contract period, which is kept
- *   with its dates, and starts a new one (lib/cars.ts changeContractHolder).
- *   A blank holder says nothing: it never ends a contract.
+ * - A different Renter ends the old contract period, which is kept with its
+ *   dates, and starts a new one (lib/cars.ts changeContractHolder). A blank
+ *   name says nothing: it never ends a contract. Nor does a blank cell of
+ *   any other column: it leaves what we hold as it is.
+ * - A name on a car whose Rental status is คืนรถ or รถยึด is not its Renter
+ *   and is left out (decision 43).
+ * - withoutPeople leaves every name, phone and contract date in the file
+ *   unread: the cars go in before the data permission is signed (decision
+ *   45, issue 35).
  * - Visits are never touched: a closed Visit keeps the name it charged, and
  *   a Clerk's correction stays a Contract Mismatch for the office.
- * - A plate that appears twice in one file (ignoring spacing and province)
- *   is rejected on every row it appears, and reported.
+ * - A plate that appears twice in one file (ignoring spacing): rows that
+ *   say the same thing count once, and the rest are reported as repeats.
+ *   Rows that disagree are rejected on every row, and reported, since we
+ *   cannot tell which is right (decision 45).
+ * - A row with a value under a column that has no heading is rejected: its
+ *   cells have slipped sideways, so nothing in it can be trusted.
+ * - Every car in the file is stamped with the day of the list, so a car's
+ *   page can say how old its details are (decision 47). The stamp alone
+ *   does not make a row "changed".
  * - Every row ends up in the report: created, changed, unchanged or rejected
  *   with the reason. A bad row never stops the rest.
  * - With dryRun, the report says what would happen and nothing is written.
  *   Every row is checked in full before anything is read or written, the
  *   same way in both modes, so a dry run rejects exactly what a real run
  *   would.
- * - A rejected row writes nothing: the Contract Holder, the only change
+ * - A rejected row writes nothing: the Renter, the only change
  *   that can still be refused after those checks, is changed first.
  */
 
@@ -46,14 +63,51 @@ export const IMPORT_COLUMNS = {
   plate: ["plate", "ทะเบียน", "ทะเบียนรถ"],
   province: ["province", "จังหวัด"],
   cooperative: ["cooperative", "สหกรณ์"],
-  holderName: ["holder_name", "contract_holder", "ผู้ถือสัญญา", "ชื่อผู้ถือสัญญา"],
+  holderName: ["holder_name", "contract_holder", "renter", "ผู้ถือสัญญา", "ชื่อผู้ถือสัญญา", "ผู้เช่า", "ชื่อผู้เช่า", "ชื่อคนขับ"],
   holderPhone: ["holder_phone", "phone", "เบอร์โทร", "โทรศัพท์"],
   holderSince: ["holder_since", "contract_start", "วันเริ่มสัญญา"],
+  chassis: ["chassis", "chassis_number", "เลขเชสซี", "เลขตัวถัง"],
+  brand: ["brand", "make", "ยี่ห้อ"],
+  model: ["model", "รุ่นรถ", "รุ่น"],
+  fuel: ["fuel", "เชื้อเพลิง"],
+  portfolio: ["portfolio", "พอร์ต"],
+  // The owner's list heads Rental status สถานะรถ (CONTEXT.md: Rental status).
+  rentalStatus: ["rental_status", "สถานะเช่า", "สถานะรถ"],
 } as const;
+
+/** The columns that name a person: left unread by withoutPeople. */
+const PEOPLE_COLUMNS = ["holderName", "holderPhone", "holderSince"] as const satisfies readonly Column[];
+
+/** What the list says about the car itself, and the Car field each is kept in. */
+const DETAIL_FIELDS = {
+  chassis: "chassisNumber",
+  brand: "brand",
+  model: "model",
+  fuel: "fuel",
+  portfolio: "portfolio",
+  rentalStatus: "rentalStatus",
+} as const satisfies Partial<Record<Column, keyof CarDetails>>;
+type DetailColumn = keyof typeof DETAIL_FIELDS;
+const DETAIL_COLUMNS = Object.keys(DETAIL_FIELDS) as DetailColumn[];
+const DETAIL_NAMES: Record<DetailColumn, string> = {
+  chassis: "chassis number",
+  brand: "brand",
+  model: "model",
+  fuel: "fuel",
+  portfolio: "Portfolio",
+  rentalStatus: "Rental status",
+};
+const MAX_DETAIL = 80;
+
+/** Rental statuses under which a name in the list is not the car's Renter (decision 43). */
+const NOT_RENTED = ["คืนรถ", "รถยึด"];
+
+/** The heading row is looked for this far down: the owner's list opens with a title. */
+const HEADER_SEARCH_ROWS = 10;
 
 type Column = keyof typeof IMPORT_COLUMNS;
 
-export type ImportRow = { line: number } & Record<Column, string>;
+export type ImportRow = { line: number; /** A value sits under a column with no heading. */ misaligned?: boolean } & Record<Column, string>;
 
 export class ImportFileError extends Error {
   constructor(message: string) {
@@ -106,38 +160,49 @@ export function parseCsv(text: string): string[][] {
 }
 
 /**
- * The rows of a cars file, keyed by our column names. The first row is the
- * header. A file without a plate column is refused whole; blank rows are
+ * The rows of a cars file, keyed by our column names. The heading row is the
+ * first of the top few rows that has a plate column, so a title above it is
+ * skipped. A file without a plate column is refused whole; blank rows are
  * skipped. `line` is the row's line in the file, for the report.
  */
-export function readCarsFile(text: string): { rows: ImportRow[]; unknownColumns: string[] } {
-  const [header, ...body] = parseCsv(text);
-  if (!header) throw new ImportFileError("the file is empty");
-  const names = header.map((name) => name.trim().toLowerCase());
+export function readCarsTable(
+  table: string[][],
+  options: { withoutPeople?: boolean } = {},
+): { rows: ImportRow[]; unknownColumns: string[]; withoutPeople: boolean } {
+  const clean = (name: string) => name.trim().toLowerCase();
+  const blank = (cells: string[]) => cells.every((cell) => cell.trim() === "");
+  if (table.every(blank)) throw new ImportFileError("the file is empty");
+  const plateNames: readonly string[] = IMPORT_COLUMNS.plate;
+  const headerAt = table.slice(0, HEADER_SEARCH_ROWS).findIndex((cells) => cells.some((cell) => plateNames.includes(clean(cell))));
+  if (headerAt < 0) {
+    throw new ImportFileError(`no plate column: the header needs one of ${IMPORT_COLUMNS.plate.join(", ")}`);
+  }
+  const header = table[headerAt]!;
+  const names = header.map(clean);
   const index = {} as Record<Column, number>;
   for (const [column, aliases] of Object.entries(IMPORT_COLUMNS) as [Column, readonly string[]][]) {
     index[column] = names.findIndex((name) => aliases.includes(name));
   }
-  if (index.plate < 0) {
-    throw new ImportFileError(`no plate column: the header needs one of ${IMPORT_COLUMNS.plate.join(", ")}`);
-  }
+  const withoutPeople = options.withoutPeople ?? false;
+  const people: readonly Column[] = PEOPLE_COLUMNS;
   const known = new Set(Object.values(index).filter((at) => at >= 0));
-  const unknownColumns = header.filter((_, at) => !known.has(at) && header[at]!.trim() !== "");
+  const unknownColumns = header.filter((name, at) => !known.has(at) && name.trim() !== "").map((name) => name.trim());
   const rows: ImportRow[] = [];
-  body.forEach((cells, at) => {
-    if (cells.every((cell) => cell.trim() === "")) return;
-    const cell = (column: Column) => (index[column] >= 0 ? (cells[index[column]] ?? "").trim() : "");
-    rows.push({
-      line: at + 2,
-      plate: cell("plate"),
-      province: cell("province"),
-      cooperative: cell("cooperative"),
-      holderName: cell("holderName"),
-      holderPhone: cell("holderPhone"),
-      holderSince: cell("holderSince"),
-    });
+  table.slice(headerAt + 1).forEach((cells, at) => {
+    if (blank(cells)) return;
+    const cell = (column: Column) =>
+      index[column] >= 0 && !(withoutPeople && people.includes(column)) ? (cells[index[column]] ?? "").trim() : "";
+    const row = { line: headerAt + at + 2 } as ImportRow;
+    for (const column of Object.keys(IMPORT_COLUMNS) as Column[]) row[column] = cell(column);
+    if (cells.some((value, col) => value.trim() !== "" && (names[col] ?? "") === "")) row.misaligned = true;
+    rows.push(row);
   });
-  return { rows, unknownColumns };
+  return { rows, unknownColumns, withoutPeople };
+}
+
+/** A CSV cars file: see readCarsTable(). */
+export function readCarsFile(text: string, options: { withoutPeople?: boolean } = {}) {
+  return readCarsTable(parseCsv(text), options);
 }
 
 /**
@@ -159,6 +224,8 @@ export function parseImportDate(value: string): Date | null {
 export type RowOutcome =
   | { line: number; plate: string; result: "created" | "changed"; what: string[] }
   | { line: number; plate: string; result: "unchanged" }
+  /** Says the same as an earlier row of the same plate: counted once, there. */
+  | { line: number; plate: string; result: "repeated"; firstLine: number }
   | { line: number; plate: string; result: "rejected"; reason: string };
 
 export type ImportReport = {
@@ -167,6 +234,10 @@ export type ImportReport = {
   /** Cooperatives added (or that would be) because a row named one we did not know. */
   cooperativesCreated: string[];
   unknownColumns: string[];
+  /** Names, phones and contract dates were left unread (decision 45). */
+  withoutPeople: boolean;
+  /** Names left out because the car's Rental status says it is not rented (decision 43). */
+  namesNotRented: number;
   counts: Record<RowOutcome["result"], number>;
 };
 
@@ -190,7 +261,7 @@ const CAR_ERRORS: Partial<Record<CarError, string>> = {
   plateTooLong: "the plate is too long",
   provinceTooLong: "the province is too long",
   invalidPhone: "the phone is not a phone number",
-  startsBeforeCurrent: "the contract starts before the current Contract Holder's",
+  startsBeforeCurrent: "the contract starts before the current Renter's",
 };
 const carError = (error: CarError) => CAR_ERRORS[error] ?? error;
 
@@ -198,21 +269,49 @@ const carError = (error: CarError) => CAR_ERRORS[error] ?? error;
 export async function importCars(
   db: StaffDb,
   workshopId: string,
-  file: { rows: ImportRow[]; unknownColumns?: string[] },
-  options: { dryRun?: boolean; today?: string } = {},
+  file: { rows: ImportRow[]; unknownColumns?: string[]; withoutPeople?: boolean },
+  options: { dryRun?: boolean; today?: string; /** The day of the list, when it is not today's. */ listDay?: string } = {},
 ): Promise<ImportReport> {
   const dryRun = options.dryRun ?? false;
   const today = parseDateInput(options.today ?? todayInput())!;
+  const listDay = options.listDay ? parseDateInput(options.listDay) : today;
+  if (!listDay) throw new ImportFileError(`the day of the list "${options.listDay}" is not a date (use 2026-12-31)`);
+  let namesNotRented = 0;
+  const inList: string[] = [];
   const outcomes: RowOutcome[] = [];
   const cooperativesCreated: string[] = [];
   const cooperativeIds = new Map<string, string | null>();
 
-  // A plate twice in one file: we cannot tell which row is right.
-  const seen = new Map<string, number[]>();
+  // A plate twice in one file. Rows that say the same thing count once;
+  // when they disagree we cannot tell which row is right.
+  const said = (row: ImportRow) =>
+    (Object.keys(IMPORT_COLUMNS) as Column[])
+      .map((column) => (column === "plate" ? normalizePlate(row.plate) : squash(row[column]).toLowerCase()))
+      .join("\u0000");
+  const seen = new Map<string, ImportRow[]>();
   for (const row of file.rows) {
     const plate = normalizePlate(row.plate);
-    if (plate) seen.set(plate, [...(seen.get(plate) ?? []), row.line]);
+    if (plate) seen.set(plate, [...(seen.get(plate) ?? []), row]);
   }
+
+  // Every car we hold, read once: a list has thousands of rows.
+  const CAR = {
+    id: true,
+    plate: true,
+    province: true,
+    cooperativeId: true,
+    chassisNumber: true,
+    brand: true,
+    model: true,
+    fuel: true,
+    portfolio: true,
+    rentalStatus: true,
+    contractPeriods: {
+      where: { endsOn: null },
+      select: { startsOn: true, driver: { select: { id: true, name: true, phone: true } } },
+    },
+  } as const;
+  const held = new Map((await db.car.findMany({ select: CAR })).map((car) => [car.plate, car]));
 
   /** The Cooperative's id, adding it unless this is a dry run (null then). */
   async function cooperativeFor(name: string): Promise<{ id: string | null } | { error: string }> {
@@ -236,7 +335,7 @@ export async function importCars(
     return { id: made.id };
   }
 
-  for (const row of file.rows) {
+  for (let row of file.rows) {
     const plate = normalizePlate(row.plate);
     const reject = (reason: string) => outcomes.push({ line: row.line, plate: plate || row.plate, result: "rejected", reason });
 
@@ -244,10 +343,34 @@ export async function importCars(
       reject("no plate");
       continue;
     }
-    const lines = seen.get(plate)!;
-    if (lines.length > 1) {
-      reject(`the plate appears on more than one row (lines ${lines.join(", ")})`);
+    if (row.misaligned) {
+      reject("a value sits under a column with no heading: the row's cells have slipped sideways");
       continue;
+    }
+    const twins = seen.get(plate)!;
+    if (twins.length > 1) {
+      if (twins.some((twin) => twin.misaligned || said(twin) !== said(twins[0]!))) {
+        reject(`the plate appears on more than one row, and the rows disagree (lines ${twins.map((twin) => twin.line).join(", ")})`);
+        continue;
+      }
+      if (row !== twins[0]) {
+        outcomes.push({ line: row.line, plate, result: "repeated", firstLine: twins[0]!.line });
+        continue;
+      }
+    }
+    // A name on a car that is not rented out is not its Renter.
+    if (row.holderName && NOT_RENTED.includes(squash(row.rentalStatus))) {
+      namesNotRented++;
+      row = { ...row, holderName: "", holderPhone: "", holderSince: "" };
+    }
+    const long = DETAIL_COLUMNS.find((column) => squash(row[column]).length > MAX_DETAIL);
+    if (long) {
+      reject(`the ${DETAIL_NAMES[long]} is too long`);
+      continue;
+    }
+    const details: CarDetails = {};
+    for (const column of DETAIL_COLUMNS) {
+      if (squash(row[column])) details[DETAIL_FIELDS[column]] = squash(row[column]);
     }
     const since = row.holderSince ? parseImportDate(row.holderSince) : null;
     if (row.holderSince && !since) {
@@ -260,7 +383,7 @@ export async function importCars(
       continue;
     }
     if (row.holderPhone && !row.holderName) {
-      reject("a phone without the Contract Holder's name");
+      reject("a phone without the Renter's name");
       continue;
     }
     const person = { name: row.holderName, phone: row.holderPhone };
@@ -273,18 +396,7 @@ export async function importCars(
       continue;
     }
 
-    const car = await db.car.findFirst({
-      where: { plate },
-      select: {
-        id: true,
-        province: true,
-        cooperativeId: true,
-        contractPeriods: {
-          where: { endsOn: null },
-          select: { startsOn: true, driver: { select: { id: true, name: true, phone: true } } },
-        },
-      },
-    });
+    const car = held.get(plate);
 
     // ------------------------------------------------------------ a new car
     if (!car) {
@@ -298,17 +410,23 @@ export async function importCars(
         continue;
       }
       const what = ["car added"];
-      if (row.holderName) what.push(`Contract Holder ${squash(row.holderName)}`);
+      if (row.holderName) what.push(`Renter ${squash(row.holderName)}`);
+      inList.push(plate);
       if (!dryRun) {
-        const made = await createCar(db, workshopId, { plate, province: row.province, cooperativeId: coop.id! });
+        const made = await createCar(db, workshopId, {
+          plate,
+          province: row.province,
+          cooperativeId: coop.id!,
+          details: { ...details, listReadOn: listDay },
+        });
         if (!made.ok) {
           reject(carError(made.error));
           continue;
         }
         if (row.holderName) {
-          const held = await changeContractHolder(db, workshopId, made.id, person, since ?? today);
-          if (!held.ok) {
-            outcomes.push({ line: row.line, plate, result: "created", what: [...what.slice(0, 1), `holder not set: ${carError(held.error)}`] });
+          const renter = await changeContractHolder(db, workshopId, made.id, person, since ?? today);
+          if (!renter.ok) {
+            outcomes.push({ line: row.line, plate, result: "created", what: [...what.slice(0, 1), `Renter not set: ${carError(renter.error)}`] });
             continue;
           }
         }
@@ -327,7 +445,7 @@ export async function importCars(
     }
 
     const what: string[] = [];
-    const data: { cooperativeId?: string; province?: string } = {};
+    const data: { cooperativeId?: string; province?: string } & CarDetails = {};
     if (row.cooperative) {
       const coop = await cooperativeFor(row.cooperative);
       if ("error" in coop) {
@@ -343,10 +461,19 @@ export async function importCars(
       what.push(`province → ${squash(row.province)}`);
       data.province = squash(row.province);
     }
+    for (const column of DETAIL_COLUMNS) {
+      const field = DETAIL_FIELDS[column];
+      const value = details[field];
+      if (value && value !== (car[field] ?? "")) {
+        what.push(`${DETAIL_NAMES[column]} → ${value}`);
+        data[field] = value;
+      }
+    }
     const phoneChanges = !holderChanges && current && phone && phone !== (current.driver.phone ?? "");
-    if (holderChanges) what.push(`Contract Holder → ${squash(row.holderName)}`);
-    if (phoneChanges) what.push("Contract Holder's phone");
+    if (holderChanges) what.push(`Renter → ${squash(row.holderName)}`);
+    if (phoneChanges) what.push("Renter's phone");
 
+    inList.push(plate);
     if (what.length === 0) {
       outcomes.push({ line: row.line, plate, result: "unchanged" });
       continue;
@@ -355,9 +482,10 @@ export async function importCars(
       // The holder first: if it is refused (someone changed it a moment
       // ago), the row is rejected with nothing else written.
       if (holderChanges) {
-        const held = await changeContractHolder(db, workshopId, car.id, person, startsOn);
-        if (!held.ok) {
-          reject(carError(held.error));
+        const renter = await changeContractHolder(db, workshopId, car.id, person, startsOn);
+        if (!renter.ok) {
+          inList.pop();
+          reject(carError(renter.error));
           continue;
         }
       }
@@ -367,21 +495,41 @@ export async function importCars(
     outcomes.push({ line: row.line, plate, result: "changed", what });
   }
 
-  const counts = { created: 0, changed: 0, unchanged: 0, rejected: 0 };
+  // Every car the list named is stamped with the list's day.
+  if (!dryRun) {
+    for (let at = 0; at < inList.length; at += 500) {
+      await db.car.updateMany({
+        where: { plate: { in: inList.slice(at, at + 500) }, NOT: { listReadOn: listDay } },
+        data: { listReadOn: listDay },
+      });
+    }
+  }
+
+  const counts = { created: 0, changed: 0, unchanged: 0, repeated: 0, rejected: 0 };
   for (const outcome of outcomes) counts[outcome.result]++;
-  return { dryRun, rows: outcomes, cooperativesCreated, unknownColumns: file.unknownColumns ?? [], counts };
+  return {
+    dryRun,
+    rows: outcomes,
+    cooperativesCreated,
+    unknownColumns: file.unknownColumns ?? [],
+    withoutPeople: file.withoutPeople ?? false,
+    namesNotRented,
+    counts,
+  };
 }
 
 /** The report as plain lines, for the command line. */
 export function formatReport(report: ImportReport): string {
   const lines = [
     report.dryRun ? "DRY RUN: nothing was written." : "Imported.",
-    `created ${report.counts.created} · changed ${report.counts.changed} · unchanged ${report.counts.unchanged} · rejected ${report.counts.rejected}`,
+    `created ${report.counts.created} · changed ${report.counts.changed} · unchanged ${report.counts.unchanged} · repeated ${report.counts.repeated} · rejected ${report.counts.rejected}`,
   ];
+  if (report.withoutPeople) lines.push("Without people: no name, phone or contract date was read from the file.");
+  if (report.namesNotRented) lines.push(`Names left out because the car is not rented out: ${report.namesNotRented}`);
   if (report.cooperativesCreated.length) lines.push(`Cooperatives added: ${report.cooperativesCreated.join(", ")}`);
   if (report.unknownColumns.length) lines.push(`Columns ignored: ${report.unknownColumns.join(", ")}`);
   for (const row of report.rows) {
-    if (row.result === "unchanged") continue;
+    if (row.result === "unchanged" || row.result === "repeated") continue;
     const detail = row.result === "rejected" ? row.reason : row.what.join("; ");
     lines.push(`  line ${row.line}  ${row.plate}  ${row.result}: ${detail}`);
   }

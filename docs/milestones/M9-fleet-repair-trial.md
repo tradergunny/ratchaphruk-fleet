@@ -110,7 +110,7 @@ After the workshop's [feedback on the demo](../interviews/2026-11-18-demo-feedba
 
 **How we proceed**
 
-21. The real product is built now. The mockup-first gate and the two-week trial with pass marks are dropped. Two conditions stay: no real person's name, phone or LINE goes in before the workshop signs a permission for the personal data we hold, and daily use on real data starts only after a named person agrees a price.
+21. The real product is built now. The mockup-first gate and the two-week trial with pass marks are dropped. Two conditions stay: no real person's name, phone or LINE goes in before the workshop signs a permission for the personal data we hold, and daily use on real data starts only after a named person agrees a price. *The second condition was amended 2026-12-14 by decision 41.*
 22. Release order: (1) logins and roles, cars copied in, the Clerk opens a Visit, the Mechanic adds work, Parts Requisition, handover, signature, the frozen copy, the Daily Overview and its Excel file; (2) closing a Visit and the Repair Bill with parts and Payers; (3) Appointments on LINE; (4) rental status, then revenue reports.
 
 **Mechanics and parts**
@@ -144,6 +144,18 @@ After the workshop's [feedback on the demo](../interviews/2026-11-18-demo-feedba
 
 ## Decisions — ruled by the founder 2026-12-07
 40. A driver who asks for a repair day on LINE picks the Branch, as well as the car, the day, the half-day and the problem. Only that Branch's Sales and Clerk, and the Manager, see the request and confirm it or offer another day. Settles the question left open in issue 30.
+
+## Decisions — ruled by the founder 2026-12-14
+After the fleet's owner sent their list of cars and a 14-day free pilot was agreed.
+
+41. A 14-day free pilot comes before the price is agreed. It amends decision 21's second condition, that daily use on real data starts only after a named person agrees a price. Three things are fixed before day one: a named person at the workshop who answers yes or no on day 14, the price they are answering on, told to them before the pilot starts, and what happens on day 15 with no answer (the logins are switched off and their data is deleted as the permission says). Decision 21's first condition is unchanged: no real person's name, phone or LINE goes in before the permission is signed (issue 35). The named person and the price are settled in issue 36.
+42. The owner's list uses สถานะรถ for whether a car is rented out. That is **Rental status** (สถานะเช่า), a label on the car read from the list and never typed here. What was Car status becomes **Repair status** (สถานะซ่อม). Keeping Rental status right when a driver abandons a car still waits on the workshop (issue 33).
+43. The Contract Holder is renamed the **Renter** (ผู้เช่า), and the old term is no longer used. The owner's ชื่อคนขับ column is this person. A name on a car whose Rental status is คืนรถ or รถยึด is not loaded as its Renter, and with no start date in the list a contract period starts on the day of the import. Text and docs change first; the code identifiers are renamed in a pull request of their own.
+44. The owner's พอร์ต is a **Portfolio**, a label on the car and nothing more for the pilot. Whether a Portfolio's owner bears what the Cooperative is said to pay is a question for the owner.
+45. The cars are loaded now without names or phones, into a new private database with its own passwords and PINs: plate, chassis number, Cooperative, Portfolio, Rental status, brand, model and fuel. Names and phones follow once issue 35 is signed. A plate repeated in the list with identical rows counts once; rows that disagree are rejected and reported to the owner (this replaces Step 2's rule that every row of a repeated plate is rejected).
+46. A car shows its maker's mark beside the plate chip, never inside it: a small monochrome SVG in Ink, stored in this repo and not fetched from another site, with the model and fuel in words on a quiet line. A car with no brand in the list shows no mark. Nothing printed carries a mark. The list has two brands, Toyota and MG, so the model and fuel tell cars apart more than the mark does.
+47. The owner is not asked to re-send the list during the pilot. One fresh list is asked for when issue 35 is signed, and the names and phones are loaded from that one. A stale Renter is corrected by the Clerk at the counter, a new car is added there, and Rental status is only a label, so an old list stops no work. The car's page says the day the list was read. The daily copy of decision 36 stays the long-term answer (issue 22).
+48. The pilot starts at one Branch, with all five roles there from day one. Mechanics and Storekeepers appear on the Tablets under the names the workshop calls them by. The permission of issue 35 gains a line about the staff's own names. Other Branches join after day 14 if the answer on price is yes.
 
 ## Proposals for the founder to veto (not yet ruled)
 - **Build new tables beside the garage ones.** *Ruled 2026-11-20, decision 39: new tables, in this repo.* `RepairCase` and `Job` carry stages, payers, authorization and a mandatory quality check, and `Customer` requires a unique phone, all of which the fleet product rules out. New `Visit` and `Driver` models are simpler than bending those. This means less code carries over directly than the findings doc implies: login, tenancy, roles, Thai/English, plates, money, numbering, printing and deployment carry over, while most garage screens do not. Old tables stay untouched until after the trial.

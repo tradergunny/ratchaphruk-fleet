@@ -84,7 +84,7 @@ type SeedCar = {
   plate: string;
   province: string | null;
   cooperative: number;
-  /** Contract Holders over time, oldest first: [driver name, first day]. */
+  /** Renters over time, oldest first: [driver name, first day]. */
   holders: [string, string][];
   regulars?: string[];
 };
@@ -401,17 +401,32 @@ async function seedCars(workshopId: string) {
     driverIds.set(spec.name, row.id);
   }
 
-  for (const spec of CARS) {
+  for (const [at, spec] of CARS.entries()) {
     const plate = normalizePlate(spec.plate);
+    // What an owner's list would say about the car (M9 decision 46): every
+    // fourth car an electric MG, the rest a Toyota on gas, so the demo shows
+    // both marks. One car has none, as a car typed in at the counter has.
+    const details =
+      spec.plate === "ทค 5521"
+        ? {}
+        : at % 4 === 3
+          ? { brand: "MG", model: "EP Plus", fuel: "รถยนต์ไฟฟ้า", rentalStatus: "รถปล่อยเช่า", portfolio: "0002 ตัวอย่าง EV" }
+          : { brand: "TOYOTA", model: "ALTIS 1.6G AUTO", fuel: at % 3 === 0 ? "LPG" : "NGV", rentalStatus: "รถปล่อยเช่า", portfolio: "0001 ตัวอย่าง" };
     const existing = await prismaUnscoped.car.findUnique({
       where: { workshopId_plate: { workshopId, plate } },
     });
     if (existing) {
-      console.log(`exists: car ${spec.plate}`);
+      // A database seeded before cars had these: fill them in once.
+      if (!existing.brand && "brand" in details) {
+        await prismaUnscoped.car.update({ where: { id: existing.id }, data: details });
+        console.log(`updated: car ${spec.plate} (${details.brand})`);
+      } else {
+        console.log(`exists: car ${spec.plate}`);
+      }
       continue;
     }
     const car = await prismaUnscoped.car.create({
-      data: { workshopId, plate, province: spec.province, cooperativeId: cooperativeIds[spec.cooperative]! },
+      data: { workshopId, plate, province: spec.province, cooperativeId: cooperativeIds[spec.cooperative]!, ...details },
     });
     for (const [index, [name, startsOn]] of spec.holders.entries()) {
       const next = spec.holders[index + 1];
