@@ -25,6 +25,14 @@ export type FlagResult<T = unknown> = ({ ok: true } & T) | { ok: false; error: F
 /** The person flagging or clearing: copied onto the flag by name. */
 export type Flagger = Actor & { staffId: string; name: string };
 
+/**
+ * Paused by the founder (2026-12-09): nobody has yet said how the workshop
+ * finds out about an abandoned car or what it does then (issue 33). While
+ * paused, no screen offers the flag or lists flagged cars. The table and the
+ * functions stay, so turning it back on is this one line.
+ */
+export const ABANDONED_FLAGS_PAUSED = true;
+
 export const NOTE_MAX = 500;
 
 /** The most cars the Manager's list shows. */

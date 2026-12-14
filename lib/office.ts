@@ -22,6 +22,16 @@ function assertMay(actor: Actor, permission: Permission) {
   if (!can(actor.role, permission)) throw new AccessError(`a ${actor.role} cannot use ${permission}`);
 }
 
+/**
+ * Paused by the founder (2026-12-09): the Manager no longer sees or settles
+ * Contract Mismatches. Opening a Visit still records one when it charges a
+ * name other than the recorded Contract Holder's, so nothing is lost; no
+ * screen shows them while this is true. Turning it back on also means
+ * telling the counter again that the office is asked to check (messages:
+ * visits.mismatchNote, visits.noHolderNote, work.mismatch).
+ */
+export const CONTRACT_MISMATCH_PAUSED = true;
+
 /** The most rows a list shows; the newest come first. */
 export const LIST_LIMIT = 200;
 
@@ -114,17 +124,17 @@ export function exportRange(from: string, to: string): { start: Date; end: Date 
 /**
  * The closed Visits of a date range (Bangkok days, by the day each closed)
  * that leave the Contract Holder something to pay, oldest first, at every
- * Branch. The total kept at closing is already only what the Contract Holder
+ * Branch or at the one asked for. The total kept at closing is already only what the Contract Holder
  * owes (decision 19), so Cooperative-paid work is not in it, and a Visit
  * with only Cooperative-paid work, or closed without a repair, owes nothing
  * and is left out.
  */
-export async function officeVisits(manager: Actor, from: string, to: string) {
+export async function officeVisits(manager: Actor, from: string, to: string, branchId?: string) {
   assertMay(manager, "office.export");
   const range = exportRange(from, to);
   if (!range) return null;
   const rows = await forStaff(manager).visit.findMany({
-    where: { closedAt: { gte: range.start, lt: range.end }, totalSatang: { gt: 0 } },
+    where: { closedAt: { gte: range.start, lt: range.end }, totalSatang: { gt: 0 }, ...(branchId ? { branchId } : {}) },
     orderBy: [{ closedAt: "asc" }, { number: "asc" }],
     select: {
       id: true,

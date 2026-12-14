@@ -284,7 +284,7 @@ describe("it opens in Excel with Thai text, BE dates, frozen header and filters,
       "ราคาต่อหน่วย (บาท)",
       "จำนวนเงิน (บาท)",
       "ช่างผู้เซ็นรับ",
-      "ผู้จ่ายของ",
+      "ผู้ให้ของ",
       "หมายเหตุ",
     ]);
     expect(SUMMARY_COLUMNS.every((_, i) => s.get(`${"ABCDEFG"[i]}3`)?.style === STYLE.header)).toBe(true);

@@ -26,7 +26,7 @@ import { ActionForm, Field } from "@/components/blocks/action-form";
 import { LineBadge } from "@/components/blocks/line-badge";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { isLocale } from "@/i18n/config";
-import { NOTE_MAX, openFlag } from "@/lib/abandoned-cars";
+import { ABANDONED_FLAGS_PAUSED, NOTE_MAX, openFlag } from "@/lib/abandoned-cars";
 import { carHistory, type HistoryVisit } from "@/lib/car-history";
 import { carStatus, daysIn } from "@/lib/car-status";
 import { formatDate, type DateLocale } from "@/lib/dates";
@@ -53,8 +53,9 @@ export default async function CarPage({ params, searchParams }: PageProps<"/cars
   if (!history) notFound();
   // Issue 33: whether the counter has told the office the driver seems to
   // have left this car. Null for anyone who may not flag one.
-  const flag = await openFlag(actorOf(session), id);
-  const mayFlag = can(session.role, "car.flagAbandoned");
+  // Paused (lib/abandoned-cars.ts): neither the flag nor the button shows.
+  const flag = ABANDONED_FLAGS_PAUSED ? null : await openFlag(actorOf(session), id);
+  const mayFlag = !ABANDONED_FLAGS_PAUSED && can(session.role, "car.flagAbandoned");
 
   const [t, tCars, tLine, tFlag, tNav, rawLocale] = await Promise.all([
     getTranslations("carHistory"),
