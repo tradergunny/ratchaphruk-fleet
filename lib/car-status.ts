@@ -106,7 +106,7 @@ export async function statusBoard(actor: Actor, now: Date = new Date()) {
       branchId: true,
       closedAt: true,
       noRepairReason: true,
-      car: { select: { plate: true } },
+      car: { select: { plate: true, brand: true } },
     },
   });
   // Read directly, as in listOpenVisits().

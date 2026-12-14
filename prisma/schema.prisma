@@ -229,6 +229,21 @@ model Car {
   /// The province on the plate, as written. Shown, never part of the match.
   province      String?
   cooperativeId String   @map("cooperative_id")
+  /// What the owner's own list of cars says about the car, each as written
+  /// there and null when the list is silent (M9 decisions 42 to 47). None of
+  /// these is typed in at the counter, and none names a person.
+  /// The chassis number: what tells two rows with one plate apart.
+  chassisNumber String?   @map("chassis_number")
+  /// The maker, such as TOYOTA or MG: which mark the car shows (lib/car-make.ts).
+  brand         String?
+  model         String?
+  fuel          String?
+  /// CONTEXT.md: Portfolio (พอร์ต). A label only.
+  portfolio     String?
+  /// CONTEXT.md: Rental status (สถานะเช่า), in the owner's words. A label only.
+  rentalStatus  String?   @map("rental_status")
+  /// The day of the newest list this car was in. Null: never in a list.
+  listReadOn    DateTime? @map("list_read_on") @db.Date
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 

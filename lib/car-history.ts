@@ -26,7 +26,18 @@ export async function carHistory(actor: Actor, carId: string) {
 
   const car = await db.car.findUnique({
     where: { id: carId },
-    select: { id: true, plate: true, province: true, cooperative: { select: { name: true } } },
+    select: {
+      id: true,
+      plate: true,
+      province: true,
+      brand: true,
+      model: true,
+      fuel: true,
+      portfolio: true,
+      rentalStatus: true,
+      listReadOn: true,
+      cooperative: { select: { name: true } },
+    },
   });
   if (!car) return null;
   const people = can(actor.role, "counter.view") ? await getCar(db, carId) : null;

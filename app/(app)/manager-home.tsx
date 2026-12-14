@@ -438,7 +438,7 @@ async function Answers({
                       href={`/visits/${visit.id}`}
                       className="flex min-h-11 items-center gap-3 rounded-[12px] bg-card px-3 py-2 hover:bg-card/70"
                     >
-                      <PlateChip plate={visit.car.plate} />
+                      <PlateChip plate={visit.car.plate} brand={visit.car.brand} />
                       <span className="min-w-0 flex-1">
                         <span
                           className={cn(
@@ -578,10 +578,10 @@ function CarRow({
   return (
     <Link
       href={`/visits/${visit.id}`}
-      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 rounded-[14px] px-3 py-3 hover:bg-muted sm:grid-cols-[112px_minmax(0,1fr)_minmax(0,120px)_96px_16px] sm:px-4"
+      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 rounded-[14px] px-3 py-3 hover:bg-muted sm:grid-cols-[136px_minmax(0,1fr)_minmax(0,120px)_96px_16px] sm:px-4"
     >
       <span>
-        <PlateChip plate={visit.car.plate} />
+        <PlateChip plate={visit.car.plate} brand={visit.car.brand} />
       </span>
       <span className="min-w-0 max-sm:col-span-2 max-sm:row-start-2">
         <span className="block truncate">{visit.symptom}</span>

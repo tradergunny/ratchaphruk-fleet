@@ -1,4 +1,4 @@
-import { ArrowLeft, Banknote, Building2, Camera, Clock, Gauge, Lock, Package, PenLine, Store, TriangleAlert, UserRound, Wrench } from "lucide-react";
+import { ArrowLeft, Banknote, Building2, Camera, Clock, Fuel, Gauge, Lock, Package, PenLine, Store, TriangleAlert, UserRound, Wrench } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -7,6 +7,7 @@ import { CarStatusPill } from "@/components/blocks/car-status-pill";
 import { Fact } from "@/components/blocks/fact";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { PlateChip } from "@/components/blocks/plate-chip";
+import { carLine } from "@/lib/car-make";
 import { isLocale } from "@/i18n/config";
 import { carStatus, daysIn } from "@/lib/car-status";
 import { listReopenings, visitBill } from "@/lib/closing";
@@ -96,10 +97,10 @@ export async function VisitView({
         <h1 className="flex flex-wrap items-center gap-3">
           {can(session.role, "car.history") ? (
             <Link href={carHref(visit.car.id, "visit", { visit: visit.id })} aria-label={tHistory("link")} className="rounded-[10px] hover:opacity-80">
-              <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
+              <PlateChip plate={visit.car.plate} brand={visit.car.brand} size="xl" province={counter ? visit.car.province : null} />
             </Link>
           ) : (
-            <PlateChip plate={visit.car.plate} size="xl" province={counter ? visit.car.province : null} />
+            <PlateChip plate={visit.car.plate} brand={visit.car.brand} size="xl" province={counter ? visit.car.province : null} />
           )}
           <span className="text-xl font-semibold tabular-nums">{formatVisitNumber(visit.number)}</span>
         </h1>
@@ -127,6 +128,7 @@ export async function VisitView({
           />
           {/* The Mechanic needs the car and the problem; whose car it is, is for the counter. */}
           {counter && <Fact icon={Building2} label={visit.car.cooperative.name} />}
+          {carLine(visit.car) && <Fact icon={Fuel} label={carLine(visit.car)!} />}
           {/* The Branch only for someone who sees every Branch. */}
           {!session.branchId && visit.branchName && <Fact icon={Store} label={visit.branchName} />}
         </p>
@@ -263,7 +265,7 @@ export async function VisitView({
           ),
         }
       : null;
-  const plate = <PlateChip plate={visit.car.plate} size="xl" province={visit.car.province} />;
+  const plate = <PlateChip plate={visit.car.plate} brand={visit.car.brand} size="xl" province={visit.car.province} />;
 
   const body = (
     <>
@@ -311,6 +313,7 @@ export async function VisitView({
             label={t("openedAt", { date: formatDate(visit.openedAt, locale, "short"), time: formatTime(visit.openedAt) })}
           />
           <Fact icon={Building2} label={visit.car.cooperative.name} />
+          {carLine(visit.car) && <Fact icon={Fuel} label={carLine(visit.car)!} />}
           {/* The Branch only for someone who sees every Branch. */}
           {!session.branchId && visit.branchName && <Fact icon={Store} label={visit.branchName} />}
           <Fact icon={PenLine} label={t("openedBy", { name: visit.openedByName })} />

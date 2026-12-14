@@ -205,9 +205,17 @@ See what it would do, writing nothing:
 npm run fleet:import -- docs/import/cars-sample.csv --dry-run --made-up
 ```
 
-Then run it without `--dry-run`. Running the same file again changes nothing. A different Contract Holder ends the old contract period, which is kept, and starts a new one; a blank holder never ends a contract. Visits are never touched. A plate on two rows is rejected, and every row is reported as created, changed, unchanged or rejected with its reason.
+Then run it without `--dry-run`. Running the same file again changes nothing. A different Renter ends the old contract period, which is kept, and starts a new one; a blank name never ends a contract. Visits are never touched. A plate on several rows counts once when the rows say the same thing and is rejected when they disagree. Every row is reported as created, changed, unchanged, repeated or rejected with its reason.
 
-`--made-up` says the file is invented. Real data needs `--permission-signed` instead, and only once the workshop has signed the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)). With one Workshop in the database it is chosen for you; otherwise name it with `--workshop <id>`. The columns are provisional until we see the workshop's real export.
+The file is CSV or the owner's own Excel list (`.xlsx` or `.xlsm`), whose first sheet is read; a macro in it is never run. Besides the plate, Cooperative and Renter it reads what the list says about the car: chassis number, brand, model, fuel, Portfolio (พอร์ต) and Rental status (the list's สถานะรถ). `--list-day 2026-12-12` says which day the list was made, and the car's page shows it.
+
+The command makes you say what the file holds, with exactly one of three flags:
+
+- `--made-up`: the file is invented.
+- `--without-people`: the real list, with every name, phone and contract date left unread. This is how the cars go in before the workshop has signed the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)), and only into a private database, never the demo address.
+- `--permission-signed`: the real list with its people, only once the permission is signed.
+
+With one Workshop in the database it is chosen for you; otherwise name it with `--workshop <id>`.
 
 ## Connecting LINE
 

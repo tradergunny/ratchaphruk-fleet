@@ -292,7 +292,7 @@ export async function listOpenVisits(db: StaffDb) {
       openedAt: true,
       symptom: true,
       chargedName: true,
-      car: { select: { plate: true, cooperative: { select: { name: true } } } },
+      car: { select: { plate: true, brand: true, cooperative: { select: { name: true } } } },
     },
   });
   // Branch names are read directly: a Branch-scoped table cannot be reached
@@ -320,7 +320,7 @@ export async function getVisit(db: StaffDb, visitId: string) {
       broughtByName: true,
       chargedDriverId: true,
       chargedName: true,
-      car: { select: { id: true, plate: true, province: true, cooperative: { select: { name: true } } } },
+      car: { select: { id: true, plate: true, province: true, brand: true, model: true, fuel: true, cooperative: { select: { name: true } } } },
     },
   });
   if (!visit) return null;

@@ -7,8 +7,11 @@ import {
   CarFront,
   ChevronRight,
   Flag,
+  FolderClosed,
+  Fuel,
   Gauge,
   History,
+  KeyRound,
   MessageCircle,
   Store,
   UserRound,
@@ -20,6 +23,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Avatar } from "@/components/blocks/avatar";
 import { CarStatusPill } from "@/components/blocks/car-status-pill";
 import { Fact } from "@/components/blocks/fact";
+import { carLine } from "@/lib/car-make";
 import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
 import { ActionForm, Field } from "@/components/blocks/action-form";
@@ -111,7 +115,7 @@ export default async function CarPage({ params, searchParams }: PageProps<"/cars
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[28px] leading-[1.15] font-medium tracking-[-0.025em]">
             {t("title")}
-            <PlateChip plate={car.plate} size="xl" province={car.province} />
+            <PlateChip plate={car.plate} brand={car.brand} size="xl" province={car.province} />
           </h1>
           {inWorkshop && (
             <CarStatusPill
@@ -171,11 +175,21 @@ export default async function CarPage({ params, searchParams }: PageProps<"/cars
           <RailSection icon={CarFront} title={t("thisCar")}>
             <div className="flex flex-col gap-2">
               <Fact icon={Building2} label={car.cooperative.name} />
+              {(car.brand || carLine(car)) && (
+                <Fact icon={Fuel} label={[car.brand, carLine(car)].filter(Boolean).join(" · ")} />
+              )}
+              {car.portfolio && <Fact icon={FolderClosed} label={t("portfolio", { name: car.portfolio })} />}
+              {car.rentalStatus && <Fact icon={KeyRound} label={t("rentalStatus", { status: car.rentalStatus })} />}
               <Fact
                 icon={Gauge}
                 className={lastMileageKm == null ? "text-muted-foreground" : "tabular-nums"}
                 label={lastMileageKm != null ? t("lastMileage", { km: lastMileageKm.toLocaleString("en-US") }) : t("noMileage")}
               />
+              {car.listReadOn && (
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  {t("listReadOn", { date: formatDate(car.listReadOn, locale, "short") })}
+                </p>
+              )}
             </div>
           </RailSection>
 

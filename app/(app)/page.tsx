@@ -159,8 +159,8 @@ async function Counter({
   const now = new Date();
   // The table's columns: the Branch only for someone who sees every Branch.
   const columns = allBranches
-    ? "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_minmax(0,0.7fr)_152px_132px_16px]"
-    : "sm:grid-cols-[112px_minmax(0,1.6fr)_76px_152px_132px_16px]";
+    ? "sm:grid-cols-[136px_minmax(0,1.6fr)_76px_minmax(0,0.7fr)_152px_132px_16px]"
+    : "sm:grid-cols-[136px_minmax(0,1.6fr)_76px_152px_132px_16px]";
 
   return (
     <div className="flex w-full flex-1 flex-col gap-4">
@@ -228,7 +228,7 @@ async function Counter({
                             className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-[14px] px-3 py-3.5 hover:bg-muted sm:px-4 ${columns}`}
                           >
                             <span>
-                              <PlateChip plate={visit.car.plate} />
+                              <PlateChip plate={visit.car.plate} brand={visit.car.brand} />
                             </span>
                             <span className="min-w-0">
                               <span className="block truncate">{visit.symptom}</span>
@@ -592,7 +592,7 @@ async function OpenVisitList({
                 href={`/visits/${visit.id}`}
                 className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[16px] px-4 hover:bg-muted ${large ? "min-h-20 py-4" : "py-3"}`}
               >
-                <PlateChip plate={visit.car.plate} size={large ? "xl" : "md"} />
+                <PlateChip plate={visit.car.plate} brand={visit.car.brand} size={large ? "xl" : "md"} />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate font-medium ${large ? "text-lg" : ""}`}>{visit.symptom}</span>
                   <span className="block truncate text-sm text-muted-foreground">

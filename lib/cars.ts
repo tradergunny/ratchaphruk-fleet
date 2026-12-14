@@ -56,6 +56,9 @@ const CAR_SUMMARY = {
   id: true,
   plate: true,
   province: true,
+  brand: true,
+  model: true,
+  fuel: true,
   cooperative: { select: { id: true, name: true } },
   contractPeriods: {
     where: { endsOn: null },
@@ -141,13 +144,28 @@ export function checkCooperativeName(nameInput: string): CarError | null {
 }
 
 /**
+ * What the owner's own list of cars says about a car (M9 decisions 42 to 47;
+ * CONTEXT.md: Portfolio, Rental status). Only the import sets these
+ * (lib/fleet-import.ts): nobody types them in at the counter.
+ */
+export type CarDetails = {
+  chassisNumber?: string;
+  brand?: string;
+  model?: string;
+  fuel?: string;
+  portfolio?: string;
+  rentalStatus?: string;
+  listReadOn?: Date;
+};
+
+/**
  * A car typed in at the counter because the search did not find it. It
  * starts with no Contract Holder (issue 13).
  */
 export async function createCar(
   db: StaffDb,
   workshopId: string,
-  input: { plate: string; province?: string; cooperativeId: string },
+  input: { plate: string; province?: string; cooperativeId: string; details?: CarDetails },
 ): Promise<CarResult<{ id: string; plate: string }>> {
   const invalid = checkCarInput(input);
   if (invalid) return fail(invalid);
@@ -163,7 +181,7 @@ export async function createCar(
 
   try {
     const car = await db.car.create({
-      data: { workshopId, plate, province, cooperativeId: cooperative.id },
+      data: { workshopId, plate, province, cooperativeId: cooperative.id, ...input.details },
       select: { id: true, plate: true },
     });
     return { ok: true, ...car };
