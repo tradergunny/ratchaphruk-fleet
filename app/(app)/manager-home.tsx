@@ -124,6 +124,10 @@ export async function ManagerHome({
               label={t("asOf", { time: formatTime(now) })}
               className="tabular-nums"
             />
+            <Link href="/cars" className="flex items-center gap-1 font-medium text-primary hover:underline">
+              {t("allCars")}
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </p>
         </div>
         <div className="w-full sm:w-[380px]">

@@ -88,6 +88,8 @@ export default async function CarPage({ params, searchParams }: PageProps<"/cars
     ? { href: `/visits/${backVisit.id}`, label: t("trailVisit", { number: formatVisitNumber(backVisit.number) }) }
     : from === "office" && (can(session.role, "office.lists") || can(session.role, "office.export"))
       ? { href: "/office", label: tNav("office") }
+      : from === "cars" && can(session.role, "cars.list")
+        ? { href: "/cars", label: t("trailCars") }
       : atHome
         ? {
             href: searched ? `/?plate=${encodeURIComponent(searched)}` : "/",

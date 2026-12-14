@@ -119,6 +119,104 @@ export async function findCars(db: StaffDb, typed: string) {
     .sort((a, b) => Number(b.plate === plate) - Number(a.plate === plate));
 }
 
+// --------------------------------------------------------------- every car
+
+/** Cars on one page of the list of every car. */
+export const CARS_PAGE_SIZE = 50;
+
+export type CarListFilter = {
+  /** Part of a plate, or part of the Renter's name. */
+  search?: string;
+  cooperativeId?: string;
+  portfolio?: string;
+  rentalStatus?: string;
+  brand?: string;
+};
+
+const CAR_ROW = {
+  id: true,
+  plate: true,
+  brand: true,
+  model: true,
+  fuel: true,
+  portfolio: true,
+  rentalStatus: true,
+  cooperative: { select: { name: true } },
+  contractPeriods: {
+    where: { endsOn: null },
+    select: { driver: { select: { name: true, phone: true } } },
+  },
+} as const;
+
+function carListWhere(filter: CarListFilter) {
+  const search = squash(filter.search ?? "");
+  const plate = normalizePlate(search);
+  return {
+    ...(filter.cooperativeId ? { cooperativeId: filter.cooperativeId } : {}),
+    ...(filter.portfolio ? { portfolio: filter.portfolio } : {}),
+    ...(filter.rentalStatus ? { rentalStatus: filter.rentalStatus } : {}),
+    ...(filter.brand ? { brand: filter.brand } : {}),
+    ...(search
+      ? {
+          OR: [
+            { plate: { contains: plate } },
+            { contractPeriods: { some: { endsOn: null, driver: { name: { contains: search, mode: "insensitive" as const } } } } },
+          ],
+        }
+      : {}),
+  };
+}
+
+/**
+ * Every car the Workshop holds, one page at a time, by plate (M9 decision
+ * 49): the list a plate search cannot give. It names each car's Renter, so
+ * only a role that may read Drivers can call it (lib/access.ts).
+ */
+export async function listCars(db: StaffDb, filter: CarListFilter, page: number) {
+  const where = carListWhere(filter);
+  const total = await db.car.count({ where });
+  const pages = Math.max(1, Math.ceil(total / CARS_PAGE_SIZE));
+  const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  const cars = await db.car.findMany({
+    where,
+    orderBy: { plate: "asc" },
+    skip: (at - 1) * CARS_PAGE_SIZE,
+    take: CARS_PAGE_SIZE,
+    select: CAR_ROW,
+  });
+  return {
+    total,
+    page: at,
+    pages,
+    cars: cars.map(({ contractPeriods, ...car }) => ({ ...car, renter: contractPeriods[0]?.driver ?? null })),
+  };
+}
+
+/**
+ * What the list of every car can be narrowed by, and how many cars each
+ * Rental status has. One query after another: the local database mixes up
+ * simultaneous ones.
+ */
+export async function carListFacets(db: StaffDb) {
+  const values = async (field: "portfolio" | "rentalStatus" | "brand") => {
+    const rows = await db.car.findMany({
+      distinct: [field],
+      select: { portfolio: true, rentalStatus: true, brand: true },
+      orderBy: { [field]: "asc" },
+    });
+    return rows.map((row) => row[field]).filter((value): value is string => !!value);
+  };
+  const cooperatives = await db.cooperative.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const portfolios = await values("portfolio");
+  const brands = await values("brand");
+  const rentalStatuses: { status: string; count: number }[] = [];
+  for (const status of await values("rentalStatus")) {
+    rentalStatuses.push({ status, count: await db.car.count({ where: { rentalStatus: status } }) });
+  }
+  rentalStatuses.sort((a, b) => b.count - a.count);
+  return { total: await db.car.count(), cooperatives, portfolios, brands, rentalStatuses };
+}
+
 // ------------------------------------------------------------------- create
 
 /**

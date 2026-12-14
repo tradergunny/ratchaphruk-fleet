@@ -82,6 +82,10 @@ describe("the main menu", () => {
     expect(carHref("abc", "visit", { visit: "v1" })).toBe("/cars/abc?from=visit&visit=v1");
     expect(carHref("abc", "home", { plate: "ทข 3411" })).toBe(`/cars/abc?from=home&plate=${encodeURIComponent("ทข 3411").replace(/%20/g, "+")}`);
     expect(carFrom("office")).toBe("office");
+    // The list of every car has no item of its own: it and a car opened from it keep the home lit.
+    expect(carHref("abc", "cars")).toBe("/cars/abc?from=cars");
+    expect(isNavActive({ href: "/" }, "/cars")).toBe(true);
+    expect(isNavActive({ href: "/" }, "/cars/abc", "cars")).toBe(true);
     expect(carFrom(undefined)).toBe("home");
   });
 });

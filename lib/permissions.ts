@@ -98,6 +98,11 @@ export const PERMISSIONS = {
    */
   "car.history": ["MANAGER", "CLERK", "MECHANIC"],
   /**
+   * The list of every car with its Renter (M9 decision 49). It names people,
+   * so it follows the counter.
+   */
+  "cars.list": ["MANAGER", "CLERK"],
+  /**
    * Add photos to an open Visit, and remove them while it is open (issue 26).
    * A Mechanic removes only their own (lib/photos.ts).
    */
