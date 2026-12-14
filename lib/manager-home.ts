@@ -9,10 +9,10 @@ import {
 
 /**
  * The Manager's home (DESIGN.md, The Manager's home; founder's choice,
- * 2026-12-09): three questions, read across every Branch at once. Is
- * anything stuck (the Parts Requisitions still in the parts room or waiting
- * for a signature), how is each Branch today (the Daily Overview's four
- * figures), and where are the cars (the status board).
+ * 2026-12-09), read across every Branch at once: how is each Branch today
+ * (the Daily Overview's four figures) and where are the cars (the status
+ * board), with the Parts Requisitions still in the parts room or waiting for
+ * a signature, which the home shows on their cars.
  *
  * Nothing is computed here that lib/overview.ts and lib/car-status.ts do not
  * already give: each Branch's figures are its Daily Overview for today, so

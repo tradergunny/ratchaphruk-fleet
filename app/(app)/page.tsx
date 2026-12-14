@@ -69,7 +69,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   const where = `${formatWeekday(today, locale)} · ${formatDate(today, locale)} · ${branch?.name ?? t("allBranches")}`;
 
-  // The Manager's home answers three questions across every Branch
+  // The Manager's home answers two questions across every Branch
   // (DESIGN.md, The Manager's home), with the counter's plate search at its head.
   if (can(session.role, "overview.view")) {
     return <ManagerHome session={session} typed={typeof typed === "string" ? typed : ""} opened={opened} locale={locale} />;

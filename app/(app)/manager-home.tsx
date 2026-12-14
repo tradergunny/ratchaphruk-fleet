@@ -69,7 +69,7 @@ const BAND: Record<OpenStatus, { band: string; dot: string; count: string }> = {
 const groupId = (status: OpenStatus) =>
   `cars-${status.toLowerCase().replace("_", "-")}`;
 
-/** A requisition waiting this many days or more is late, and says so in rust. */
+/** A requisition waiting this many days or more is late, and its rust note says so in weight. */
 const LATE_DAYS = 2;
 
 // A row that leads on: the whole line is the link.
@@ -82,9 +82,11 @@ const BRANCH_COLUMNS = "sm:grid-cols-[minmax(0,1fr)_88px_88px_96px_136px_16px]";
 
 /**
  * The Manager's home (DESIGN.md, The Manager's home; founder's choice,
- * 2026-12-09), in place of ภาพรวม and สถานะรถ. Three white cards, one per
- * question, always in this order: is anything stuck, how is each Branch
- * today, where are the cars. A Branch's day in detail is one tap away, on
+ * 2026-12-09), in place of ภาพรวม and สถานะรถ. Two white cards, always in
+ * this order: how is each Branch today, and where are the cars, held up
+ * first. What is stuck is no card of its own (founder's choice, 2026-12-14):
+ * a waiting requisition already puts its car in รออะไหล่, so each car says
+ * how long its requisition has waited. A Branch's day in detail is one tap away, on
  * its own page. The grey rail is only read. No filled blue: nothing here is
  * the Manager's own next step, until a plate is typed in the search at the
  * head, when the cars found take the cards' place (the counter's own rows).
@@ -155,7 +157,7 @@ export async function ManagerHome({
   );
 }
 
-/** The three cards and the rail. */
+/** The two cards and the rail. */
 async function Answers({
   session,
   t,
