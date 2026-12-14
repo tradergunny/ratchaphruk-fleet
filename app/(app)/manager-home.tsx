@@ -4,7 +4,6 @@ import {
   ChevronRight,
   CircleCheck,
   Clock,
-  Hourglass,
   LogOut,
   Store,
   TriangleAlert,
@@ -16,7 +15,6 @@ import { Fact } from "@/components/blocks/fact";
 import { PlateChip } from "@/components/blocks/plate-chip";
 import { RailSection } from "@/components/blocks/rail-section";
 import { SectionTitle } from "@/components/blocks/section-title";
-import { WorkshopMark } from "@/components/blocks/workshop-mark";
 import type { Locale } from "@/i18n/config";
 import {
   daysIn,
@@ -71,8 +69,6 @@ const BAND: Record<OpenStatus, { band: string; dot: string; count: string }> = {
 const groupId = (status: OpenStatus) =>
   `cars-${status.toLowerCase().replace("_", "-")}`;
 
-/** How many requisitions the first card shows before it is cut: where the eye stops. */
-const WAITING_SHOWN = 5;
 /** A requisition waiting this many days or more is late, and says so in rust. */
 const LATE_DAYS = 2;
 
@@ -82,7 +78,6 @@ const ROW =
 const COLUMN_HEAD =
   "hidden gap-4 border-b px-4 pb-2 text-[13px] text-faint sm:grid";
 const CARD = "rounded-card bg-card px-1 pt-4 pb-2 shadow-card sm:px-2 sm:pt-5";
-const WAIT_COLUMNS = "sm:grid-cols-[112px_minmax(0,1fr)_76px_96px_136px_16px]";
 const BRANCH_COLUMNS = "sm:grid-cols-[minmax(0,1fr)_88px_88px_96px_136px_16px]";
 
 /**
@@ -175,10 +170,15 @@ async function Answers({
   const tStatus = await getTranslations("carStatus");
   const home = await managerHome(actorOf(session), now);
   const { waiting, branches, board } = home;
-  const shown = waiting.slice(0, WAITING_SHOWN);
-  const branchName = new Map(
-    branches.map((branch) => [branch.id, branch.name]),
-  );
+  // Each car's requisitions still in the parts room or waiting for a signature, oldest first.
+  const waitingOn = new Map<string, RequisitionView[]>();
+  for (const requisition of waiting) {
+    if (!requisition.visitId) continue;
+    waitingOn.set(requisition.visitId, [
+      ...(waitingOn.get(requisition.visitId) ?? []),
+      requisition,
+    ]);
+  }
   const unpriced = branches.reduce((sum, branch) => sum + branch.unpriced, 0);
   const unpricedAt = branches.find((branch) => branch.unpriced > 0)?.id;
   const sum = (pick: (branch: (typeof branches)[number]) => number) =>
@@ -205,100 +205,7 @@ async function Answers({
       {/* A home left open on a screen keeps up with the workshop. */}
       <AutoRefresh seconds={30} />
       <div className="flex min-w-0 flex-col gap-[18px]">
-        {/* 1. Is anything stuck? */}
-        <section className={CARD}>
-          <SectionTitle
-            icon={Hourglass}
-            title={
-              <>
-                {t("waitingTitle")}
-                <span
-                  className={cn(
-                    "text-sm font-normal tabular-nums",
-                    waiting.length > 0 ? "text-warn" : "text-muted-foreground",
-                  )}
-                >
-                  ({waiting.length})
-                </span>
-              </>
-            }
-            className="px-3 sm:px-4"
-          >
-            {/* When the list is cut, the way to all of them sits under it instead. */}
-            {waiting.length <= WAITING_SHOWN && allRequisitions}
-          </SectionTitle>
-          {waiting.length === 0 ? (
-            <p className="flex items-center gap-2.5 px-3 pt-1 pb-3 text-muted-foreground sm:px-4">
-              <CircleCheck
-                className="size-[18px] flex-none text-ok"
-                strokeWidth={1.75}
-                aria-hidden
-              />
-              {t("noWaiting")}
-            </p>
-          ) : (
-            <>
-              <div
-                aria-hidden
-                className={`mt-3 ${COLUMN_HEAD} ${WAIT_COLUMNS}`}
-              >
-                <span>{t("colCar")}</span>
-                <span>{t("colWork")}</span>
-                <span>{t("colBranch")}</span>
-                <span>{t("colWaited")}</span>
-                <span>{t("colStatus")}</span>
-              </div>
-              <ul className="max-sm:mt-2">
-                {shown.map((requisition) => (
-                  <li
-                    key={requisition.id}
-                    className="border-t first:border-t-0"
-                  >
-                    <WaitingRow
-                      requisition={requisition}
-                      branch={branchName.get(requisition.branchId) ?? ""}
-                      now={now}
-                      locale={locale}
-                      t={t}
-                      tStatus={tStatus}
-                    />
-                  </li>
-                ))}
-              </ul>
-              {waiting.length > WAITING_SHOWN && (
-                <p className="mx-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2.5 pb-1.5 text-[15px] text-muted-foreground sm:mx-4">
-                  <span className="min-w-0 flex-1">
-                    {t("moreWaiting", {
-                      count: waiting.length - WAITING_SHOWN,
-                    })}
-                  </span>
-                  {allRequisitions}
-                </p>
-              )}
-            </>
-          )}
-          {unpriced > 0 && unpricedAt && (
-            <p className="mx-2 mt-1 mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[14px] bg-warn/10 px-4 py-2.5 text-[15px] font-medium text-warn">
-              <TriangleAlert
-                className="size-[18px] flex-none"
-                strokeWidth={1.75}
-                aria-hidden
-              />
-              <span className="min-w-0 flex-1 basis-56">
-                {t("unpricedAlert", { count: unpriced })}
-              </span>
-              <Link
-                href={`/overview?${new URLSearchParams({ branch: unpricedAt })}#parts`}
-                className="flex items-center gap-1 whitespace-nowrap underline underline-offset-[3px]"
-              >
-                {t("seeRows")}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </p>
-          )}
-        </section>
-
-        {/* 2. How is each Branch today? A row opens that Branch's day. */}
+        {/* 1. How is each Branch today? A row opens that Branch's day. */}
         <section className={CARD}>
           <SectionTitle
             icon={Store}
@@ -377,9 +284,28 @@ async function Answers({
               />
             </div>
           )}
+          {unpriced > 0 && unpricedAt && (
+            <p className="mx-2 mt-1 mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[14px] bg-warn/10 px-4 py-2.5 text-[15px] font-medium text-warn">
+              <TriangleAlert
+                className="size-[18px] flex-none"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1 basis-56">
+                {t("unpricedAlert", { count: unpriced })}
+              </span>
+              <Link
+                href={`/overview?${new URLSearchParams({ branch: unpricedAt })}#parts`}
+                className="flex items-center gap-1 whitespace-nowrap underline underline-offset-[3px]"
+              >
+                {t("seeRows")}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </p>
+          )}
         </section>
 
-        {/* 3. Where are the cars? Last, so it may run long without pushing anything down. */}
+        {/* 2. Where are the cars? Last, so it may run long without pushing anything down. */}
         <section id="cars" className={cn(CARD, "scroll-mt-6")}>
           <SectionTitle
             icon={CarFront}
@@ -432,12 +358,15 @@ async function Answers({
                     >
                       {t("cars", { count: visits.length })}
                     </span>
+                    {status === "WAITING_PARTS" && allRequisitions}
                   </h3>
                   <ul className="divide-y">
                     {visits.map((visit) => (
                       <li key={visit.id}>
                         <CarRow
                           visit={visit}
+                          requisitions={waitingOn.get(visit.id) ?? []}
+                          now={now}
                           locale={locale}
                           t={t}
                           tStatus={tStatus}
@@ -547,85 +476,37 @@ async function Answers({
   );
 }
 
-/** One Parts Requisition still in the parts room or waiting for a signature, as one line that opens it. */
-function WaitingRow({
+/**
+ * How a car's oldest waiting requisition stands, and for how long: rust while
+ * the parts room still holds it, louder from two days; grey once it waits
+ * only for the Mechanic's signature.
+ */
+function RequisitionNote({
   requisition,
-  branch,
   now,
-  locale,
   t,
   tStatus,
 }: {
   requisition: RequisitionView;
-  branch: string;
   now: Date;
-  locale: DateLocale;
   t: T;
   tStatus: Awaited<ReturnType<typeof getTranslations<"carStatus">>>;
 }) {
-  const parts = requisition.lines.map((line) =>
-    t("partLine", {
-      name: line.givenName ?? line.name,
-      quantity: line.givenQuantity ?? line.quantity,
-    }),
-  );
-  // For a car, the work names it; for the workshop, its first part does.
-  const title =
-    requisition.plate && requisition.workTitle
-      ? requisition.workTitle
-      : parts.shift();
   const handed = requisition.status === "HANDED_OVER";
   const days = daysIn(requisition.createdAt, now);
+  const wait =
+    days > 0
+      ? tStatus("days", { count: days })
+      : t("since", { time: formatTime(requisition.createdAt) });
   return (
-    <Link
-      href={`/requisitions/${requisition.id}`}
-      className={cn(ROW, "grid-cols-[auto_minmax(0,1fr)]", WAIT_COLUMNS)}
+    <span
+      className={cn(
+        handed ? "text-muted-foreground" : "text-warn",
+        !handed && days >= LATE_DAYS && "font-medium",
+      )}
     >
-      <span>
-        {requisition.plate ? (
-          <PlateChip plate={requisition.plate} />
-        ) : (
-          <WorkshopMark label={t("workshopUse")} />
-        )}
-      </span>
-      <span className="min-w-0 max-sm:order-3 max-sm:col-span-full">
-        <span className="block truncate font-medium">{title}</span>
-        <span className="block truncate text-[13px] text-muted-foreground">
-          {[...parts, requisition.requestedByName].join(" · ")}
-        </span>
-      </span>
-      <span className="truncate text-sm text-muted-foreground max-sm:order-4">
-        {branch}
-      </span>
-      {/* How long it has waited, and since when. */}
-      <span className="leading-tight tabular-nums max-sm:order-5 max-sm:text-right">
-        <span
-          className={cn(
-            "block text-[15px]",
-            days >= LATE_DAYS
-              ? "font-medium text-warn"
-              : days === 0 && "text-muted-foreground",
-          )}
-        >
-          {days > 0 ? tStatus("days", { count: days }) : t("today")}
-        </span>
-        <span className="block text-[13px] text-muted-foreground">
-          {days > 0
-            ? `${formatDayMonth(requisition.createdAt, locale)} ${formatTime(requisition.createdAt)}`
-            : formatTime(requisition.createdAt)}
-        </span>
-      </span>
-      <span
-        className={cn(
-          "flex w-fit items-center gap-1.5 rounded-full px-3 py-0.5 text-sm font-medium whitespace-nowrap max-sm:order-2 max-sm:justify-self-end",
-          handed ? "bg-muted text-muted-foreground" : "bg-warn/10 text-warn",
-        )}
-      >
-        <i aria-hidden className="size-[7px] rounded-full bg-current" />
-        {t(handed ? "statusHanded" : "statusWaiting")}
-      </span>
-      <ChevronRight className="size-4 text-faint max-sm:hidden" aria-hidden />
-    </Link>
+      {t(handed ? "reqHanded" : "reqWaiting", { wait })}
+    </span>
   );
 }
 
@@ -673,11 +554,16 @@ function Figure({
 /** One car in the workshop: its plate, what is wrong, where, and how long it has been in. */
 function CarRow({
   visit,
+  requisitions,
+  now,
   locale,
   t,
   tStatus,
 }: {
   visit: OpenVisitWithStatus;
+  /** Its requisitions still waiting, oldest first: the oldest says how long. */
+  requisitions: RequisitionView[];
+  now: Date;
   locale: DateLocale;
   t: T;
   tStatus: Awaited<ReturnType<typeof getTranslations<"carStatus">>>;
@@ -702,12 +588,15 @@ function CarRow({
           <span className="sm:hidden">{visit.branchName} · </span>
           {formatVisitNumber(visit.number)} ·{" "}
           {t("workCount", { count: visit.workCount })}
-          {visit.partsWaiting > 0 && (
+          {requisitions.length > 0 && (
             <>
               {" · "}
-              <span className="text-warn">
-                {t("partsWaiting", { count: visit.partsWaiting })}
-              </span>
+              <RequisitionNote
+                requisition={requisitions[0]}
+                now={now}
+                t={t}
+                tStatus={tStatus}
+              />
             </>
           )}
         </span>

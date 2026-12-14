@@ -1247,6 +1247,9 @@
     "doneLatest": "Latest {time}",
     "leftTitle": "Left the workshop today",
     "leftEmpty": "No Visits closed yet today",
-    "aside": "Cars in the workshop today, and cars that left today"
+    "aside": "Cars in the workshop today, and cars that left today",
+    "reqWaiting": "Requisition with the parts room {wait}",
+    "reqHanded": "Requisition awaiting signature {wait}",
+    "since": "since {time}"
   }
 }
