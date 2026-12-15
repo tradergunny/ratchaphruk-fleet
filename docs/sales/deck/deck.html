@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สมุดซ่อม สหกรณ์ราชพฤกษ์ — สไลด์นำเสนอ</title>
+<!--
+  Source of the meeting deck. Open this file in a browser to present:
+  → or Space next, ← back, F full screen, N speaker notes.
+  `node build.mjs` writes the one-file copy and the two PDFs (see README.md).
+  Colours, fonts and shapes are DESIGN.md's. All product data shown is made up.
+-->
+<style>
+@font-face { font-family: Geist; src: url("../../../app/fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-500-normal.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "IBM Plex Sans Thai"; src: url("../../../app/fonts/ibm-plex-sans-thai-thai-600-normal.woff2") format("woff2"); font-weight: 600; }
+
+:root {
+  --ground: #e9e9ea; --ground-deep: #c9c9cb; --card: #fff; --soft: #f4f4f5;
+  --ink: #111113; --muted: #5c5d63; --faint: #77787e; --line: #e6e6e8;
+  --blue: #0a6fe6; --blue-lo: #0559c6; --blue-soft: #e9f2fe;
+  --ok: #16a34a; --warn: #ad4a08; --warn-soft: #fdf2e8;
+  --shadow: 0 1px 2px rgba(17,17,19,.04), 0 10px 30px -18px rgba(17,17,19,.18);
+  --float: 0 30px 70px -24px rgba(17,17,19,.38), 0 0 0 1px rgba(17,17,19,.06);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: Geist, "IBM Plex Sans Thai", "Leelawadee UI", "Noto Sans Thai", system-ui, sans-serif;
+  color: var(--ink); background: #1b1b1d; overflow: hidden;
+  font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+b, strong, h1 { font-weight: 600; }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* One slide is a fixed 1280 x 720 stage, scaled to the window by the script below. */
+.slide {
+  position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
+  margin: -360px 0 0 -640px; transform: scale(var(--fit, 1));
+  background: linear-gradient(var(--ground) 62%, var(--ground-deep));
+  padding: 60px 72px 56px; display: none; flex-direction: column; overflow: hidden;
+}
+.slide.on { display: flex; }
+.num { position: absolute; left: 72px; bottom: 24px; font-size: 15px; font-weight: 500; color: #3a3b40; letter-spacing: .02em; }
+h1 { font-size: 60px; line-height: 1.22; letter-spacing: -0.012em; margin: 0; text-wrap: balance; }
+.center { flex: 1; display: flex; align-items: center; gap: 22px; }
+.line { margin-top: 26px; font-size: 32px; font-weight: 600; text-align: center; }
+.line.rust { color: var(--warn); }
+.tile { flex: 1; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 34px 20px 30px;
+  display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; font-size: 30px; line-height: 1.3; font-weight: 600; }
+.tile small { font-size: 21px; font-weight: 400; color: var(--muted); margin-top: -8px; }
+.tile .i { width: 60px; height: 60px; padding: 14px; border-radius: 50%; background: var(--soft); color: var(--ink); }
+.tile.rust { background: var(--warn-soft); color: var(--warn); }
+.tile.rust .i { background: #fff; color: var(--warn); }
+.go { flex: 0 0 36px; width: 36px; height: 36px; color: var(--faint); }
+
+/* A product slide: words at the left, the screen at the right, running off the slide's edge. */
+.words { width: 380px; flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 20px; }
+.words h1 { font-size: 50px; }
+.ticks { list-style: none; padding: 0; margin: 30px 0 0; display: flex; flex-direction: column; gap: 14px; font-size: 25px; font-weight: 500; }
+.ticks li { display: flex; align-items: center; gap: 14px; }
+.ticks .i { flex: 0 0 34px; width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--ink); color: #fff; stroke-width: 2.6; }
+.shot { position: absolute; left: 480px; top: 118px; width: 752px; margin: 0; border-radius: 18px; overflow: hidden;
+  background: var(--ground); box-shadow: var(--float); }
+.shot img { display: block; width: 100%; }
+.shot.tablet { border: 12px solid #1d1d20; border-radius: 30px; left: 520px; top: 104px; width: 712px; }
+/* A magnified piece of the same screen, laid over it. */
+.zoom { position: absolute; border-radius: 18px; overflow: hidden; background: var(--ground); box-shadow: var(--float), 0 0 0 4px #fff; }
+.zoom img { display: block; max-width: none; }
+.shot.waiting { height: 470px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px;
+  background: var(--warn-soft); color: var(--warn); text-align: center; }
+.shot.waiting b { font-size: 30px; } .shot.waiting span { font-size: 20px; }
+
+.pills { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 30px; }
+.pill { display: inline-flex; align-items: center; gap: 14px; border-radius: 999px; padding: 10px 26px 10px 20px; font-size: 32px; font-weight: 600; background: var(--card); box-shadow: var(--shadow); }
+.pill::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: currentColor; }
+.pill.ok { color: #11692f; background: #e8f6ed; }
+.sheet { position: absolute; left: 476px; top: 96px; width: 780px; height: 536px; margin: 0; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--float); }
+.sheet img { display: block; width: 100%; }
+.crop { position: absolute; overflow: hidden; border-radius: 18px; background: #e4e4e6; box-shadow: var(--float); }
+.crop img { display: block; max-width: none; }
+.cap { position: absolute; display: flex; align-items: center; gap: 14px; font-size: 27px; font-weight: 600; }
+.cap .n { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 22px; }
+.foot { position: absolute; left: 72px; right: 72px; text-align: center; font-size: 28px; font-weight: 500; }
+.pill.wait { color: #ad4a08; background: #fdf2e8; }
+.say { position: absolute; display: flex; align-items: center; gap: 20px; font-size: 30px; font-weight: 500; }
+.xl { position: absolute; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: var(--float); font-size: 13.5px; line-height: 1.35; }
+.xl-bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; background: #f4f4f5; border-bottom: 1px solid #d9d9dc; font-size: 15px; font-weight: 500; }
+.xl-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: #1d6f42; color: #fff; font-family: var(--font-latin, inherit); font-size: 13px; font-weight: 600; }
+.xl-auto { margin-left: auto; font-size: 13px; color: #1d6f42; background: #e8f6ed; border-radius: 999px; padding: 2px 12px; }
+.xl table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.xl td { border: 1px solid #d9d9dc; padding: 3px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xl tr > td:first-child { border-left: 0; } .xl tr > td:last-child { border-right: 0; }
+.xl td.h { background: #f2f2f2; font-weight: 600; text-align: center; white-space: normal; vertical-align: middle; padding: 3px 1px; text-overflow: clip; }
+.xl td.amt { text-align: right; font-variant-numeric: tabular-nums; }
+.xl td.y { background: #ffff00; } .xl td.b { font-weight: 600; }
+.xl tr.more td { text-align: center; color: var(--muted); background: #fafafa; padding: 2px; }
+.xl-tabs { display: flex; gap: 2px; height: 34px; padding-left: 12px; background: #f4f4f5; align-items: flex-start; }
+.xl-tabs .tab { padding: 5px 18px 6px; font-size: 13.5px; color: var(--muted); }
+.xl-tabs .tab.on { background: #fff; color: #1d6f42; font-weight: 600; border-bottom: 3px solid #1d6f42; }
+.files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 44px; }
+.file { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 26px 24px 24px; }
+.file .kind { display: inline-grid; place-items: center; height: 34px; padding: 0 12px; border-radius: 8px; background: #1d6f42; color: #fff; font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+.file .kind.pdf { background: var(--ink); }
+.file b { display: block; margin-top: 18px; font-size: 27px; font-weight: 600; line-height: 1.3; }
+.file small { display: block; margin-top: 8px; font-size: 19px; color: var(--muted); line-height: 1.45; }
+.tagline { align-self: flex-start; margin-top: 26px; background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 24px; font-size: 26px; font-weight: 500; }
+.fine { margin-top: 22px; font-size: 17px; color: var(--muted); }
+
+/* How a car's status moves. */
+.tally { position: relative; height: 118px; margin-top: 22px; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); background: var(--card); }
+.tally img { display: block; max-width: none; width: 1175px; margin: -126px 0 0 -20px; }
+.flow { flex: 1; margin-top: 16px; position: relative; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); }
+.flow svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flow text { font-family: inherit; }
+
+.tag { border-radius: 999px; padding: 6px 18px; font-size: 20px; font-weight: 500; background: var(--soft); color: var(--muted); }
+.tag.yes { background: var(--ink); color: #fff; }
+
+/* Slide 10: the two prices. */
+.price { flex: 1; align-self: stretch; margin: 30px 0 0; background: var(--card); border-radius: 22px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 20px; }
+.price .who { font-size: 24px; color: var(--muted); font-weight: 500; }
+.price .fig { font-size: 92px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; margin: 6px 0 2px; }
+.price .unit { font-size: 30px; font-weight: 500; }
+.price.ours { box-shadow: var(--shadow), inset 0 0 0 3px var(--blue); }
+.price.ours .fig { color: var(--blue-lo); }
+.source { font-size: 14px; line-height: 1.5; color: #3a3b40; margin: 12px 0 0 150px; text-align: right; }
+
+/* Slides 11 and 12: numbered steps and asks. */
+.n { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 27px; font-weight: 600; line-height: 56px; text-align: center; }
+.asks { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.ask { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 28px; display: flex; align-items: center; gap: 24px; font-size: 36px; font-weight: 600; }
+.ask .n { background: var(--blue); }
+.ask small { font-size: 22px; font-weight: 400; color: var(--muted); margin-left: 12px; }
+.blank { font-size: 24px; color: #3a3b40; margin: 8px 0 0 4px; }
+.blank i { display: inline-block; width: 420px; border-bottom: 2px solid var(--faint); margin-left: 12px; }
+.strip { margin-top: 22px; background: var(--warn-soft); color: var(--warn); border-radius: 14px; padding: 12px 20px; font-size: 22px; text-align: center; }
+
+/* Speaker notes: hidden while presenting, N shows them; the notes PDF prints them under each slide. */
+.notes { display: none; }
+body.show-notes .slide.on .notes {
+  display: block; position: absolute; left: 64px; right: 64px; bottom: 60px; background: rgba(17,17,19,.92); color: #fff;
+  border-radius: 18px; padding: 18px 24px; font-size: 22px; line-height: 1.55; z-index: 5;
+}
+.help { position: fixed; left: 0; right: 0; bottom: 8px; text-align: center; color: #8a8b91; font-size: 13px; }
+body.full .help { display: none; }
+
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  body { overflow: visible; background: #fff; height: auto; }
+  .slide { display: flex; position: relative; left: 0; top: 0; margin: 0; transform: none; break-after: page; }
+  .help { display: none; }
+}
+/* deck.html?notes prints each slide with its note under it. */
+body.notes-print { overflow: visible; background: #fff; height: auto; }
+body.notes-print .slide { display: flex; position: relative; left: 0; top: 0; margin: 0; transform: none; height: 720px; }
+body.notes-print .page { break-after: page; height: 1000px; overflow: hidden; }
+body.notes-print .page .notes { display: block; padding: 30px 64px; font-size: 26px; line-height: 1.6; }
+.notes p { margin: 0 0 .45em; }
+.notes .ask { color: #0559c6; font-weight: 500; }
+.notes .cue { color: #5c5d63; font-size: .85em; }
+body.notes-print .help { display: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+<symbol id="keyboard" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+<symbol id="package" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+</defs></svg>
+
+<!-- 1 -->
+<section class="slide">
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; width:760px;">
+    <p style="font-size:24px; color:var(--muted); margin:0 0 14px;">เสนอต่อ สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด</p>
+    <h1 style="font-size:84px; line-height:1.18; white-space:nowrap;">สมุดซ่อม<br>สหกรณ์ราชพฤกษ์</h1>
+    <p style="font-size:36px; font-weight:500; margin:26px 0 0;">ไม่ต้องนั่งพิมพ์ Excel อะไหล่<br>ทุกวันอีกต่อไป</p>
+  </div>
+  <div style="position:absolute; right:-40px; top:150px; width:440px; height:420px; background:var(--card); border-radius:36px 0 0 36px; box-shadow:var(--shadow);"></div>
+  <img src="../../../app/(app)/taxi.svg" alt="" style="position:absolute; right:-150px; top:262px; width:660px;">
+  <aside class="notes"><p>สวัสดีครับ/ค่ะ ขอบคุณที่ให้เวลา ขอ 20 นาที ดูสไลด์สั้น ๆ แล้วเปิดระบบให้ดูจริง</p><p>ถ้าจำได้เรื่องเดียว: ไม่ต้องนั่งพิมพ์ Excel อะไหล่ทุกวันอีกต่อไป</p></aside>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h1>ทุกวันนี้ ต้องมีคนนั่งพิมพ์<br>Excel อะไหล่ทุกวัน</h1>
+  <div class="center">
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#file"/></svg>ใบเบิกกระดาษ</div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile rust"><svg class="i" viewBox="0 0 24 24"><use href="#keyboard"/></svg>พิมพ์ลง Excel ด้วยมือ</div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#user"/></svg>ส่งให้เจ้าของ</div>
+  </div>
+  <div class="line rust" style="margin:0 0 14px;">งานเดียวกัน ทำสองรอบ ทุกวัน</div>
+  <aside class="notes"><p>ทุกวันนี้ใบเบิกเป็นกระดาษ แล้วต้องมีคนพิมพ์ลง Excel อีกรอบ ส่งให้เจ้าของ</p><p>งานเดียวกัน ทำสองรอบ ทุกวัน</p><p class="ask">ถาม: เข้าใจถูกไหม ใครเป็นคนทำ</p></aside>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="words">
+    <h1>รถหนึ่งคัน<br>ประวัติซ่อม<br>อยู่ที่เดียว</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>พิมพ์ทะเบียน เจอทันที</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ทุกครั้ง ทุกสาขา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เปลี่ยนคนขับ ประวัติยังอยู่</li></ul>
+  </div>
+  <figure class="shot" data-label="หน้าประวัติรถ"><img src="../screenshots/28-car-history.png" alt="หน้าประวัติรถ"></figure>
+  <aside class="notes"><p>พิมพ์ทะเบียน เห็นประวัติซ่อมทั้งหมดของคันนั้น ทุกสาขา</p><p>ประวัติอยู่กับรถ เปลี่ยนคนขับก็ไม่หาย</p><p>ข้อมูลบนจอวันนี้เป็นข้อมูลสมมติทั้งหมด</p></aside>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="words">
+    <h1>ช่างบันทึก<br>งานเอง<br>บนแท็บเล็ต</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>แตะชื่อ ใส่รหัส 4 หลัก</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เลือกงานจากรายการ</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ช่างไม่เห็นราคา</li></ul>
+  </div>
+  <figure class="shot tablet" data-label="หน้างานซ่อมของช่างบนแท็บเล็ต"><img src="../screenshots/10-mechanic-work-recorded.png" alt="หน้างานซ่อมของช่างบนแท็บเล็ต"></figure>
+  <aside class="notes"><p>ช่างแตะชื่อ ใส่รหัส 4 หลัก เลือกงานที่ทำ จบ</p><p>ไม่มีใครต้องพิมพ์ซ้ำให้ และช่างไม่เห็นราคา</p></aside>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="words">
+    <h1>เบิกอะไหล่<br>เซ็นรับบนแท็บเล็ต<br>ไม่ต้องพิมพ์</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ช่างแจ้งเบิก</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ห้องอะไหล่จ่ายของ</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ช่างเซ็นรับ เก็บเป็น PDF</li></ul>
+  </div>
+  <figure class="shot tablet" data-label="ใบเบิกอะไหล่ที่เซ็นรับแล้ว"><img src="../screenshots/17-requisition-signed.png" alt="ใบเบิกอะไหล่ที่เซ็นรับแล้ว"></figure>
+  <div class="zoom" style="left:900px; top:400px; width:315px; height:160px;"><img src="../screenshots/17-requisition-signed.png" alt="" style="width:1180px; margin:-368px 0 0 -778px;"></div>
+  <aside class="notes"><p>ช่างแจ้งเบิก ห้องอะไหล่จ่ายของ ช่างเซ็นรับบนจอ</p><p>ระบบเก็บใบเบิกเป็น PDF ไม่มีกระดาษ</p></aside>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h1>เบิกอะไหล่ 3 ขั้น จบบนแท็บเล็ต</h1>
+  <div class="crop" style="left:72px; top:176px; width:362px; height:290px;"><img src="../screenshots/12-mechanic-parts-request.png" alt="ช่างเลือกอะไหล่แล้วส่งใบเบิก" style="width:556px; margin:-36px 0 0 -97px;"></div>
+  <div class="crop" style="left:459px; top:176px; width:362px; height:279px;"><img src="../screenshots/15-storekeeper-queue.png" alt="ห้องอะไหล่เห็นใบเบิกที่ค้างอยู่" style="width:417px; margin:-36px 0 0 -27px;"></div>
+  <div class="crop" style="left:846px; top:176px; width:362px; height:290px;"><img src="../screenshots/16-mechanic-signs.png" alt="ช่างเซ็นรับของบนแท็บเล็ต" style="width:556px; margin:-104px 0 0 -97px;"></div>
+  <div class="cap" style="left:72px; top:492px; width:362px;"><span class="n">1</span>ช่างแจ้งเบิก</div><div class="cap" style="left:459px; top:492px; width:362px;"><span class="n">2</span>ห้องอะไหล่จ่ายของ</div><div class="cap" style="left:846px; top:492px; width:362px;"><span class="n">3</span>ช่างเซ็นรับ</div>
+  <div class="foot" style="top:590px;">ทุกขั้นมีชื่อและเวลา ไม่มีกระดาษ ไม่มีใครพิมพ์ซ้ำ</div>
+  <aside class="notes"><p>ทีละขั้น: ส่งใบเบิก ห้องอะไหล่เห็นทันที แล้วเซ็นรับ ทุกขั้นมีชื่อและเวลา</p><p>ข้อมูลชุดนี้แหละ ที่กลายเป็น Excel ตอนท้าย</p></aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="words">
+    <h1>รถคันไหน<br>ซ่อมอยู่ หรือ<br>ซ่อมเสร็จแล้ว<br>ดูได้ทันที</h1>
+    <div class="pills"><span class="pill">ซ่อมอยู่</span><span class="pill ok">ซ่อมเสร็จ</span></div>
+  </div>
+  <figure class="shot" data-label="หน้าสถานะรถ"><img src="../screenshots/19c-status-board-end.png" alt="หน้าสถานะรถ"></figure>
+  <div class="zoom" style="left:716px; top:520px; width:501px; height:103px;"><img src="../screenshots/19c-status-board-end.png" alt="" style="width:1037px; margin:-112px 0 0 -518px;"></div>
+  <aside class="notes"><p>เรื่องที่ท่านถามไว้: คันนี้ซ่อมอยู่ หรือเสร็จแล้ว เปิดหน้านี้รู้ทันที ทุกคัน ทุกสาขา</p><p>ตอนนี้ ซ่อมอยู่ 3 คัน ซ่อมเสร็จวันนี้ 3 คัน</p></aside>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h1>สถานะขยับเอง ไม่มีใครต้องกด</h1>
+  <div class="tally"><img src="../screenshots/19c-status-board-end.png" alt="ตัวเลขสถานะรถสี่กล่อง"></div>
+    <div class="flow">
+      <svg viewBox="0 0 1152 400" preserveAspectRatio="xMidYMid meet" aria-label="สถานะรถ: รอซ่อม ไป ซ่อมอยู่ ไป ซ่อมเสร็จ และ รออะไหล่ ระหว่างซ่อม">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5c5d63"/></marker>
+        </defs>
+        <!-- arrows -->
+        <g stroke="#5c5d63" stroke-width="3" fill="none" marker-end="url(#a)">
+          <path d="M40 100H146"/>
+          <path d="M376 100H500"/>
+          <path d="M730 100H854"/>
+          <path d="M575 150V268"/>
+          <path d="M655 268V150"/>
+        </g>
+        <!-- boxes -->
+        <g font-size="34" font-weight="600" text-anchor="middle">
+          <rect x="156" y="50" width="220" height="100" rx="22" fill="#f4f4f5"/><text x="266" y="112" fill="#111113">รอซ่อม</text>
+          <rect x="505" y="50" width="220" height="100" rx="22" fill="#f4f4f5"/><text x="615" y="112" fill="#111113">ซ่อมอยู่</text>
+          <rect x="864" y="50" width="220" height="100" rx="22" fill="#e8f6ed"/><text x="974" y="112" fill="#11692f">ซ่อมเสร็จ</text>
+          <rect x="505" y="278" width="220" height="100" rx="22" fill="#fdf2e8"/><text x="615" y="340" fill="#ad4a08">รออะไหล่</text>
+        </g>
+        <!-- who moves the car, under each arrow -->
+        <g font-size="21" fill="#5c5d63" text-anchor="middle">
+          <text x="92" y="136">เคาน์เตอร์</text><text x="92" y="164">เปิดงานซ่อม</text>
+          <text x="440" y="136">ช่าง</text><text x="440" y="164">บันทึกงาน</text>
+          <text x="795" y="136">เคาน์เตอร์</text><text x="795" y="164">ปิดงาน</text>
+          <text x="490" y="208" text-anchor="end">ช่าง</text><text x="490" y="236" text-anchor="end">แจ้งเบิกอะไหล่</text>
+          <text x="740" y="208" text-anchor="start">ห้องอะไหล่</text><text x="740" y="236" text-anchor="start">จ่ายของ</text>
+        </g>
+      </svg>
+    </div>
+  <div style="height:8px"></div>
+  <aside class="notes"><p>สถานะขยับเองตามงานจริง เปิดงานคือรอซ่อม ช่างบันทึกคือซ่อมอยู่ รอของคือรออะไหล่ ปิดงานคือซ่อมเสร็จ</p><p>ไม่มีใครต้องกดเปลี่ยน</p><p class="cue">[ถ้าถูกถาม: ซ่อมเสร็จแต่เคาน์เตอร์ยังไม่ปิดงาน ระบบยังขึ้นว่าซ่อมอยู่]</p></aside>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h1>คันไหนติดอยู่ เพราะอะไร ก็เห็น</h1>
+  <div class="crop" style="left:72px; top:176px; width:1136px; height:203px;"><img src="../screenshots/19c-status-board-end.png" alt="รถที่รออะไหล่ พร้อมจำนวนวัน" style="width:1581px; margin:-444px 0 0 -26px;"></div>
+  <div class="crop" style="left:836px; top:404px; width:372px; height:261px;"><img src="../screenshots/19c-status-board-end.png" alt="รถที่ซ่อมเสร็จและออกจากอู่วันนี้" style="width:1580px; margin:-346px 0 0 -1181px;"></div>
+  <div class="say" style="left:72px; top:440px;"><span class="pill wait">รออะไหล่</span>รอมากี่วัน ค้างที่ใคร</div>
+  <div class="say" style="left:72px; top:540px;"><span class="pill ok">ซ่อมเสร็จ</span>เสร็จกี่โมง สาขาไหน</div>
+  <aside class="notes"><p>สีส้มคือรถที่ติดอยู่ และบอกเหตุผลด้วย คันนี้รออะไหล่ 2 วัน เพราะห้องอะไหล่ยังไม่จ่าย</p><p>ท่านรู้ว่าต้องตามใคร ไม่ต้องโทรถามอู่</p><p>ทางขวาคือคันที่เสร็จวันนี้ คนขับโทรมา เคาน์เตอร์ตอบได้ทันที</p></aside>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="words">
+    <h1>เจ้าของดู<br>ภาพรวม<br>ได้ทุกวัน</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รถเข้า รถเสร็จ ทุกสาขา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ที่ใช้วันนี้</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รถคันไหน ใครเบิก</li></ul>
+  </div>
+  <figure class="shot" data-label="หน้าภาพรวมประจำวัน"><img src="../screenshots/29-daily-overview-top.png" alt="หน้าภาพรวมประจำวัน"></figure>
+  <aside class="notes"><p>ทุกเช้าเปิดดูเองได้ จากมือถือก็ได้</p><p>รถเข้า รถเสร็จ ใบเบิกค้าง ค่าอะไหล่ ทุกสาขา</p></aside>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h1>ทุกสาขา ทุกคัน ทุกช่าง ในหน้าเดียว</h1>
+  <div class="crop" style="left:72px; top:176px; width:1136px; height:281px;"><img src="../screenshots/29-daily-overview-top.png" alt="ตารางแต่ละสาขา" style="width:1581px; margin:-451px 0 0 -26px;"></div>
+  <div class="crop" style="left:72px; top:470px; width:280px; height:190px;"><img src="../screenshots/29-daily-overview-top.png" alt="ค่าอะไหล่ตามรถ" style="width:1189px; margin:-130px 0 0 -889px;"></div>
+  <div class="crop" style="left:640px; top:470px; width:280px; height:112px;"><img src="../screenshots/29-daily-overview-top.png" alt="ค่าอะไหล่ตามช่าง" style="width:1189px; margin:-330px 0 0 -889px;"></div>
+  <div class="say" style="left:376px; top:540px; font-weight:600;">แยกตามรถ</div>
+  <div class="say" style="left:944px; top:502px; font-weight:600;">แยกตามช่าง</div>
+  <aside class="notes"><p>ทุกสาขาเทียบกันในตารางเดียว ข้างล่างแยกค่าอะไหล่ตามรถ และตามช่าง</p><p>คันไหนหรือช่างคนไหนสูงผิดปกติ เห็นวันนั้นเลย ไม่ต้องรอสิ้นเดือน</p></aside>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h1>รายรับของอู่ ดูได้ทุกวัน</h1>
+  <div class="crop" style="left:72px; top:162px; width:1136px; height:140px;"><img src="../screenshots/21b-revenue-report-end.png" alt="ยอดเรียกเก็บ แยกผู้ถือสัญญากับสหกรณ์" style="width:1278px; margin:-215px 0 0 -71px;"></div>
+  <div class="crop" style="left:72px; top:320px; width:776px; height:326px;"><img src="../screenshots/21b-revenue-report-end.png" alt="ยอดเรียกเก็บแต่ละวัน" style="width:1208px; margin:-348px 0 0 -67px;"></div>
+  <div class="crop" style="left:866px; top:320px; width:342px; height:198px;"><img src="../screenshots/21b-revenue-report-end.png" alt="ต้นทุนอะไหล่และส่วนที่เหลือ" style="width:1448px; margin:-417px 0 0 -1026px;"></div>
+  <div class="say" style="left:866px; top:548px; font-weight:600;">รายวัน รายเดือน รายคัน</div>
+  <div class="fine" style="position:absolute; left:866px; top:596px; margin:0; font-size:19px;">ยอดตามใบแจ้งค่าซ่อม · ข้อมูลสมมติ</div>
+  <aside class="notes"><p>หน้าที่เจ้าของจะเปิดบ่อยที่สุด: ยอดเรียกเก็บ แยกผู้ถือสัญญากับสหกรณ์ หักต้นทุนอะไหล่แล้วเหลือเท่าไร</p><p>ดูได้รายวัน รายเดือน รายคัน</p><p class="cue">[พูดให้ชัด: เป็นยอดตามใบแจ้งค่าซ่อม ไม่ใช่เงินที่รับจริง และต้นทุนยังไม่รวมค่าแรง]</p></aside>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <h1>งานเอกสาร ระบบทำให้เอง</h1>
+  <div class="files">
+    <div class="file"><span class="kind">XLSX</span><b>รายงาน<br>การเบิกอะไหล่</b><small>สรุปต่ออะไหล่<br>และรายการเบิกทุกใบ</small></div>
+    <div class="file"><span class="kind">XLSX</span><b>รายงาน<br>รายได้</b><small>รายวัน รายเดือน<br>รายคัน</small></div>
+    <div class="file"><span class="kind">XLSX</span><b>งานซ่อม<br>ที่ปิดแล้ว</b><small>ยอดที่ผู้ถือสัญญา<br>ต้องจ่าย</small></div>
+    <div class="file"><span class="kind pdf">PDF</span><b>ใบเบิก<br>ที่เซ็นรับแล้ว</b><small>เก็บทุกใบ<br>เปิดดูย้อนหลังได้</small></div>
+  </div>
+  <div class="foot" style="top:590px;">เลือกสาขา เลือกช่วงวัน กดครั้งเดียว <span style="color:#ad4a08;">ไม่มีใครต้องพิมพ์</span></div>
+  <aside class="notes"><p>นี่คือคำตอบของสไลด์ที่ 2</p><p>Excel สามไฟล์ กับ PDF ใบเบิกทุกใบ ระบบทำให้เอง เลือกสาขา เลือกวัน กดครั้งเดียว</p></aside>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="words" style="width:330px;">
+    <h1 style="font-size:46px;">Excel อะไหล่<br>ออกให้เอง</h1>
+    <div class="tagline" style="font-size:22px;">ไม่ต้องพิมพ์เองอีกต่อไป</div>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>อะไหล่ จำนวน ราคา</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>ของคงเหลือ</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>รวมยอดให้เสร็จ</li></ul>
+    <div class="fine">ไฟล์จริงจากระบบ · ข้อมูลสมมติ</div>
+  </div>
+  <div class="xl" style="left:432px; top:66px; width:800px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>parts-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:5.30%"><col style="width:28.79%"><col style="width:9.09%"><col style="width:9.09%"><col style="width:11.36%"><col style="width:12.12%"><col style="width:24.24%"></colgroup>
+<tr><td class="y b" colspan="7">รายงานการเบิกอะไหล่ · สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด (ตัวอย่าง)</td></tr>
+<tr><td class="y" colspan="7">สาขา: ทุกสาขา  ·  1 ธันวาคม 2569 ถึง 10 ธันวาคม 2569</td></tr>
+<tr><td class="h">ลำดับ</td><td class="h">อะไหล่</td><td class="h">จำนวนที่เบิก (ชิ้น)</td><td class="h">คงเหลือ (ชิ้น)</td><td class="h">ราคาต่อหน่วย (บาท)</td><td class="h">รวม (บาท)</td><td class="h">หมายเหตุ</td></tr>
+<tr><td class="amt">1</td><td>น็อตล้อ</td><td class="amt">10</td><td></td><td class="amt">25.00</td><td class="amt">250.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">2</td><td>ผ้าเช็ดมือ</td><td class="amt">5</td><td></td><td></td><td></td><td>เบิก 1 ครั้ง · ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr><td class="amt">3</td><td>น้ำมันเกียร์ 1 ลิตร</td><td class="amt">3</td><td></td><td class="amt">260.00</td><td class="amt">780.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">4</td><td>ยางรถสันดาป (ตัวอย่าง)</td><td class="amt">2</td><td class="amt">38</td><td class="amt">1,650.00</td><td class="amt">3,300.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">5</td><td>โช้คอัพหน้า</td><td class="amt">2</td><td></td><td class="amt">1,450.00</td><td class="amt">2,900.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">6</td><td>โช้คอัพหลัง</td><td class="amt">2</td><td></td><td class="amt">1,200.00</td><td class="amt">2,400.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">7</td><td>น้ำมันเครื่อง 4 ลิตร (ตัวอย่าง)</td><td class="amt">2</td><td></td><td class="amt">650.00</td><td class="amt">1,300.00</td><td>เบิก 2 ครั้ง</td></tr>
+<tr><td class="amt">8</td><td>ลูกหมากปีกนกล่าง</td><td class="amt">2</td><td></td><td class="amt">520.00</td><td class="amt">1,040.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">9</td><td>น้ำยาแอร์ R134a</td><td class="amt">2</td><td></td><td class="amt">450.00</td><td class="amt">900.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">10</td><td>บูชปีกนก</td><td class="amt">2</td><td></td><td class="amt">180.00</td><td class="amt">360.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">11</td><td>กรองน้ำมันเครื่อง</td><td class="amt">2</td><td></td><td class="amt">120.00</td><td class="amt">240.00</td><td>เบิก 2 ครั้ง</td></tr>
+<tr><td class="amt">12</td><td>สเปรย์หล่อลื่น</td><td class="amt">2</td><td></td><td></td><td></td><td>เบิก 1 ครั้ง · ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr><td class="amt">13</td><td>หม้อน้ำ</td><td class="amt">1</td><td></td><td class="amt">2,600.00</td><td class="amt">2,600.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">14</td><td>แบตเตอรี่ 12V</td><td class="amt">1</td><td></td><td class="amt">2,100.00</td><td class="amt">2,100.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr><td class="amt">15</td><td>วาล์วแก๊ส LPG</td><td class="amt">1</td><td></td><td class="amt">1,350.00</td><td class="amt">1,350.00</td><td>เบิก 1 ครั้ง</td></tr>
+<tr class="more"><td colspan="7">⋮ &nbsp; อีก 7 แถว</td></tr>
+<tr><td class="y b amt" colspan="2">รวมทั้งหมด</td><td class="amt y b">45</td><td class="y b amt"></td><td class="y b amt"></td><td class="amt y b">22,655.00</td><td class="y b amt">ไม่รวม 2 รายการที่ไม่มีราคา</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab on">สรุป</span><span class="tab">รายการเบิก</span></div>
+  </div>
+  <aside class="notes"><p>ไฟล์แรก Excel อะไหล่ หัวเหลืองแบบที่ใช้อยู่ อะไหล่ จำนวน คงเหลือ ราคา ยอดรวม</p><p class="ask">ถาม: ใกล้กับไฟล์ที่ใช้อยู่ไหม อยากเพิ่มหรือตัดคอลัมน์ไหน</p></aside>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h1 style="font-size:46px;">ทุกใบเบิก: รถคันไหน ช่างคนไหน ใครจ่ายของ</h1>
+  <div class="xl" style="left:40px; top:150px; width:1200px; font-size:11.6px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>parts-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:3.74%"><col style="width:6.42%"><col style="width:6.95%"><col style="width:6.95%"><col style="width:13.90%"><col style="width:13.90%"><col style="width:4.81%"><col style="width:6.42%"><col style="width:6.95%"><col style="width:8.56%"><col style="width:8.56%"><col style="width:12.83%"></colgroup>
+<tr><td class="y b" colspan="12">รายงานการเบิกอะไหล่ · สหกรณ์ราชพฤกษ์แท็กซี่ จำกัด (ตัวอย่าง)</td></tr>
+<tr><td class="y" colspan="12">สาขา: ทุกสาขา  ·  1 ธันวาคม 2569 ถึง 10 ธันวาคม 2569</td></tr>
+<tr><td class="h">ลำดับ</td><td class="h">วัน/เดือน/ปี</td><td class="h">สาขา</td><td class="h">ทะเบียนรถ</td><td class="h">งานซ่อม</td><td class="h">อะไหล่</td><td class="h">จำนวน</td><td class="h">ราคาต่อหน่วย (บาท)</td><td class="h">จำนวนเงิน (บาท)</td><td class="h">ช่างผู้เซ็นรับ</td><td class="h">ผู้จ่ายของ</td><td class="h">หมายเหตุ</td></tr>
+<tr><td class="amt">1</td><td>04/12/2569</td><td>สาขา 1</td><td>ทง7008</td><td>V-1005 · เปลี่ยนโช้คอัพหลัง</td><td>โช้คอัพหลัง</td><td class="amt">2</td><td class="amt">1,200.00</td><td class="amt">2,400.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">2</td><td>05/12/2569</td><td>สาขา 1</td><td>ทค5521</td><td>V-1006 · เปลี่ยนแบตเตอรี่ 12V</td><td>แบตเตอรี่ 12V</td><td class="amt">1</td><td class="amt">2,100.00</td><td class="amt">2,100.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">3</td><td>05/12/2569</td><td>สาขา 1</td><td>ของใช้ในอู่</td><td></td><td>สเปรย์หล่อลื่น</td><td class="amt">2</td><td></td><td></td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td>ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr><td class="amt">4</td><td>06/12/2569</td><td>สาขา 1</td><td>ทจ2215</td><td>V-1007 · ถ่ายน้ำมันเครื่องพร้อมกรอง</td><td>น้ำมันเครื่อง 4 ลิตร (ตัวอย่าง)</td><td class="amt">1</td><td class="amt">650.00</td><td class="amt">650.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">5</td><td>06/12/2569</td><td>สาขา 1</td><td>ทจ2215</td><td>V-1007 · ถ่ายน้ำมันเครื่องพร้อมกรอง</td><td>กรองน้ำมันเครื่อง</td><td class="amt">1</td><td class="amt">120.00</td><td class="amt">120.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">6</td><td>06/12/2569</td><td>สาขา 1</td><td>ทจ2215</td><td>V-1007 · เปลี่ยนสายพานหน้าเครื่อง</td><td>สายพานหน้าเครื่อง</td><td class="amt">1</td><td class="amt">480.00</td><td class="amt">480.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">7</td><td>06/12/2569</td><td>สาขา 2</td><td>ทฉ4103</td><td>V-1008 · เปลี่ยนน้ำมันเกียร์</td><td>น้ำมันเกียร์ 1 ลิตร</td><td class="amt">3</td><td class="amt">260.00</td><td class="amt">780.00</td><td>ประเสริฐ ตัวอย่าง</td><td>มาลี ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">8</td><td>07/12/2569</td><td>สาขา 1</td><td>1ทค5520</td><td>V-1009 · เปลี่ยนยางหน้า 2 เส้น</td><td>ยางรถสันดาป (ตัวอย่าง)</td><td class="amt">2</td><td class="amt">1,650.00</td><td class="amt">3,300.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">9</td><td>07/12/2569</td><td>สาขา 1</td><td>ทข3412</td><td>V-1010 · เติมน้ำยาแอร์</td><td>น้ำยาแอร์ R134a</td><td class="amt">2</td><td class="amt">450.00</td><td class="amt">900.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">10</td><td>08/12/2569</td><td>สาขา 1</td><td>ทฉ4102</td><td>V-1012 · เปลี่ยนผ้าเบรกหลัง</td><td>ผ้าเบรกหลัง (ชุด)</td><td class="amt">1</td><td class="amt">750.00</td><td class="amt">750.00</td><td>สมชาย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">11</td><td>08/12/2569</td><td>สาขา 1</td><td>ทฉ4102</td><td>V-1012 · ซ่อมระบบแก๊ส</td><td>วาล์วแก๊ส LPG</td><td class="amt">1</td><td class="amt">1,350.00</td><td class="amt">1,350.00</td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td></td></tr>
+<tr><td class="amt">12</td><td>08/12/2569</td><td>สาขา 1</td><td>ของใช้ในอู่</td><td></td><td>ผ้าเช็ดมือ</td><td class="amt">5</td><td></td><td></td><td>วิชัย ตัวอย่าง</td><td>วิไล ตัวอย่าง</td><td>ไม่อยู่ในรายการอะไหล่ ไม่มีราคา</td></tr>
+<tr class="more"><td colspan="12">⋮ &nbsp; อีก 11 แถว</td></tr>
+<tr><td class="y b amt" colspan="6">รวมทั้งหมด</td><td class="amt y b">45</td><td class="y b amt"></td><td class="amt y b">22,655.00</td><td class="y b amt"></td><td class="y b amt"></td><td class="y b amt">ไม่รวม 2 รายการที่ไม่มีราคา</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab">สรุป</span><span class="tab on">รายการเบิก</span></div>
+  </div>
+  <aside class="notes"><p>แผ่นที่สองของไฟล์เดียวกัน ทุกบรรทัดของทุกใบเบิก</p><p>รถคันไหน ช่างคนไหน ใครจ่ายของ กรองได้ทุกคอลัมน์</p></aside>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <h1 style="font-size:46px;">รายได้ รายวัน รายเดือน รายคัน</h1>
+  <div class="xl" style="left:40px; top:150px; width:1200px; font-size:12.5px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>revenue-report-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:7.78%"><col style="width:5.56%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:8.89%"><col style="width:6.67%"></colgroup>
+<tr><td class="h">วันที่</td><td class="h">งานที่ปิด</td><td class="h">ผู้ถือสัญญา: ค่างาน</td><td class="h">ผู้ถือสัญญา: ค่าอะไหล่</td><td class="h">ผู้ถือสัญญา: รวม</td><td class="h">สหกรณ์: ค่างาน</td><td class="h">สหกรณ์: ค่าอะไหล่</td><td class="h">สหกรณ์: รวม</td><td class="h">รวมทั้งสองฝ่าย</td><td class="h">ค่าอะไหล่ (ต้นทุน)</td><td class="h">เหลือหลังหักอะไหล่</td><td class="h">อะไหล่ไม่มีราคา</td></tr>
+<tr><td>04/12/2569</td><td class="amt">1</td><td class="amt">800.00</td><td class="amt">2,400.00</td><td class="amt">3,200.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">3,200.00</td><td class="amt">2,400.00</td><td class="amt">800.00</td><td class="amt">0</td></tr>
+<tr><td>05/12/2569</td><td class="amt">1</td><td class="amt">100.00</td><td class="amt">2,100.00</td><td class="amt">2,200.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">2,200.00</td><td class="amt">2,100.00</td><td class="amt">100.00</td><td class="amt">0</td></tr>
+<tr><td>06/12/2569</td><td class="amt">2</td><td class="amt">650.00</td><td class="amt">1,260.00</td><td class="amt">1,910.00</td><td class="amt">300.00</td><td class="amt">770.00</td><td class="amt">1,070.00</td><td class="amt">2,980.00</td><td class="amt">2,030.00</td><td class="amt">950.00</td><td class="amt">0</td></tr>
+<tr><td>07/12/2569</td><td class="amt">2</td><td class="amt">1,400.00</td><td class="amt">4,200.00</td><td class="amt">5,600.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">5,600.00</td><td class="amt">4,200.00</td><td class="amt">1,400.00</td><td class="amt">0</td></tr>
+<tr><td>08/12/2569</td><td class="amt">2</td><td class="amt">1,050.00</td><td class="amt">2,100.00</td><td class="amt">3,150.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">3,150.00</td><td class="amt">2,100.00</td><td class="amt">1,050.00</td><td class="amt">0</td></tr>
+<tr><td>09/12/2569</td><td class="amt">2</td><td class="amt">1,150.00</td><td class="amt">1,715.00</td><td class="amt">2,865.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">2,865.00</td><td class="amt">1,715.00</td><td class="amt">1,150.00</td><td class="amt">0</td></tr>
+<tr><td>10/12/2569</td><td class="amt">3</td><td class="amt">1,200.00</td><td class="amt">3,800.00</td><td class="amt">5,000.00</td><td class="amt">300.00</td><td class="amt">770.00</td><td class="amt">1,070.00</td><td class="amt">6,070.00</td><td class="amt">4,570.00</td><td class="amt">1,500.00</td><td class="amt">0</td></tr>
+<tr><td class="y b amt">รวม</td><td class="amt y b">13</td><td class="amt y b">6,350.00</td><td class="amt y b">17,575.00</td><td class="amt y b">23,925.00</td><td class="amt y b">600.00</td><td class="amt y b">1,540.00</td><td class="amt y b">2,140.00</td><td class="amt y b">26,065.00</td><td class="amt y b">19,115.00</td><td class="amt y b">6,950.00</td><td class="amt y b">0</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab on">รายวัน</span><span class="tab">รายเดือน</span><span class="tab">รายคัน</span></div>
+  </div>
+  <div class="foot" style="top:520px; font-size:25px;">แยกส่วนของผู้ถือสัญญา กับส่วนที่สหกรณ์รับผิดชอบ · เห็นยอดที่เหลือหลังหักค่าอะไหล่</div>
+  <aside class="notes"><p>ไฟล์รายได้ รายวัน รายเดือน รายคัน แยกผู้ถือสัญญากับสหกรณ์ และเหลือหลังหักอะไหล่</p><p class="ask">ถาม: อยากเห็นตัวเลขไหนเพิ่ม ปรับได้ก่อนเริ่มทดลอง</p></aside>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="words" style="width:400px;">
+    <h1 style="font-size:46px;">ยอดเรียกเก็บ<br>ของแต่ละคัน<br>ไม่ต้องรวมเอง</h1>
+    <ul class="ticks"><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>หนึ่งแถว ต่อหนึ่งงานซ่อม</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เรียกเก็บจากใคร เท่าไร</li><li><svg class="i" viewBox="0 0 24 24"><use href="#check"/></svg>เลือกช่วงวันได้</li></ul>
+    <div class="fine">ไฟล์จริงจากระบบ · ข้อมูลสมมติ</div>
+  </div>
+  <div class="xl" style="left:520px; top:100px; width:700px; font-size:15px;">
+    <div class="xl-bar"><span class="xl-ico">X</span>office-file-2026-12-01_2026-12-10.xlsx<span class="xl-auto">ระบบสร้างให้</span></div>
+    <table><colgroup><col style="width:12.50%"><col style="width:15.00%"><col style="width:17.50%"><col style="width:37.50%"><col style="width:17.50%"></colgroup>
+<tr><td class="h">เลขที่งานซ่อม</td><td class="h">วันที่ปิด</td><td class="h">ทะเบียน</td><td class="h">เรียกเก็บจาก</td><td class="h">ผู้ถือสัญญาต้องจ่าย (บาท)</td></tr>
+<tr><td>V-1005</td><td>04/12/2569</td><td>ทง7008</td><td>เสาวนีย์ ตัวอย่าง</td><td class="amt">3,200.00</td></tr>
+<tr><td>V-1006</td><td>05/12/2569</td><td>ทค5521</td><td>สมพงษ์ ตัวอย่าง</td><td class="amt">2,200.00</td></tr>
+<tr><td>V-1007</td><td>06/12/2569</td><td>ทจ2215</td><td>อำนาจ ตัวอย่าง</td><td class="amt">830.00</td></tr>
+<tr><td>V-1008</td><td>06/12/2569</td><td>ทฉ4103</td><td>รัตนา ตัวอย่าง</td><td class="amt">1,080.00</td></tr>
+<tr><td>V-1009</td><td>07/12/2569</td><td>1ทค5520</td><td>มานพ ตัวอย่าง</td><td class="amt">4,100.00</td></tr>
+<tr><td>V-1010</td><td>07/12/2569</td><td>ทข3412</td><td>สุรชัย ตัวอย่าง</td><td class="amt">1,500.00</td></tr>
+<tr><td>V-1011</td><td>08/12/2569</td><td>ทง7009</td><td>วันเพ็ญ ตัวอย่าง</td><td class="amt">150.00</td></tr>
+<tr><td>V-1012</td><td>08/12/2569</td><td>ทฉ4102</td><td>ณรงค์ ตัวอย่าง</td><td class="amt">3,000.00</td></tr>
+<tr><td>V-1014</td><td>09/12/2569</td><td>ทจ2216</td><td>พิศมัย ตัวอย่าง</td><td class="amt">2,450.00</td></tr>
+<tr><td>V-1017</td><td>09/12/2569</td><td>ทก1202</td><td>สายใจ ตัวอย่าง</td><td class="amt">415.00</td></tr>
+<tr><td>V-1018</td><td>10/12/2569</td><td>ทฌ8120</td><td>อุไร ตัวอย่าง</td><td class="amt">3,700.00</td></tr>
+<tr><td>V-1023</td><td>10/12/2569</td><td>ทก1201</td><td>บุญมี ตัวอย่าง</td><td class="amt">1,300.00</td></tr>
+</table>
+    <div class="xl-tabs"><span class="tab on">งานซ่อมที่ปิดแล้ว</span></div>
+  </div>
+  <aside class="notes"><p>ไฟล์สำหรับสำนักงาน หนึ่งแถวต่อหนึ่งงานซ่อม เรียกเก็บใคร เท่าไร</p><p class="ask">ถาม: ทุกวันนี้ค่าซ่อมไปถึงโปรแกรมผ่อนรถอย่างไร ใครเป็นคนพิมพ์</p></aside>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <h1>แต่ละคนเห็นเฉพาะงานของตัวเอง</h1>
+  <div class="center" style="gap:16px;">
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#wrench"/></svg>ช่าง<span class="tag">ไม่เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#package"/></svg>ห้องอะไหล่<span class="tag">ไม่เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#calendar"/></svg>ฝ่ายขาย<span class="tag">ไม่เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#monitor"/></svg>เคาน์เตอร์<span class="tag yes">เห็นราคา</span></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#chart"/></svg>ผู้บริหาร<span class="tag yes">เห็นราคา</span></div>
+  </div>
+  <aside class="notes"><p>ช่าง ห้องอะไหล่ ฝ่ายขาย ไม่เห็นราคา เคาน์เตอร์กับผู้บริหารเห็น</p><p>พนักงานเห็นเฉพาะสาขาตัวเอง ท่านเห็นทุกสาขา</p><p class="ask">ถาม: แบ่งแบบนี้ตรงกับที่ต้องการไหม</p></aside>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <h1>ข้อมูลเป็นของสหกรณ์<br>เราอ่านอย่างเดียว</h1>
+  <div class="center">
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#eye"/></svg>อ่านอย่างเดียว<small>ไม่แก้โปรแกรมเดิม</small></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#pen"/></svg>เริ่มเมื่อท่านลงนาม<small>หนังสืออนุญาตใช้ข้อมูล</small></div>
+    <div class="tile"><svg class="i" viewBox="0 0 24 24"><use href="#back"/></svg>หยุดได้ ได้ข้อมูลคืน<small>แล้วลบภายใน 30 วัน</small></div>
+  </div>
+  <aside class="notes"><p>สามข้อ: เราอ่านอย่างเดียว ไม่แก้โปรแกรมเดิม</p><p>ไม่มีข้อมูลจริงเข้าระบบจนกว่าท่านลงนาม</p><p>หยุดเมื่อไร ได้ข้อมูลคืน แล้วลบภายใน 30 วัน</p><p class="cue">[ร่างหนังสืออนุญาตยังต้องให้ผู้รู้กฎหมายตรวจ]</p></aside>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <h1>ทดลองฟรี 14 วัน แล้วค่อยตกลงราคากัน</h1>
+  <div style="flex:1; display:flex; gap:28px;">
+    <div class="price"><div class="who">Fleetio · โปรแกรมจากสหรัฐอเมริกา</div><div class="fig">เริ่มต้น $4</div><div class="unit">ต่อคัน ต่อเดือน</div></div>
+    <div class="price ours"><div class="who">สมุดซ่อม</div><div class="fig">ฟรี 14 วัน</div><div class="unit">จากนั้น ต่อคัน ต่อเดือน<br>ตกลงราคาร่วมกัน</div></div>
+  </div>
+  <div class="source">ที่มา: fleetio.com/pricing ตรวจสอบเมื่อ 10 ธ.ค. 2569 · มี 3 แพ็กเกจ $4 / $7 / $10 · ราคาที่แสดงสำหรับกลุ่มรถ 5 คัน จ่ายรายปี ราคาจริงขึ้นกับจำนวนรถ</div>
+  <aside class="notes"><p>โปรแกรมต่างประเทศอย่าง Fleetio เริ่มที่ 4 ดอลลาร์ ต่อคัน ต่อเดือน</p><p>เราคิดต่อคันต่อเดือนเหมือนกัน แต่ขอให้ลองฟรี 14 วันก่อน แล้วค่อยตกลงราคา</p><p>ครบ 14 วัน ยังใช้ฟรีต่อจนกว่าจะตกลงเป็นลายลักษณ์อักษร</p><p class="cue">[อย่าแปลงเป็นเงินบาท อย่าคูณจำนวนรถ]</p></aside>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <h1>เริ่มได้ใน 4 ขั้น</h1>
+  <div class="center" style="gap:14px;">
+    <div class="tile"><span class="n">1</span>เชื่อมข้อมูล<small>เริ่มวันที่ลงนาม</small></div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><span class="n">2</span>สอนพนักงาน<small>ที่สาขา</small></div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><span class="n">3</span>ใช้จริง 14 วัน<small>สาขาเดียว</small></div><svg class="i go" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+    <div class="tile"><span class="n">4</span>นัดคุยกัน<small>ใช้ต่อ หรือหยุด</small></div>
+  </div>
+  <div class="strip" style="margin:0 0 14px;">วันนี้ยังไม่ได้เชื่อมกับโปรแกรมของสหกรณ์ · หลังทดลอง: เชื่อม LINE ของสหกรณ์ ให้คนขับนัดซ่อม</div>
+  <aside class="notes"><p>บอกตรง ๆ: วันนี้ยังไม่ได้เชื่อมกับโปรแกรมของสหกรณ์</p><p>เชื่อมข้อมูลเริ่มวันที่ลงนาม ยังไม่นับวัน แล้วสอนพนักงานที่สาขา ใช้จริง 14 วัน สาขาเดียว แล้วนัดคุยกัน</p><p>LINE ให้คนขับนัดซ่อม เชื่อมกับ LINE ของสหกรณ์หลังช่วงทดลอง</p></aside>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <h1>วันนี้ขอ 3 อย่าง</h1>
+  <div class="asks">
+    <div class="ask"><span class="n">1</span>ชื่อผู้มีอำนาจลงนาม</div>
+    <div class="ask"><span class="n">2</span>สาขาที่จะทดลองใช้</div>
+    <div class="ask"><span class="n">3</span><span>รับร่างหนังสืออนุญาตกลับไปอ่าน<small>ยังไม่ต้องเซ็นวันนี้</small></span></div>
+    <div class="blank">นัดคุยครั้งต่อไป<i>&nbsp;</i></div>
+  </div>
+  <aside class="notes"><p>วันนี้ขอสามอย่าง: ชื่อผู้มีอำนาจลงนาม สาขาที่จะทดลอง และรับร่างหนังสืออนุญาตกลับไปอ่าน ยังไม่ต้องเซ็นวันนี้</p><p class="cue">[เขียนวันนัดครั้งหน้าลงในช่องว่าง แล้วเปิดระบบให้ดูจริง]</p></aside>
+</section>
+
+<div class="help">→ ถัดไป · ← ย้อนกลับ · F เต็มจอ · N โน้ตผู้พูด</div>
+
+<script>
+(function () {
+  var slides = [].slice.call(document.querySelectorAll(".slide"));
+  slides.forEach(function (s, i) {
+    var n = document.createElement("div"); n.className = "num"; n.textContent = ("0" + (i + 1)).slice(-2) + " / " + slides.length; s.appendChild(n);
+  });
+  // A screenshot that is not delivered yet becomes a marked gap, never a broken image.
+  [].forEach.call(document.querySelectorAll(".shot img"), function (img) {
+    function gap() {
+      var f = img.parentNode; f.classList.add("waiting");
+      f.innerHTML = "<b>รอภาพหน้าจอ</b><span>" + f.dataset.label + "</span>";
+    }
+    if (img.complete && !img.naturalWidth) gap(); else img.addEventListener("error", gap);
+  });
+
+  if (location.search.indexOf("notes") > -1) {            // the notes hand-out
+    document.body.classList.add("notes-print");
+    var style = document.createElement("style"); style.textContent = "@page { size: 1280px 1000px; margin: 0; }"; document.head.appendChild(style);
+    slides.forEach(function (s) {
+      var page = document.createElement("div"); page.className = "page";
+      s.parentNode.insertBefore(page, s); page.appendChild(s); page.appendChild(s.querySelector(".notes"));
+    });
+    return;
+  }
+
+  var at = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+  function show(i) {
+    at = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle("on", k === at); });
+    try { history.replaceState(null, "", "#" + (at + 1)); } catch (e) { /* a page with no address of its own */ }
+  }
+  function fit() {
+    document.documentElement.style.setProperty("--fit", Math.min(innerWidth / 1280, innerHeight / 720));
+  }
+  addEventListener("resize", fit); fit(); show(at);
+  addEventListener("keydown", function (e) {
+    if (["ArrowRight", "PageDown", " ", "Enter"].indexOf(e.key) > -1) { e.preventDefault(); show(at + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].indexOf(e.key) > -1) { e.preventDefault(); show(at - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "n" || e.key === "N" || e.key === "ื") document.body.classList.toggle("show-notes");
+    else if (e.key === "f" || e.key === "F" || e.key === "ด") {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+    }
+  });
+  document.addEventListener("fullscreenchange", function () { document.body.classList.toggle("full", !!document.fullscreenElement); });
+  addEventListener("click", function (e) { show(at + (e.clientX < innerWidth / 3 ? -1 : 1)); });
+})();
+</script>
+</body>
+</html>
