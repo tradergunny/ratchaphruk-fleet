@@ -193,6 +193,16 @@ Before a demo, wipe it and seed it again so that "today" is the day of the demo 
 (set -a; . ./.env.demo.local; set +a; DEMO_DATA=1 SEED_RESET=1 npm run db:seed)
 ```
 
+## The pilot address
+
+https://ratchaphruk-fleet-pilot.vercel.app, for the workshop's own data during the pilot (M9 decisions 41 and 45). It is a second Vercel project, `ratchaphruk-fleet-pilot`, built from the same repo and branch as the demo and set up the same way, with three differences:
+
+- Its own Neon database, `ratchaphruk-fleet-pilot`, in Singapore. Nothing is shared with the demo's.
+- No `DEMO_DATA`, and its own `AUTH_SECRET`. It was never seeded: `npm run workshop:setup` made its Workshop, one Branch and one Manager, so none of the logins in this file work there.
+- It holds the owner's list of cars, loaded with `--without-people`. Names and phones go in only once the data permission is signed ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)), with `--permission-signed`.
+
+A push to `main` deploys both addresses and applies the migrations to both databases. Never run the seed, or anything with `DEMO_DATA=1` or `SEED_RESET=1`, against the pilot database.
+
 ## Importing the workshop's cars
 
 We copy the workshop's list of cars, Cooperatives and Contract Holders from a CSV file exported from their own program ([issue 22](https://github.com/tradergunny/ratchaphruk-fleet/issues/22)). We run it; there is no upload screen. Their program stays the official record, and we never write to it.
