@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   CalendarDays,
   CarFront,
   ChevronRight,
@@ -182,6 +183,12 @@ async function Counter({
             {tHome("whichCar")}
           </h1>
           <PlateSearch initial={typed} />
+          {can(session.role, "cars.list") && (
+            <Link href="/cars" className="mt-3 flex min-h-11 w-fit items-center gap-1 font-medium text-primary hover:underline">
+              {tHome("allCars")}
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          )}
         </div>
         {!plate && <Image src={taxi} alt="" priority className="mx-auto h-auto w-full max-w-[440px]" />}
       </section>

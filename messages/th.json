@@ -70,7 +70,8 @@
     "closedOf": "{closed} จาก {total} คัน",
     "latestBills": "บิลล่าสุด",
     "noBills": "ยังไม่มีบิล",
-    "workAndMore": "{title} และอีก {count} งาน"
+    "workAndMore": "{title} และอีก {count} งาน",
+    "allCars": "รถทั้งหมด"
   },
   "cars": {
     "plateLabel": "ทะเบียนรถ",
@@ -932,7 +933,8 @@
     "openVisit": "ดูงานซ่อม",
     "otherBranch": "ซ่อมที่สาขาอื่น",
     "link": "ประวัติรถ",
-    "photos": "รูปถ่าย {count} รูป"
+    "photos": "รูปถ่าย {count} รูป",
+    "trailCars": "รถทั้งหมด"
   },
   "photos": {
     "title": "รูปถ่าย {count, plural, =0 {} other {(#)}}",
@@ -1241,6 +1243,33 @@
     "aside": "รถในอู่วันนี้ และรถที่ออกจากอู่วันนี้",
     "reqWaiting": "ใบเบิกรอห้องอะไหล่ {wait}",
     "reqHanded": "ใบเบิกรอช่างเซ็นรับ {wait}",
-    "since": "ตั้งแต่ {time}"
+    "since": "ตั้งแต่ {time}",
+    "allCars": "รถทั้งหมด"
+  },
+  "carList": {
+    "title": "รถทั้งหมด",
+    "total": "{count, number} คัน",
+    "found": "พบ {count, number} คัน",
+    "searchLabel": "ค้นหา",
+    "searchPlaceholder": "ทะเบียน หรือชื่อผู้เช่า",
+    "cooperative": "สหกรณ์",
+    "portfolio": "พอร์ต",
+    "brand": "ยี่ห้อ",
+    "rentalStatus": "สถานะเช่า",
+    "all": "ทั้งหมด",
+    "show": "ดู",
+    "clear": "ล้างตัวกรอง",
+    "colCar": "รถ",
+    "colRenter": "ผู้เช่า",
+    "colCooperative": "สหกรณ์ · พอร์ต",
+    "colRentalStatus": "สถานะเช่า",
+    "noRenter": "ยังไม่มีผู้เช่า",
+    "noStatus": "ไม่ระบุ",
+    "empty": "ไม่พบรถตามที่เลือก",
+    "range": "{from, number}–{to, number} จาก {total, number} คัน",
+    "previous": "ก่อนหน้า",
+    "next": "ถัดไป",
+    "pagesLabel": "หน้ารายการรถ",
+    "back": "กลับหน้าแรก"
   }
 }

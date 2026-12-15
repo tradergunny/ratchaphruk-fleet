@@ -236,10 +236,13 @@ describe("a bad row never stops the rest", () => {
       "no plate",
       "a new car needs its Cooperative",
       'the contract start "next week" is not a date',
-      "the phone is not a phone number",
+      "created",
       "a phone without the Renter's name",
       "created",
     ]);
+    // A phone that is not one is left out; its Renter is still read.
+    expect(report.phonesUnread).toBe(1);
+    expect(await periods(badPhone)).toEqual([{ name: "ผู้ถือ ก", phone: null, startsOn: TODAY, endsOn: null }]);
   });
 });
 
@@ -398,6 +401,12 @@ describe("the owner's own Excel list (decisions 42 to 47)", () => {
     expect(await periods(returned)).toEqual([]);
     expect(await periods(seized)).toEqual([]);
     expect(await periods(rented)).toEqual([{ name: "สมมติ คนเช่า", phone: "0810000199", startsOn: TODAY, endsOn: null }]);
+  });
+
+  it("gives a mobile number back the leading 0 that Excel dropped", async () => {
+    const p = plate();
+    await loadList(ownerList(ownerRow(p, { phone: "810000197" })));
+    expect(await periods(p)).toEqual([{ name: "สมมติ คนเช่า", phone: "0810000197", startsOn: TODAY, endsOn: null }]);
   });
 
   it("a row whose cells have slipped sideways is rejected, and names no Cooperative", async () => {

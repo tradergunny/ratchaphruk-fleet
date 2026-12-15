@@ -70,7 +70,8 @@
     "closedOf": "{closed} of {total} cars",
     "latestBills": "Latest bills",
     "noBills": "No bills yet",
-    "workAndMore": "{title} and {count} more"
+    "workAndMore": "{title} and {count} more",
+    "allCars": "All cars"
   },
   "cars": {
     "plateLabel": "Plate",
@@ -932,7 +933,8 @@
     "openVisit": "Open visit",
     "otherBranch": "Repaired at another Branch",
     "link": "Car history",
-    "photos": "{count, plural, one {# photo} other {# photos}}"
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "trailCars": "All cars"
   },
   "photos": {
     "title": "Photos {count, plural, =0 {} other {(#)}}",
@@ -1241,6 +1243,33 @@
     "aside": "Cars in the workshop today, and cars that left today",
     "reqWaiting": "Requisition with the parts room {wait}",
     "reqHanded": "Requisition awaiting signature {wait}",
-    "since": "since {time}"
+    "since": "since {time}",
+    "allCars": "All cars"
+  },
+  "carList": {
+    "title": "All cars",
+    "total": "{count, number} cars",
+    "found": "{count, number} found",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Plate, or the Renter's name",
+    "cooperative": "Cooperative",
+    "portfolio": "Portfolio",
+    "brand": "Make",
+    "rentalStatus": "Rental status",
+    "all": "All",
+    "show": "Show",
+    "clear": "Clear filters",
+    "colCar": "Car",
+    "colRenter": "Renter",
+    "colCooperative": "Cooperative · Portfolio",
+    "colRentalStatus": "Rental status",
+    "noRenter": "No Renter yet",
+    "noStatus": "Not stated",
+    "empty": "No car matches",
+    "range": "{from, number}–{to, number} of {total, number} cars",
+    "previous": "Previous",
+    "next": "Next",
+    "pagesLabel": "Pages of the car list",
+    "back": "Back to home"
   }
 }

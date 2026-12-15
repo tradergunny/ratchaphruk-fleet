@@ -34,6 +34,8 @@ import { isValidPhone, normalizePhone, normalizePlate } from "@/lib/normalize";
  *   any other column: it leaves what we hold as it is.
  * - A name on a car whose Rental status is คืนรถ or รถยึด is not its Renter
  *   and is left out (decision 43).
+ * - A phone that is not a phone number is left out and counted; its Renter
+ *   is still read.
  * - withoutPeople leaves every name, phone and contract date in the file
  *   unread: the cars go in before the data permission is signed (decision
  *   45, issue 35).
@@ -238,6 +240,8 @@ export type ImportReport = {
   withoutPeople: boolean;
   /** Names left out because the car's Rental status says it is not rented (decision 43). */
   namesNotRented: number;
+  /** Phones left out because they are not phone numbers; the name was still read. */
+  phonesUnread: number;
   counts: Record<RowOutcome["result"], number>;
 };
 
@@ -277,6 +281,7 @@ export async function importCars(
   const listDay = options.listDay ? parseDateInput(options.listDay) : today;
   if (!listDay) throw new ImportFileError(`the day of the list "${options.listDay}" is not a date (use 2026-12-31)`);
   let namesNotRented = 0;
+  let phonesUnread = 0;
   const inList: string[] = [];
   const outcomes: RowOutcome[] = [];
   const cooperativesCreated: string[] = [];
@@ -377,8 +382,17 @@ export async function importCars(
       reject(`the contract start "${row.holderSince}" is not a date`);
       continue;
     }
-    const phone = row.holderPhone ? normalizePhone(row.holderPhone) : "";
-    if (phone && !isValidPhone(phone)) {
+    // A phone we cannot read is left out and said so: the Renter's name is
+    // worth more than a rejected row, and the Clerk can add the phone.
+    let phone = row.holderPhone ? normalizePhone(row.holderPhone) : "";
+    // Excel drops a mobile number's leading 0 when the cell is a number.
+    if (/^[1-9]\d{8}$/.test(phone)) phone = `0${phone}`;
+    const phoneUnread = phone !== "" && !isValidPhone(phone);
+    if (phoneUnread && row.holderName) {
+      phone = "";
+      phonesUnread++;
+      row = { ...row, holderPhone: "" };
+    } else if (phoneUnread) {
       reject("the phone is not a phone number");
       continue;
     }
@@ -386,7 +400,7 @@ export async function importCars(
       reject("a phone without the Renter's name");
       continue;
     }
-    const person = { name: row.holderName, phone: row.holderPhone };
+    const person = { name: row.holderName, phone };
     const invalid =
       checkCarInput({ plate, province: row.province }) ??
       (row.cooperative ? checkCooperativeName(row.cooperative) : null) ??
@@ -514,6 +528,7 @@ export async function importCars(
     unknownColumns: file.unknownColumns ?? [],
     withoutPeople: file.withoutPeople ?? false,
     namesNotRented,
+    phonesUnread,
     counts,
   };
 }
@@ -526,6 +541,7 @@ export function formatReport(report: ImportReport): string {
   ];
   if (report.withoutPeople) lines.push("Without people: no name, phone or contract date was read from the file.");
   if (report.namesNotRented) lines.push(`Names left out because the car is not rented out: ${report.namesNotRented}`);
+  if (report.phonesUnread) lines.push(`Phones left out because they are not phone numbers: ${report.phonesUnread}`);
   if (report.cooperativesCreated.length) lines.push(`Cooperatives added: ${report.cooperativesCreated.join(", ")}`);
   if (report.unknownColumns.length) lines.push(`Columns ignored: ${report.unknownColumns.join(", ")}`);
   for (const row of report.rows) {

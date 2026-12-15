@@ -5,7 +5,9 @@ import {
   changeContractHolder,
   createCar,
   createCooperative,
+  CARS_PAGE_SIZE,
   findCars,
+  listCars,
   removeRegularDriver,
 } from "@/lib/cars";
 import { parseDateInput } from "@/lib/dates";
@@ -279,5 +281,47 @@ describe("regular Drivers", () => {
       ok: false,
       error: "alreadyContractHolder",
     });
+  });
+});
+
+describe("the list of every car (M9 decision 49)", () => {
+  it("is read a page at a time by plate, each car with its Renter, and narrowed by what the owner's list says", async () => {
+    const [rented, returned] = ["8ลก7001", "8ลก7002"];
+    const a = await createCar(clerk(), f.workshopId, {
+      plate: rented,
+      cooperativeId: coopA.id,
+      details: { brand: "MG", portfolio: "0009 รายการ ทดสอบ", rentalStatus: "รถปล่อยเช่า" },
+    });
+    const b = await createCar(clerk(), f.workshopId, {
+      plate: returned,
+      cooperativeId: coopB.id,
+      details: { brand: "TOYOTA", portfolio: "0009 รายการ ทดสอบ", rentalStatus: "คืนรถ" },
+    });
+    if (!a.ok || !b.ok) throw new Error("fixture cars");
+    await changeContractHolder(clerk(), f.workshopId, a.id, { name: "สมมติ ในรายการ", phone: "081-000-0150" }, day("2026-01-05"));
+
+    const both = await listCars(clerk(), { portfolio: "0009 รายการ ทดสอบ" }, 1);
+    expect(both.total).toBe(2);
+    expect(both.cars.map((car) => [car.plate, car.renter?.name ?? null])).toEqual([
+      [rented, "สมมติ ในรายการ"],
+      [returned, null],
+    ]);
+    expect((await listCars(clerk(), { portfolio: "0009 รายการ ทดสอบ", rentalStatus: "คืนรถ" }, 1)).cars.map((car) => car.plate)).toEqual([returned]);
+    expect((await listCars(clerk(), { portfolio: "0009 รายการ ทดสอบ", brand: "MG" }, 1)).cars.map((car) => car.plate)).toEqual([rented]);
+    expect((await listCars(clerk(), { portfolio: "0009 รายการ ทดสอบ", cooperativeId: coopB.id }, 1)).cars.map((car) => car.plate)).toEqual([returned]);
+    // The search reads a plate, whatever its spacing, or a Renter's name.
+    expect((await listCars(clerk(), { search: "8ลก 7002" }, 1)).cars.map((car) => car.plate)).toEqual([returned]);
+    expect((await listCars(clerk(), { search: "ในรายการ" }, 1)).cars.map((car) => car.plate)).toEqual([rented]);
+  });
+
+  it("a page past the end is the last page, and a page holds no more than its size", async () => {
+    const list = await listCars(clerk(), {}, 9999);
+    expect(list.page).toBe(list.pages);
+    expect(list.cars.length).toBeLessThanOrEqual(CARS_PAGE_SIZE);
+    expect(list.cars.length).toBeGreaterThan(0);
+  });
+
+  it("is not something a Mechanic can read: it names people", async () => {
+    await expect(listCars(forStaff(f.actor(f.mechanicA)), {}, 1)).rejects.toThrow(AccessError);
   });
 });

@@ -49,7 +49,7 @@ export function navFor(role: StaffRole): { front: NavItem[]; more: NavItem[] } {
 }
 
 /** Where a car's page was opened from: its link says so (`?from=`). */
-export const CAR_FROM = ["home", "visit", "office"] as const;
+export const CAR_FROM = ["home", "visit", "office", "cars"] as const;
 export type CarFrom = (typeof CAR_FROM)[number];
 
 /** The place a car's page was opened from. A link with no word on it came from the home page. */
@@ -68,8 +68,10 @@ export function carHref(carId: string, from: CarFrom, back?: { plate?: string; v
 // A car's page has no menu item of its own. It keeps lit the item of the
 // place it was opened from, so the person still knows where they are. A
 // Visit's page has no item either, so a car opened from one lights none,
-// and neither does one opened from the office lists, out of the menu.
-const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null };
+// and neither does one opened from the office lists, out of the menu. The
+// list of every car is reached from the home, so a car opened from it
+// keeps the home lit.
+const CAR_ITEM: Record<CarFrom, string | null> = { home: "/", visit: null, office: null, cars: "/" };
 
 // A page reached from another one keeps that one lit too: Tablets from
 // Settings, Stock from Parts, and, for the Manager, Requisitions and a
@@ -79,6 +81,8 @@ const ALSO_UNDER: Record<string, string> = {
   "/stock": "/parts",
   "/requisitions": "/",
   "/overview": "/",
+  // The list of every car is reached from the home, by whoever has it.
+  "/cars": "/",
 };
 
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -89,7 +93,7 @@ const under = (pathname: string, href: string) => pathname === href || pathname.
  */
 export function isNavActive(item: Pick<NavItem, "href">, pathname: string, from?: string | null) {
   if (pathname.startsWith("/cars/")) return item.href === CAR_ITEM[carFrom(from)];
-  if (item.href === "/") return pathname === "/";
+  if (item.href === "/") return pathname === "/" || pathname === "/cars";
   return under(pathname, item.href);
 }
 

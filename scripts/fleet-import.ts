@@ -5,7 +5,7 @@ import { readFirstSheet, XlsxReadError } from "../lib/read-xlsx";
 
 /**
  * npm run fleet:import -- <cars.csv|cars.xlsx|cars.xlsm> [--workshop <id>] [--dry-run] [--list-day 2026-12-31]
- *                         (--made-up | --without-people | --permission-signed)
+ *                         (--made-up | --without-people | --on-this-machine | --permission-signed)
  *
  * Copies the workshop's list of cars, Cooperatives and Renters into the
  * database DATABASE_URL names (issue 22, lib/fleet-import.ts). The file is
@@ -15,15 +15,26 @@ import { readFirstSheet, XlsxReadError } from "../lib/read-xlsx";
  * No real personal data goes in before the workshop signs the data
  * permission (issue 35), so the command makes you say which this is:
  * --made-up for invented data, --without-people for the real list with
- * every name, phone and contract date left unread (decision 45), and
- * --permission-signed once it is signed.
+ * every name, phone and contract date left unread (decision 45),
+ * --on-this-machine for the real list with its people in a database on this
+ * computer only (decision 49; refused when DATABASE_URL is not localhost),
+ * and --permission-signed once it is signed.
  * --dry-run prints what would happen and writes nothing.
  * --list-day is the day the list was made, when that is not today.
  */
 
 const USAGE =
-  "usage: npm run fleet:import -- <cars.csv|cars.xlsx|cars.xlsm> [--workshop <id>] [--dry-run] [--list-day 2026-12-31] (--made-up | --without-people | --permission-signed)";
+  "usage: npm run fleet:import -- <cars.csv|cars.xlsx|cars.xlsm> [--workshop <id>] [--dry-run] [--list-day 2026-12-31] (--made-up | --without-people | --on-this-machine | --permission-signed)";
 const VALUE_FLAGS = ["--workshop", "--list-day"];
+
+/** Whether a database address is on this computer and nowhere else. */
+function isLocalDatabase(url: string | undefined): boolean {
+  try {
+    return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url ?? "").hostname);
+  } catch {
+    return false;
+  }
+}
 
 function fail(message: string): never {
   console.error(message);
@@ -39,14 +50,19 @@ async function main() {
   };
   const path = args.find((arg, at) => !arg.startsWith("--") && !VALUE_FLAGS.includes(args[at - 1] ?? ""));
   if (!path) fail(USAGE);
-  const said = ["--made-up", "--without-people", "--permission-signed"].filter(flag);
+  const said = ["--made-up", "--without-people", "--on-this-machine", "--permission-signed"].filter(flag);
   if (said.length !== 1) {
     fail(
-      "Say what the file holds, once: --made-up for invented data, --without-people to leave every name and phone unread, or --permission-signed once the workshop has signed the data permission (issue 35).\n" +
+      "Say what the file holds, once: --made-up for invented data, --without-people to leave every name and phone unread, --on-this-machine for real people in a database on this computer only, or --permission-signed once the workshop has signed the data permission (issue 35).\n" +
         USAGE,
     );
   }
   const withoutPeople = flag("--without-people");
+  if (flag("--on-this-machine") && !isLocalDatabase(process.env.DATABASE_URL)) {
+    fail(
+      "--on-this-machine reads real people, so it only writes to a database on this computer (decision 49). DATABASE_URL names another host: nothing was imported.",
+    );
+  }
 
   let bytes: Buffer;
   try {

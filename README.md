@@ -213,9 +213,20 @@ The command makes you say what the file holds, with exactly one of three flags:
 
 - `--made-up`: the file is invented.
 - `--without-people`: the real list, with every name, phone and contract date left unread. This is how the cars go in before the workshop has signed the data permission ([issue 35](https://github.com/tradergunny/ratchaphruk-fleet/issues/35)), and only into a private database, never the demo address.
+- `--on-this-machine`: the real list with its people before the permission is signed, only into a database on this computer (`localhost`); any other database is refused (M9 decision 49).
 - `--permission-signed`: the real list with its people, only once the permission is signed.
 
 With one Workshop in the database it is chosen for you; otherwise name it with `--workshop <id>`.
+
+### A database with real data only
+
+`npm run db:seed` fills a database with the demo: made-up cars, people, Repair Types, parts and logins. A database that will hold a workshop's real data must not be seeded. Start it empty instead, with its Workshop, one Branch and one Manager, and nothing else:
+
+```bash
+SETUP_PASSWORD='<10 characters or more>' npm run workshop:setup -- --workshop '<name>' --branch '<name>' --manager-name '<name>' --manager-email '<email>'
+```
+
+It refuses a database that already has a Workshop. Leave `DEMO_DATA` unset there, so no screen says the data is a sample. Then import the owner's list, and add the other Branches, people, Repair Types and parts in Settings.
 
 ## Connecting LINE
 
