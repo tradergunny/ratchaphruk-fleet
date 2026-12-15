@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/sales/4-data-permission-draft.html"
+        ],
+        "createdAt": "2026-12-09T17:39:46.237Z",
+        "reason": "agent: the only faint text is the decorative diagonal ร่าง (draft) watermark behind the page; body text is #111827 on white"
+      }
+    ]
+  }
+}
